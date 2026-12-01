@@ -380,8 +380,8 @@ export function PlanWizard(p: Props) {
                 {!p.xLinkTarget ? (
                   <p className="text-xs text-muted">
                     {X_LINK_NO_TARGET}{" "}
-                    <Link href={`/projects/${p.projectId}/edit`} className="text-primary hover:underline">
-                      プロジェクトの設定を開く
+                    <Link href={`/projects/${p.projectId}/edit`} className="whitespace-nowrap underline">
+                      プロジェクトの設定を開く →
                     </Link>
                   </p>
                 ) : xLinkNoRoom ? (

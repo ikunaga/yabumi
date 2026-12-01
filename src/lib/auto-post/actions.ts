@@ -11,6 +11,10 @@ import { fakeAiMode } from "./ai";
 import { fitImageToFormat } from "./format-image";
 import { HOLD_REFUSED, myAutoPostHold } from "./holds";
 import { getFormat } from "@/lib/post-formats/store";
+import { loadDefaultHashtags, tagsAfterFormat } from "@/lib/projects/default-hashtags";
+import { X_LINK_NO_TARGET, xLinkNoRoomText } from "./labels";
+import { seriesLength } from "./series-length";
+import { resolveXLinkTarget, xLinkSuffix } from "./x-link";
 import { X_FIXED_BODY, fixedBodySeries, isSeries, readPlanVars, seriesForPlan, undecidedPlanVars } from "@/lib/post-formats/series";
 import { getAutoPlan, listProjectEvents, loadTargetPreviews } from "./queries";
 import { autoPlanInputSchema, eventInputSchema, instructionSchema, instructionsSchema } from "./schema";
@@ -98,9 +102,17 @@ export async function saveAutoPlan(projectId: string, input: AutoPlanInput): Pro
       if (!isSeries(series)) return { ok: false, error: "毎回同じ投稿になるので、このままでは送れません。どれか 1 つの変数を「自動投稿では AI に考えてもらう」にしてください。" };
       // 本文が毎回同じシリーズは X に送れない（画面でも選べない。2026-11-20 PM の指示）
       if (v.targets.x && fixedBodySeries(f.body, series)) return { ok: false, error: `${X_FIXED_BODY}X を選ばずに保存してください。` };
+      // X にリンクを付けると、フォーマットの文だけで字数をこえる（画面でも選べない。2026-11-30）
+      if (v.targets.x && v.xLink === "always") {
+        const defaults = await loadDefaultHashtags(db, projectId);
+        const len = seriesLength(f.body, ["x"], () => tagsAfterFormat(f.hashtags, defaults, "x"), { x: xLinkSuffix("https://example.com") }, seriesForPlan(f.series, choices).fixed);
+        if (len && len.fixedLength >= len.max) return { ok: false, error: xLinkNoRoomText(len.fixedLength - len.max + 1) };
+      }
       v.materials = { ...v.materials, format_vars: Object.fromEntries(Object.entries(choices).filter(([k]) => f.series.vars.some((x) => x.name === k && x.mode === "hand"))) };
     }
   }
+  // X に付けるリンクの行き先がない（画面でも選べない。2026-11-30）
+  if (v.targets.x && v.xLink === "always" && !(await resolveXLinkTarget(db, projectId))) return { ok: false, error: X_LINK_NO_TARGET };
   const { data, error } = await db.rpc("save_auto_plan", {
     p_plan_id: (v.id ?? null) as string,
     p_project_id: projectId,

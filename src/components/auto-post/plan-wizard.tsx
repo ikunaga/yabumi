@@ -14,7 +14,9 @@ import { DisclosureBox } from "@/components/ui/disclosure";
 import { SnsTag } from "@/components/ui/marks";
 import { Steps } from "@/components/ui/steps";
 import { saveAutoPlan } from "@/lib/auto-post/actions";
-import { isReviewOnlySns, KIND_LABELS, kindSummary, manualSnsNote, TARGET_MODE_LABELS } from "@/lib/auto-post/labels";
+import { isReviewOnlySns, KIND_LABELS, kindSummary, manualSnsNote, TARGET_MODE_LABELS, X_LINK_NO_TARGET, X_LINK_ROOM_NOTE, xLinkNoRoomText, xLinkTargetText } from "@/lib/auto-post/labels";
+import { seriesLength } from "@/lib/auto-post/series-length";
+import { xLinkSuffix } from "@/lib/auto-post/x-link";
 import { firstNewDueTime, runsPerMonth } from "@/lib/auto-post/schedule";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { formatShort } from "@/lib/time";
@@ -80,6 +82,8 @@ type Props = {
   // 「伸びた投稿から」のカード（始めるときだけ。docs/design/winning-posts.md の 3. の A）
   winners?: WinnersCard | null;
   photo: { enabled: boolean; acknowledged: boolean }; // 自動の回の画像（鍵があるか・AI の画像の注意を読んだか）
+  // X に付けるリンクの行き先（X のプロフィールのリンク → リンク先の 1 つ目。なければ「リンクを付ける」を選べない。x-link.ts）
+  xLinkTarget: { label: string; source: "profile" | "destination" } | null;
 };
 
 export type WizardPreset = { formatId: string; sns: SnsKey[]; time: string | null; timeReason: string };
@@ -159,6 +163,13 @@ export function PlanWizard(p: Props) {
   const fixedBody = !!formatCard && !!planSeries && aiVars(planSeries).length > 0 && !aiVars(planSeries).some((v) => formatCard.bodyVars.includes(v.name));
   const targets: AutoTargets = fixedBody && rawTargets.x ? Object.fromEntries(Object.entries(rawTargets).filter(([s]) => s !== "x")) : rawTargets;
   const [xLink, setXLink] = useState<"never" | "always">(p.plan?.xLink ?? "never");
+  // シリーズは、フォーマットの文（毎回同じ言葉を入れ、AI の変数は空）とタグの行に、リンクの分を足して X に入るかを数える（series-length.ts）
+  const xLen =
+    formatCard && targets.x
+      ? seriesLength(formatCard.body, ["x"], () => formatCard.xTags, { x: xLinkSuffix("https://example.com") }, seriesForPlan(formatCard.series, (materials.format_vars ?? {}) as PlanVars).fixed)
+      : undefined;
+  const xLinkNoRoom = !!xLen && xLen.fixedLength >= xLen.max;
+  const canXLink = !!p.xLinkTarget && !xLinkNoRoom;
   const [schedule, setSchedule] = useState<AutoSchedule | null>(p.plan?.schedule ?? null);
   const [custom, setCustom] = useState(false);
   const [instructions, setInstructions] = useState<string[]>(p.plan?.instructions ?? []);
@@ -221,7 +232,7 @@ export function PlanWizard(p: Props) {
           kind,
           materials: materialsForInput(materials),
           targets,
-          xLink: targets.x ? xLink : "never",
+          xLink: targets.x && canXLink ? xLink : "never",
           schedule: effectiveSchedule,
           instructions,
           image,
@@ -359,13 +370,28 @@ export function PlanWizard(p: Props) {
                   X は、リンクがあると <Term k="payPerUse">API の料金</Term>が高くなります。
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <Chip on={xLink === "never"} onClick={() => setXLink("never")}>
+                  <Chip on={xLink === "never" || !canXLink} onClick={() => setXLink("never")}>
                     リンクなしで送る・1 本 約 {Math.round(X_USD.never * YEN * 10) / 10} 円
                   </Chip>
-                  <Chip on={xLink === "always"} onClick={() => setXLink("always")}>
+                  <Chip on={xLink === "always" && canXLink} onClick={() => setXLink("always")} disabled={!canXLink} className="disabled:cursor-not-allowed disabled:opacity-50">
                     リンクを付けて送る・1 本 約 {Math.round(X_USD.always * YEN)} 円
                   </Chip>
                 </div>
+                {!p.xLinkTarget ? (
+                  <p className="text-xs text-muted">
+                    {X_LINK_NO_TARGET}{" "}
+                    <Link href={`/projects/${p.projectId}/edit`} className="text-primary hover:underline">
+                      プロジェクトの設定を開く
+                    </Link>
+                  </p>
+                ) : xLinkNoRoom ? (
+                  <p className="text-xs text-muted">{xLinkNoRoomText(xLen!.fixedLength - xLen!.max + 1)}</p>
+                ) : (
+                  <p className="text-xs text-muted">
+                    {xLinkTargetText(p.xLinkTarget)}
+                    {xLink === "always" && <span className="block">{X_LINK_ROOM_NOTE}</span>}
+                  </p>
+                )}
               </fieldset>
             )}
             {p.connected.length === 0 && <p className="text-sm text-muted">note・Substack のほかは、SNS をつなぐと選べます。</p>}

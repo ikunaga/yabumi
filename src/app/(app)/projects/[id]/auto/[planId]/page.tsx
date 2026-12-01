@@ -12,7 +12,9 @@ import { DisclosureBox } from "@/components/ui/disclosure";
 import { SuccessBanner } from "@/components/ui/feedback";
 import { SnsTag } from "@/components/ui/marks";
 import { Metric } from "@/components/ui/metric";
-import { autoImageLabel, errorRunText, EXPIRED_TARGET_LABEL, kindSummary, RUN_REASON_TEXT, RUN_STATUS_LABELS, TARGET_MODE_LABELS } from "@/lib/auto-post/labels";
+import { resolveXLinkTarget } from "@/lib/auto-post/x-link";
+import { createClient } from "@/lib/supabase/server";
+import { X_LINK_NO_TARGET_PLAN, autoImageLabel, errorRunText, EXPIRED_TARGET_LABEL, kindSummary, RUN_REASON_TEXT, RUN_STATUS_LABELS, TARGET_MODE_LABELS } from "@/lib/auto-post/labels";
 import { getAutoPlan, getAutoPostHold, listAutoRuns, listUpcomingAutoRuns } from "@/lib/auto-post/queries";
 import type { AutoImage, AutoRun } from "@/lib/auto-post/types";
 import { formatsBackHref } from "@/lib/post-formats/back";
@@ -33,11 +35,13 @@ export default async function AutoPlanPage(props: PageProps<"/projects/[id]/auto
   const [project, plan] = await Promise.all([getProject(id), getAutoPlan(planId)]);
   if (!project || !plan || plan.projectId !== project.id) notFound();
   const now = new Date();
-  const [runs, upcoming, hold, seriesFormat] = await Promise.all([
+  const [runs, upcoming, hold, seriesFormat, xLinkTarget] = await Promise.all([
     listAutoRuns(plan.id, 50),
     listUpcomingAutoRuns(project.id, now, new Date(now.getTime() + 90 * DAY_MS)),
     getAutoPostHold(),
     plan.kind === "series" && plan.materials.format_id ? loadSeriesFormatImage(project.id, plan.materials.format_id) : Promise.resolve(null),
+    // X に付けるリンクの行き先（本人の行だけ。RLS）
+    plan.xLink === "always" && plan.targets.x ? createClient().then((db) => resolveXLinkTarget(db, project.id)) : Promise.resolve(null),
   ]);
   const results = await loadRunResults(runs.flatMap((r) => (r.postId ? [r.postId] : [])));
   // 止まっている・止めている回し方の、まだ来ていない取り消した回（一覧には並べず、1 行にまとめる）
@@ -153,7 +157,11 @@ export default async function AutoPlanPage(props: PageProps<"/projects/[id]/auto
                 <span className="text-sm text-muted">{TARGET_MODE_LABELS[plan.targets[s]!]}</span>
               </span>
             ))}
-            {plan.targets.x && <span className="text-sm text-muted">{plan.xLink === "always" ? "X にはリンクを付けます" : "X にはリンクを付けません"}</span>}
+            {plan.targets.x && (
+              <span className="block w-full text-sm text-muted">
+                {plan.xLink !== "always" ? "X にはリンクを付けません" : xLinkTarget ? `X にはリンクを付けます。リンク先は「${xLinkTarget.label}」です。` : X_LINK_NO_TARGET_PLAN}
+              </span>
+            )}
             {reviewSns.length > 0 && <ReviewFlow sns={reviewSns} />}
           </dd>
           <dt className="text-muted">いつ送るか</dt>

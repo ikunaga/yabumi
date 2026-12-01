@@ -8,7 +8,7 @@ import { copyNoteImagesToPost } from "@/lib/notes/store";
 import { normalizePlan, type PlanData } from "@/lib/plan/schema";
 import { loadVoiceContext } from "@/lib/plan/voice";
 import { sendPush, type PushMessage } from "@/lib/push/send";
-import { isManualSns, SNS, SNS_KEYS, type SnsKey } from "@/lib/sns";
+import { displayLength, isManualSns, SNS, SNS_KEYS, type SnsKey } from "@/lib/sns";
 import { SeriesRoundFailed } from "./series-round";
 import { splitTagsByText, withHashtags } from "@/lib/sns/hashtags";
 import type { Database } from "@/lib/supabase/database.types";
@@ -22,7 +22,7 @@ import { readAutoImage, toPlan } from "./plan-row";
 import { headlineSettingsSchema } from "@/lib/media/edit-schema";
 import { dueTimes } from "./schedule";
 import type { AutoPlan, AutoRunReason, AutoRunStatus, AutoStopReason } from "./types";
-import { STOP_REASON_TEXT } from "./labels";
+import { STOP_REASON_TEXT, X_LINK_SERIES_TOO_LONG, X_LINK_TOO_LONG } from "./labels";
 import { autoPostMailEnabled, mailAutoNotices, type AutoMailDeps } from "./mail";
 import { TIMEOUT_DETAIL } from "./labels";
 import { settleStaleReservations } from "@/lib/ai/budget";
@@ -33,6 +33,9 @@ import { callPhotoIdeas } from "@/lib/ai/anthropic";
 import { generateWithGemini, photoConfigured, type GenerateImage } from "@/lib/ai/gemini-image";
 import { photoModel } from "@/lib/ai/photo";
 import { getFormat } from "@/lib/post-formats/store";
+import { ensurePostLinks } from "@/lib/links/store";
+import { findLinkableUrls } from "@/lib/links/rules";
+import { linkSuffixes, resolveXLinkTarget, type XLinkTarget } from "./x-link";
 
 // 自動の投稿のジョブ（docs/design/auto-post.md の 2.3・2.7）。サーバーの権限（admin）で動くので、読むものは必ず持ち主とプロジェクトで絞る。
 // 1 回の流れ: ① 14 日先までの回を足す → ② 送る時刻を過ぎた確かめ待ちを失敗にする・最初の回の確かめの後始末 → ③ 作る時刻が来た回を作る →
@@ -236,8 +239,9 @@ async function loadContext(admin: Db, projectId: string, ownerId: string, sns: S
   return { project: project as ProjectRow & { name: string }, planData, ctx };
 }
 
+// xLink: X の本文の最後に付けたリンク（placeDraft が投稿ごとの短縮リンクを作る。x-link.ts）
 export type Draft =
-  | { ok: true; texts: Texts; tags: Partial<Record<SnsKey, string[]>>; material: Material; ref: Record<string, unknown>; hold: Issue | null; image?: MadeImage; headline?: string }
+  | { ok: true; texts: Texts; tags: Partial<Record<SnsKey, string[]>>; material: Material; ref: Record<string, unknown>; hold: Issue | null; image?: MadeImage; headline?: string; xLink?: XLinkTarget }
   | { ok: false; reason: AutoRunReason; detail: string; ref?: Record<string, unknown> };
 
 // 画像を選んだ回し方なら、文のあとに画像を 1 枚つくる（確かめで引っかかった回もつくる。2026-11-23 から）。
@@ -282,12 +286,20 @@ export async function draftRun(
   const loaded = await loadContext(admin, args.plan.projectId, args.plan.ownerId, args.sns);
   if (!loaded) return { ok: false, reason: "error", detail: "プロジェクトが見つかりません" };
   const purpose = args.purpose ?? "auto_post";
-  const material = args.material ?? (await pickMaterial(admin, { plan: args.plan, planData: loaded.planData, project: loaded.project, past: args.past, dueAt: args.dueAt, purpose }, deps));
-  if (isNoMaterial(material)) return { ok: false, reason: material.reason, detail: material.detail };
+  // X に付けるリンク（「X にはリンクを付けます」のときだけ。行き先がなくなっていたら付けずに作り、回に残す。2026-11-30）
+  const xLink = args.plan.xLink === "always" && args.sns.includes("x") ? await resolveXLinkTarget(admin, args.plan.projectId, args.plan.ownerId) : null;
+  const suffix = linkSuffixes(args.sns, xLink);
+  const picked = args.material ?? (await pickMaterial(admin, { plan: args.plan, planData: loaded.planData, project: loaded.project, past: args.past, dueAt: args.dueAt, purpose, linkSuffix: suffix }, deps));
+  if (isNoMaterial(picked)) return { ok: false, reason: picked.reason, detail: picked.detail };
+  // 行き先の URL を渡す材料（商品の紹介）は、X には URL を書かせない（付けるときは yabumi が最後の行に付け、付けないときは料金が上がるので入れない）
+  const material = args.sns.includes("x") && picked.allowedUrls.length && !picked.text.includes(X_NO_URL_NOTE) ? { ...picked, text: `${picked.text}\n${X_NO_URL_NOTE}` } : picked;
   const ref: Record<string, unknown> = { ...material.ref };
-  // 本文とは別に付くタグ（シリーズのフォーマット → なければいつものタグ。materials.ts）。字数はタグの行の分を引いて書かせ、数えるときは足す（2026-11-17）
+  if (args.plan.xLink === "always" && args.sns.includes("x")) ref.x_link = xLink?.source ?? "none";
+  // 本文とは別に付くタグ（シリーズのフォーマット → なければいつものタグ。materials.ts）。字数はタグの行の分を引いて書かせ、数えるときは足す（2026-11-17）。
+  // X に付けるリンクの分（12 字）も、はじめから引いて書かせる（2026-11-30）
   const fixedTags = material.fixedTags ?? {};
-  const reserveOf = (s: SnsKey) => tagReserve(s, fixedTags[s] ?? []);
+  const sendText = (s: SnsKey, t: string) => withHashtags(`${t.trimEnd()}${suffix[s] ?? ""}`, splitTagsByText(t, fixedTags[s] ?? []).keep);
+  const reserveOf = (s: SnsKey) => tagReserve(s, fixedTags[s] ?? []) + (suffix[s] ? displayLength(s, `あ${suffix[s]}`) - displayLength(s, "あ") : 0);
 
   let texts: Texts;
   let hold: Issue | null = null;
@@ -316,6 +328,8 @@ export async function draftRun(
         ? { ok: false, reason: "cannot_write", detail: out.detail, ref }
         : { ok: false, reason: out.reason === "ai_limit" ? "ai_limit" : "error", detail: out.detail };
     texts = out.texts;
+    // X の本文に AI が書いた URL は外す（付けるリンクは最後に yabumi が付ける。付けない設定なら入れない）
+    if (texts.x) texts.x = stripUrls(texts.x);
     if (out.headline) headline = out.headline;
     if (out.pillar) ref.pillar = out.pillar;
     if (out.concern) ref.concern = out.concern;
@@ -325,9 +339,9 @@ export async function draftRun(
   // 長すぎるものは縮める（自動の投稿の枠で数える）
   // 送る文（本文＋タグの行）で数え、縮める目標はタグの行の分を引く。
   // シリーズの本文（fixedTexts）は利用者が決めたフォーマットの文なので縮めない。超えるときは下書きに回す（2026-11-20 オーナーの本番の不具合）
-  const over = (Object.entries(texts) as [SnsKey, string][]).filter(([k, t]) => overLimit(k, withHashtags(t, splitTagsByText(t, fixedTags[k] ?? []).keep)) > 0);
+  const over = (Object.entries(texts) as [SnsKey, string][]).filter(([k, t]) => overLimit(k, sendText(k, t)) > 0);
   if (over.length && material.fixedTexts) {
-    hold ??= { kind: "too_long", detail: `フォーマットの文が長すぎて ${SNS[over[0][0]].label} に送れません。下書きに残しました。下書きを編集して、文を短くしてください。` };
+    hold ??= { kind: "too_long", detail: suffix[over[0][0]] ? X_LINK_SERIES_TOO_LONG : `フォーマットの文が長すぎて ${SNS[over[0][0]].label} に送れません。下書きに残しました。下書きを編集して、文を短くしてください。` };
   } else if (over.length && deps.callShorten) {
     const call = budgeted(admin, { userId: args.plan.ownerId, purpose, call: "shorten" }, deps.callShorten);
     const { texts: short } = await shortenOverDrafts(call, over.map(([sns, text]) => ({ id: sns, sns, text, reserve: reserveOf(sns) })));
@@ -385,9 +399,33 @@ export async function draftRun(
       }
     }
   }
+  // 縮めても入らなかった（AI の文）
+  if (!hold && !material.fixedTexts) {
+    const still = (Object.entries(texts) as [SnsKey, string][]).find(([k, t]) => overLimit(k, sendText(k, t)) > 0);
+    if (still && suffix[still[0]]) hold = { kind: "too_long", detail: X_LINK_TOO_LONG };
+  }
   // 本文にもあるタグは、タグの行に付けない（2 回出さない。投稿をつくるの保存と同じ）
   const tags = Object.fromEntries((Object.entries(fixedTags) as [SnsKey, string[]][]).map(([s, t]) => [s, splitTagsByText(texts[s] ?? "", t).keep]));
-  return { ok: true, texts, tags, material, ref, hold, ...(headline ? { headline } : {}) };
+  // X に付けるリンクは、確かめ（AI っぽさ・【】・URL）が済んでから最後の行に付ける（縮めた・書き換えた文に URL が戻っていたら外す）
+  if (texts.x && !material.fixedTexts) texts.x = stripUrls(texts.x);
+  for (const [s, add] of Object.entries(suffix) as [SnsKey, string][]) if (texts[s]) texts[s] = `${texts[s]!.trimEnd()}${add}`;
+  return { ok: true, texts, tags, material, ref, hold, ...(headline ? { headline } : {}), ...(xLink && texts.x ? { xLink } : {}) };
+}
+
+// 商品の紹介の材料に足す、X の URL の決まり（AI への指示。画面には出さない）
+// ui-wording-ignore: AI への指示（画面に出さない）
+export const X_NO_URL_NOTE = "X の本文には URL を入れない（使ってよい URL は、X 以外の SNS にだけ入れる）";
+
+// 本文の URL を外す（前後の空白と、空になった行も詰める）
+export function stripUrls(text: string): string {
+  let out = text;
+  for (const u of findLinkableUrls(text)) out = out.split(u).join("");
+  return out
+    .split("\n")
+    .map((l) => l.replace(/[ \t\u3000]{2,}/g, " ").trimEnd())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 async function processRun(admin: Db, deps: EngineDeps, run: ClaimedRun, now: Date): Promise<AutoRunStatus> {
@@ -492,8 +530,18 @@ async function placeDraft(
     hashtags: draft.tags[s] ?? [],
     status: plan.targets[s] === "review" ? "awaiting_approval" : "pending",
   }));
-  const { error: e2 } = await admin.from("post_targets").insert(targets);
+  const { data: made, error: e2 } = await admin.from("post_targets").insert(targets).select("id, sns");
   if (e2) throw e2;
+  // X に付けたリンクの、投稿ごとの短縮リンク（送るときに本文の URL を置き換える。publisher の substituteForTarget）
+  const xTarget = draft.xLink ? made?.find((t) => t.sns === "x") : undefined;
+  // 作れなくても回は止めない（本文の URL のまま送る。クリックは数えられない）
+  if (draft.xLink && xTarget) {
+    try {
+      await ensurePostLinks(admin, { ownerId: plan.ownerId, projectId: plan.projectId, postTargetId: xTarget.id, sns: "x", text: draft.xLink.url });
+    } catch (e) {
+      console.error("[auto-post] X のリンクの短縮リンクを作れませんでした", { runId: run.id, postId: post.id, error: e instanceof Error ? e.message : String(e) });
+    }
+  }
 
   if (draft.material.noteIds?.length) {
     await copyNoteImagesToPost(admin, plan.ownerId, post.id, draft.material.noteIds);

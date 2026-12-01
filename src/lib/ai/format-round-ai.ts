@@ -94,6 +94,8 @@ export function buildFormatRoundRequest(input: {
   fixed?: Record<string, string>;
   // 作り直すとき（自動投稿で、前の返事の案が使えなかった）: 使えなかった案と理由。series-round.ts の retryNote
   retry?: string;
+  // 自動投稿で、送る文の字数に上限があるとき（いちばん余りの少ない SNS）。変数を入れた本文が収まるように選ばせる（2026-11-30）
+  length?: RoundLengthHint;
 }): { system: BetaTextBlockParam[]; messages: BetaMessageParam[] } {
   const type = productTypeOf(input.project.productType);
   const { series, body } = input.format;
@@ -118,10 +120,30 @@ export function buildFormatRoundRequest(input: {
       ? `# もう出した回（新しい順に ${input.past.length} 回。重ならないようにする変数は重ねない）\n<past>\n${input.past.map((r) => `- ${escapeData(roundLine(r))}`).join("\n")}\n</past>`
       : "# もう出した回\nまだありません",
     input.wish ? `# 今回の希望\n<wish>${escapeData(input.wish)}</wish>` : "",
+    input.length ? roundLengthText(input.length) : "",
     input.retry ? `# 前の返事で使えなかったもの（作り直し）\n${escapeData(input.retry)}` : "",
     `次の回の案を ${ROUND_PROPOSALS} つ出してください。`,
   ].filter(Boolean);
   return { system: [{ type: "text", text: FORMAT_ROUND_SYSTEM }], messages: [{ role: "user", content: [{ type: "text", text: lines.join("\n\n") }] }] };
+}
+
+export type RoundLengthHint = { label: string; max: number; fixedLength: number; link: boolean; x: boolean };
+
+// 字数の決まり（AI への指示。画面には出さない）
+export function roundLengthText(h: RoundLengthHint): string {
+  const left = Math.max(0, h.max - h.fixedLength);
+  const extra = [h.link ? "最後の行に付くリンク" : "", "タグの行"].filter(Boolean).join("と");
+  // ui-wording-ignore: AI への指示（画面に出さない。次の 4 行も）
+  return [
+    // ui-wording-ignore: AI への指示
+    "# 字数（必ず守る）",
+    // ui-wording-ignore: AI への指示
+    `- 変数を入れた本文は、${h.label} の上限 ${h.max} 字に収める。型の文（${extra}を含む）だけで ${h.fixedLength} 字なので、本文に入る AI の変数の言葉は、合わせて ${left} 字まで`,
+    // ui-wording-ignore: AI への指示
+    h.x ? "- 数え方: 日本語・全角の記号は 1 字、半角の英数字・記号・空白は 0.5 字、絵文字は 1 字" : "- 数え方: 見た目の 1 文字を 1 字",
+    // ui-wording-ignore: AI への指示
+    "- 長くなりそうなら、短い言い方・短い言葉を選ぶ（言葉の数の指示は変えない）",
+  ].join("\n");
 }
 
 const line = (s: string, n: number) => [...s.replace(/[\u0000-\u001f\u007f]+/g, " ").trim()].slice(0, n).join("");
@@ -134,21 +156,29 @@ export function expectedWordCount(instruction: string): number | null {
 }
 
 // 案を捨てた理由。schema: 返事の形が違う / missing: AI の変数が足りない / count: 言葉の数が指示と違う /
-// dup_past: もう出した回と重なる / dup_self: 同じ返事の中の案どうしで重なる
-export type RoundDropReason = "schema" | "missing" | "count" | "dup_past" | "dup_self";
+// dup_past: もう出した回と重なる / dup_self: 同じ返事の中の案どうしで重なる / too_long: 変数を入れた送る文が字数をこえる（got はこえた字数）
+export type RoundDropReason = "schema" | "missing" | "count" | "dup_past" | "dup_self" | "too_long";
 // 捨てた案 1 つ。title は見分けるための言葉（重ならない変数の言葉。作り直しで AI に伝える）、got・want は言葉の数
 export type RoundDrop = { reason: RoundDropReason; title: string; varName?: string; got?: number; want?: number };
 
 // 返事を確かめて、使える案と、捨てた案の理由を返す: AI の変数をすべて埋めている・言葉の数の指示があれば「・」で区切った数が合う・
 // 重ならない目印（roundKeys）がもう出した回（used。記録の全件）とも案どうしでも重ならない
-export function screenRoundProposals(raw: unknown, format: Pick<PostFormat, "series">, used: Set<string>, fixed: Record<string, string> = {}): { proposals: RoundProposal[]; dropped: RoundDrop[] } {
+// overBy があれば、字数をこえる案も捨てる（long に、こえた字数と一緒に残す。作り直しても収まらなければ、いちばん短いものを使う。series-round.ts）
+export function screenRoundProposals(
+  raw: unknown,
+  format: Pick<PostFormat, "series">,
+  used: Set<string>,
+  fixed: Record<string, string> = {},
+  overBy?: (values: Record<string, string>) => number,
+): { proposals: RoundProposal[]; dropped: RoundDrop[]; long: { proposal: RoundProposal; over: number }[] } {
   const p = roundProposalsSchema.safeParse(raw);
-  if (!p.success) return { proposals: [], dropped: [{ reason: "schema", title: "" }] };
+  if (!p.success) return { proposals: [], dropped: [{ reason: "schema", title: "" }], long: [] };
   const ai = aiVars(format.series);
   const names = ai.map((v) => v.name);
   const seen = new Set(used);
   const out: RoundProposal[] = [];
   const dropped: RoundDrop[] = [];
+  const long: { proposal: RoundProposal; over: number }[] = [];
   for (const x of p.data.proposals) {
     const values: Record<string, string> = {};
     for (const s of x.values) {
@@ -182,10 +212,16 @@ export function screenRoundProposals(raw: unknown, format: Pick<PostFormat, "ser
     }
     for (const k of keys) seen.add(k);
     const checks = x.checks.map((c) => line(c, 80)).filter(Boolean).slice(0, 3);
+    const over = overBy ? overBy(values) : 0;
+    if (over > 0) {
+      dropped.push({ reason: "too_long", title, got: over });
+      long.push({ proposal: { values, checks }, over });
+      continue;
+    }
     out.push({ values, checks });
     if (out.length >= ROUND_PROPOSALS) break;
   }
-  return { proposals: out, dropped };
+  return { proposals: out, dropped, long };
 }
 
 // 使える案だけ（1 つも残らなければ null）

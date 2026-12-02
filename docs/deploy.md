@@ -65,8 +65,8 @@
 | ANTHROPIC_API_KEY | 6-3 で本番用に作るキー | **はい** |
 | X_CLIENT_ID | 6-4 の X のアプリの OAuth 2.0 Client ID（ローカルと同じ） | いいえ |
 | X_CLIENT_SECRET | 同じく Client Secret | **はい** |
-| X_MONTHLY_BUDGET_USD | 入れなければ $3（決定 D16）。変えるときだけ入れる。80% に達すると運営者にメールで知らせる（15-11 の RESEND_API_KEY・OPERATOR_EMAIL） | いいえ |
-| X_POST_USER_MONTHLY_USD | 入れなければ $1（利用者 1 人の、X の投稿まわりの月の上限。docs/architecture.md の 4.13）。料金プランが決まったら変える | いいえ |
+| X_MONTHLY_BUDGET_USD | 入れなければ $3（決定 D16）。変えるときだけ入れる。**本番は $10**（2026-12-02 オーナーの決定で、本番は 1 人 $8・全体 $10。X に毎日リンクを付けると月 約 $6.2 のため。X_POST_USER_MONTHLY_USD の行と一緒に入れる）。80% に達すると運営者にメールで知らせる（15-11 の RESEND_API_KEY・OPERATOR_EMAIL） | いいえ |
+| X_POST_USER_MONTHLY_USD | 入れなければ $1（利用者 1 人の、X の投稿まわりの月の上限。docs/architecture.md の 4.13）。**本番は $8**（2026-12-02 オーナーの決定で、本番は 1 人 $8・全体 $10。X に毎日リンクを付けると月 約 $6.2 のため。自動投稿の「X にはリンクを付けます」が 1 本 約 $0.205）。料金プランが決まったら変える | いいえ |
 | X_BEARER_TOKEN | 26-2 の X のアプリの Bearer Token（X の人気の投稿を yabumi の中で探す。入れなければ「準備中」） | **はい** |
 | NEXT_PUBLIC_TURNSTILE_SITE_KEY | 5-8 の Turnstile の Site Key（登録の受付を開く前に入れる） | いいえ（画面にも出る値） |
 | META_APP_ID / FACEBOOK_LOGIN_CONFIG_ID / INSTAGRAM_APP_ID | 12 の Instagram・Facebook 用の Meta アプリの値 | いいえ |

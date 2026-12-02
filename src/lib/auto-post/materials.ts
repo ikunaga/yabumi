@@ -7,6 +7,7 @@ import type { PlanData } from "@/lib/plan/schema";
 import { listRounds } from "@/lib/post-formats/rounds";
 import { X_FIXED_BODY, aiVars, fixedBodySeries, isSeries, readPlanVars, roundTitle, seriesForPlan, undecidedPlanVars, usedRoundKeys, varModesChanged } from "@/lib/post-formats/series";
 import { fillFormat, formatTagsFor, unfilledSlots } from "@/lib/post-formats/schema";
+import { seriesLength } from "./series-length";
 import { getFormat } from "@/lib/post-formats/store";
 import type { SnsKey } from "@/lib/sns";
 import type { Database } from "@/lib/supabase/database.types";
@@ -151,7 +152,16 @@ async function pickEvent(admin: Db, plan: AutoPlan & { ownerId: string }, past: 
 // シリーズ: 次の回の変数の言葉を AI に出させ（用途は自動の投稿の枠。見本のときは auto_post_sample で、本番の 1 日 10 回に数えない）、型に入れる（docs/design/format-series.md の 1.2）。
 // 「自分で入れる」変数は、回し方で決めた決め方（毎回同じ言葉 / AI に考えてもらう）で入れる。
 // フォーマットの変数が保存のときから変わった・決め方のない変数がある回し方は、作らずに止めて知らせる（format_changed。黙って空のまま送らない）
-async function pickSeries(admin: Db, plan: AutoPlan & { ownerId: string }, planData: PlanData, project: ProjectRow, deps: MaterialDeps, purpose: MaterialPurpose): Promise<Material | NoMaterial> {
+// linkSuffix: SNS ごとに本文の最後に付く文（X のリンク。x-link.ts）。変数の言葉は、これとタグの行を含めて字数に収まるように選ばせる（2026-11-30）
+async function pickSeries(
+  admin: Db,
+  plan: AutoPlan & { ownerId: string },
+  planData: PlanData,
+  project: ProjectRow,
+  deps: MaterialDeps,
+  purpose: MaterialPurpose,
+  linkSuffix: Partial<Record<SnsKey, string>>,
+): Promise<Material | NoMaterial> {
   const formatId = plan.materials.format_id;
   const format = formatId ? await getFormat(admin, plan.projectId, formatId) : null;
   if (!format) return { none: true, reason: "no_material", detail: "シリーズのフォーマットが見つかりません" };
@@ -168,7 +178,16 @@ async function pickSeries(admin: Db, plan: AutoPlan & { ownerId: string }, planD
   if (fixedBody && plan.targets.x) return { none: true, reason: "cannot_write", detail: X_FIXED_BODY };
   const rounds = await listRounds(admin, format.id);
   const used = usedRoundKeys(series, rounds);
+  const targetSns = Object.keys(plan.targets) as SnsKey[];
+  const defaults = readDefaultHashtags(project.default_hashtags ?? null);
+  const tagsFor = (s: SnsKey) => {
+    const t = formatTagsFor(format.hashtags, s);
+    return t.length ? t : defaultTagsFor(defaults, s);
+  };
+  const length = seriesLength(format.body, targetSns, tagsFor, linkSuffix, fixed);
   let p: RoundProposal | undefined;
+  // 作り直しても字数に収まる案が出ず、いちばん短い案を使ったときの、こえた字数（engine が下書きに回す）
+  let overBy: number | undefined;
   if (deps.fakeSeries) {
     // 偽の AI（AUTO_POST_FAKE_AI）: 変数を偽の言葉で埋める。本物の AI（Anthropic）は呼ばない（画面の確かめで外に出ないように。2026-11-21 PM の指摘）
     const n = rounds.length + 1;
@@ -189,6 +208,7 @@ async function pickSeries(admin: Db, plan: AutoPlan & { ownerId: string }, planD
         rounds,
         fixed,
         used,
+        length,
       },
       call,
       { now: deps.now, budgetMs: deps.seriesUntil !== undefined ? Math.min(SERIES_ROUND_BUDGET_MS, deps.seriesUntil - (deps.now ?? Date.now)()) : undefined },
@@ -203,6 +223,7 @@ async function pickSeries(admin: Db, plan: AutoPlan & { ownerId: string }, planD
     }
     if (r.attempts.length > 1) console.warn("[auto-post] シリーズの案を作り直しました", JSON.stringify(log));
     p = r.proposal;
+    overBy = r.overBy;
   }
   // 変数の中身は、広く知られた作品・ものごとの一般的な事実だけ（format-series.md の 4.）。「確かめてほしいところ」の数は記録だけ残し、送る前は AI っぽさチェックに任せる
   if (!p) return { none: true, reason: "cannot_write", detail: "前と重ならない次の投稿の案を出せませんでした" };
@@ -217,7 +238,7 @@ async function pickSeries(admin: Db, plan: AutoPlan & { ownerId: string }, planD
   return {
     text: `シリーズ「${format.name}」の次の投稿`,
     label: `シリーズ: ${clip(title, 20)}`,
-    ref: { format_id: format.id, answer: title.slice(0, 100), checks: p.checks.length },
+    ref: { format_id: format.id, answer: title.slice(0, 100), checks: p.checks.length, ...(overBy ? { over_by: overBy } : {}) },
     allowedUrls: [],
     fixedTexts: Object.fromEntries(sns.map((s) => [s, text])),
     fixedTags: Object.fromEntries(sns.map((s) => [s, formatTagsFor(format.hashtags, s)])),
@@ -236,7 +257,7 @@ export type MaterialPurpose = "auto_post" | "auto_post_sample";
 
 export async function pickMaterial(
   admin: Db,
-  args: { plan: AutoPlan & { ownerId: string }; planData: PlanData; project: ProjectRow; past: PastRef[]; dueAt: Date; purpose?: MaterialPurpose },
+  args: { plan: AutoPlan & { ownerId: string }; planData: PlanData; project: ProjectRow; past: PastRef[]; dueAt: Date; purpose?: MaterialPurpose; linkSuffix?: Partial<Record<SnsKey, string>> },
   deps: MaterialDeps = {},
 ): Promise<Material | NoMaterial> {
   const m = await pickByKind(admin, args, deps);
@@ -253,7 +274,7 @@ export async function pickMaterial(
 
 function pickByKind(
   admin: Db,
-  args: { plan: AutoPlan & { ownerId: string }; planData: PlanData; project: ProjectRow; past: PastRef[]; dueAt: Date; purpose?: MaterialPurpose },
+  args: { plan: AutoPlan & { ownerId: string }; planData: PlanData; project: ProjectRow; past: PastRef[]; dueAt: Date; purpose?: MaterialPurpose; linkSuffix?: Partial<Record<SnsKey, string>> },
   deps: MaterialDeps,
 ): Promise<Material | NoMaterial> | Material | NoMaterial {
   switch (args.plan.kind) {
@@ -266,7 +287,7 @@ function pickByKind(
     case "events":
       return pickEvent(admin, args.plan, args.past, args.dueAt);
     case "series":
-      return pickSeries(admin, args.plan, args.planData, args.project, deps, args.purpose ?? "auto_post");
+      return pickSeries(admin, args.plan, args.planData, args.project, deps, args.purpose ?? "auto_post", args.linkSuffix ?? {});
     default:
       // 伸びた投稿の言い直し・開発の進みは段階 B
       return { none: true, reason: "no_material", detail: "この使い道は、まだ自動では回せません" };

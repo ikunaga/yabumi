@@ -1,7 +1,8 @@
 import "server-only";
 import { imageSpecText, readFormatImage } from "@/lib/post-formats/image";
 import { cleanSeries, fixedBodySeries, isSeries, type FormatSeries } from "@/lib/post-formats/series";
-import { formatSlots } from "@/lib/post-formats/schema";
+import { formatSlots, readFormatHashtags } from "@/lib/post-formats/schema";
+import { readDefaultHashtags, tagsAfterFormat } from "@/lib/projects/default-hashtags";
 import { isSnsKey, type SnsKey } from "@/lib/sns";
 import { metricsState, type MetricsState } from "./metrics-state";
 import { createClient } from "@/lib/supabase/server";
@@ -66,7 +67,21 @@ export async function loadRunResults(postIds: string[]): Promise<Map<string, Run
 // fixedBody: 本文が毎回同じ（型の文に AI の空欄がない）。自動の投稿で X を選べない
 // hasImage: フォーマットに画像の設定がある（自動の回の画像は、いつもフォーマットのとおりにつくる。imageSpec はその要約）
 // series: フォーマットの変数（「自分で入れる」変数の決め方を選ぶ欄に出す）。bodyVars: 本文に書いてある変数（決め方しだいで本文が毎回同じかを画面で見る）
-export type SeriesFormatCard = { id: string; name: string; example: string; rounds: number; hasImage: boolean; hasHeadline: boolean; imageSpec: string | null; fixedBody: boolean; series: FormatSeries; bodyVars: string[] };
+// body・xTags: X にリンクを付けたときに、フォーマットの文だけで字数に入るかを画面で数える（series-length.ts。2026-11-30）
+export type SeriesFormatCard = {
+  id: string;
+  name: string;
+  example: string;
+  rounds: number;
+  hasImage: boolean;
+  hasHeadline: boolean;
+  imageSpec: string | null;
+  fixedBody: boolean;
+  series: FormatSeries;
+  bodyVars: string[];
+  body: string;
+  xTags: string[];
+};
 
 // 始める画面の材料の数（suggest.ts の SuggestMaterials と、使い道のカードの「残り n 件」）
 export type AutoMaterialCounts = {
@@ -79,16 +94,19 @@ export type AutoMaterialCounts = {
 
 export async function loadMaterialCounts(projectId: string): Promise<AutoMaterialCounts> {
   const db = await createClient();
-  const [notes, formats, destinations, events] = await Promise.all([
+  const [notes, formats, destinations, events, project] = await Promise.all([
     db.from("idea_notes").select("id, media_files(id)").eq("project_id", projectId).is("used_at", null),
-    db.from("post_formats").select("id, name, body, series, example, image, post_format_rounds(count)").eq("project_id", projectId).order("created_at"),
+    db.from("post_formats").select("id, name, body, series, example, image, hashtags, post_format_rounds(count)").eq("project_id", projectId).order("created_at"),
     db.from("project_destinations").select("id, label").eq("project_id", projectId).order("position"),
     db.from("project_events").select("id", { count: "exact", head: true }).eq("project_id", projectId),
+    db.from("projects").select("default_hashtags").eq("id", projectId).maybeSingle(),
   ]);
   if (notes.error) throw new Error(`idea_notes: ${notes.error.message}`);
   if (formats.error) throw new Error(`post_formats: ${formats.error.message}`);
   if (destinations.error) throw new Error(`project_destinations: ${destinations.error.message}`);
   if (events.error) throw new Error(`project_events: ${events.error.message}`);
+  if (project.error) throw new Error(`projects: ${project.error.message}`);
+  const defaults = readDefaultHashtags(project.data?.default_hashtags ?? null);
   return {
     unusedNotes: notes.data.length,
     unusedPhotoNotes: notes.data.filter((n) => (n.media_files as unknown[]).length > 0).length,
@@ -105,6 +123,8 @@ export async function loadMaterialCounts(projectId: string): Promise<AutoMateria
         fixedBody: isSeries(series) && fixedBodySeries(f.body, series),
         series,
         bodyVars: formatSlots(f.body),
+        body: f.body,
+        xTags: tagsAfterFormat(readFormatHashtags(f.hashtags), defaults, "x"),
       })),
     destinations: destinations.data.map((d) => ({ id: d.id, label: d.label })),
     events: events.count ?? 0,

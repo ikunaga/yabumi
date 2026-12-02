@@ -1,8 +1,10 @@
-import { buildFormatRoundRequest, screenRoundProposals, type CallFormatRound, type RoundDrop, type RoundDropReason, type RoundProposal } from "@/lib/ai/format-round-ai";
+import { buildFormatRoundRequest, screenRoundProposals, type RoundLengthHint, type CallFormatRound, type RoundDrop, type RoundDropReason, type RoundProposal } from "@/lib/ai/format-round-ai";
 import { AiBudgetDenied } from "@/lib/ai/budget";
 import { ROUNDS_FOR_AI, type FormatRound } from "@/lib/post-formats/series";
 import type { PostFormat } from "@/lib/post-formats/schema";
 import type { PlanData } from "@/lib/plan/schema";
+import { SNS } from "@/lib/sns";
+import type { SeriesLength } from "./series-length";
 
 // 自動投稿のシリーズの、次の回の案（2026-11-28。前は AI を 1 回呼ぶだけで、使える案がなければ回を飛ばしていた）。
 // 使える案が出るまで、決めた回数と時間の内で作り直す。2 回目からは、前の返事で使えなかった案と理由を AI に伝える。
@@ -21,8 +23,9 @@ export class SeriesRoundFailed extends Error {
 }
 
 export type RoundAttempt = { stop: string; model: string; dropped: Partial<Record<RoundDropReason, number>>; ms: number; error?: string };
+// overBy: 作り直しても字数に収まる案が出ず、いちばん短い案を使ったとき（こえた字数。engine が下書きに回す）
 export type ProposeRoundResult =
-  | { ok: true; proposal: RoundProposal; attempts: RoundAttempt[] }
+  | { ok: true; proposal: RoundProposal; attempts: RoundAttempt[]; overBy?: number }
   | { ok: false; detail: string; attempts: RoundAttempt[] };
 
 type Input = {
@@ -32,6 +35,7 @@ type Input = {
   rounds: Pick<FormatRound, "values">[];
   fixed: Record<string, string>;
   used: Set<string>;
+  length?: SeriesLength;
 };
 
 const DROP_TEXT: Record<RoundDropReason, string> = {
@@ -40,6 +44,7 @@ const DROP_TEXT: Record<RoundDropReason, string> = {
   count: "数違い",
   dup_past: "前と同じ",
   dup_self: "案どうし同じ",
+  too_long: "長すぎ",
 };
 
 // 作り直しで AI に伝える文（前の返事で使えなかった案と理由。案の言葉は AI が書いたもの）。画面には出さない
@@ -57,6 +62,8 @@ export function retryNote(stop: string, dropped: RoundDrop[]): string {
     else if (d.reason === "dup_self") lines.push(`- ${t}は、ほかの案と重なります。案どうしで別のものにしてください`);
     // ui-wording-ignore: AI への指示（画面に出さない）
     else if (d.reason === "count") lines.push(`- ${t}の {${d.varName}} は、「・」で区切ると ${d.got} 個でした。ちょうど ${d.want} 個にし、言葉の中に「・」を入れないでください`);
+    // ui-wording-ignore: AI への指示（画面に出さない）
+    else if (d.reason === "too_long") lines.push(`- ${t}は、変数を入れると字数の上限を ${d.got} 字こえます。もっと短い言葉にしてください`);
     // ui-wording-ignore: AI への指示（画面に出さない）
     else if (d.reason === "missing") lines.push(`- ${t}は、変数 {${d.varName}} が入っていませんでした。AI が考える変数をすべて入れてください`);
     // ui-wording-ignore: AI への指示（画面に出さない）
@@ -86,15 +93,23 @@ export async function proposeRound(input: Input, call: CallFormatRound, opts: { 
   const attempts: RoundAttempt[] = [];
   let retry: string | undefined;
   let lastError: unknown;
+  let shortest: { proposal: RoundProposal; over: number } | undefined;
+  const hint: RoundLengthHint | undefined = input.length
+    ? { label: SNS[input.length.sns].label, max: input.length.max, fixedLength: input.length.fixedLength, link: input.length.link, x: input.length.sns === "x" }
+    : undefined;
   for (let i = 0; i < SERIES_ROUND_ATTEMPTS; i++) {
     if (i > 0 && until - now() < SERIES_ROUND_MIN_LEFT_MS) break;
     const t0 = now();
-    const req = buildFormatRoundRequest({ project: input.project, plan: input.plan, format: input.format, past: input.rounds.slice(0, ROUNDS_FOR_AI), wish: "", fixed: input.fixed, retry });
+    const req = buildFormatRoundRequest({ project: input.project, plan: input.plan, format: input.format, past: input.rounds.slice(0, ROUNDS_FOR_AI), wish: "", fixed: input.fixed, retry, length: hint });
     try {
       const r = await call(req);
       const stop = String(r.stopReason ?? "none");
       // 拒否と、読める返事がないときは使わない。それ以外（途中で切れた・別のモデルに回った など）は、形が正しく読めた案だけを使う
-      const { proposals, dropped } = stop === "refusal" || r.output == null ? { proposals: [], dropped: [] as RoundDrop[] } : screenRoundProposals(r.output, input.format, input.used, input.fixed);
+      const { proposals, dropped, long } =
+        stop === "refusal" || r.output == null
+          ? { proposals: [], dropped: [] as RoundDrop[], long: [] }
+          : screenRoundProposals(r.output, input.format, input.used, input.fixed, input.length?.overBy);
+      for (const l of long) if (!shortest || l.over < shortest.over) shortest = l;
       attempts.push({ stop: r.output == null && stop !== "refusal" ? `${stop} 返事なし` : stop, model: r.model, dropped: countDrops(dropped), ms: now() - t0 });
       if (proposals.length) return { ok: true, proposal: proposals[0], attempts };
       retry = retryNote(r.output == null && stop === "end_turn" ? "none" : stop, dropped);
@@ -107,5 +122,7 @@ export async function proposeRound(input: Input, call: CallFormatRound, opts: { 
   }
   // 1 回も返事がなかった（呼び出しの失敗だけ）ときは、前と同じく投げる（ジョブが回を「作れなかった」にして、やり直す）
   if (attempts.length && attempts.every((a) => a.stop === "error")) throw lastError;
+  // 字数だけが合わなかった: いちばん短い案を使う（送る文が上限をこえるので、engine が下書きに回して知らせる。2026-11-30 オーナーの決定）
+  if (shortest) return { ok: true, proposal: shortest.proposal, attempts, overBy: shortest.over };
   return { ok: false, detail: attemptsDetail(attempts), attempts };
 }

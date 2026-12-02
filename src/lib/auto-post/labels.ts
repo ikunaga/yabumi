@@ -171,3 +171,20 @@ export function errorRunText(detail: string | null | undefined): string {
     : "この投稿は作れなかったので、送っていません。次の投稿は、いつもどおり送ります。";
 }
 
+
+// X に付けるリンクのリンク先（設定の画面と回し方の画面。x-link.ts の resolveXLinkTarget。2026-11-30。ja-copy-reviewer の案で書き直した）
+export function xLinkTargetText(t: { label: string; source: "profile" | "destination" }): string {
+  return t.source === "profile"
+    ? `リンク先は「${t.label}」です。「短縮リンク」で X のプロフィール用に作ったものと同じです。`
+    : `リンク先は「${t.label}」です。「プロジェクトの設定」で入れたリンク先の、いちばん上のものです。`;
+}
+export const X_LINK_NO_TARGET = "リンク先がまだないので、選べません。「プロジェクトの設定」で、商品のページの URL を入れてください。";
+export const X_LINK_NO_TARGET_PLAN = "X にはリンクを付ける設定です。リンク先がないため、いまはリンクなしで送っています。「プロジェクトの設定」でリンク先を入れると、付けて送ります。";
+export function xLinkNoRoomText(shortenBy: number): string {
+  return `このフォーマットの文だけで、X の字数がほぼいっぱいです。リンクを付けるには、「フォーマット」で文をあと ${shortenBy} 字以上短くしてください。`;
+}
+export const X_LINK_ROOM_NOTE = "本文の最後の行にリンクが入ります。その分、本文はリンクなしより少し短くなります。";
+// 下書きに回した理由（回の一覧・メール。reason_detail は 200 字まで）
+export const X_LINK_TOO_LONG = "リンクを付けると、X の字数をこえます。この投稿は送らず、下書きに残しました。下書きで文を短くしてから、送ってください。";
+export const X_LINK_SERIES_TOO_LONG =
+  "フォーマットの文とリンクを合わせると、X の字数をこえます。この投稿は送らず、下書きに残しました。下書きで文を短くしてから、送ってください。次から送れるように、「フォーマット」で文を短くしてください。";

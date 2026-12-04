@@ -59,3 +59,9 @@ export function estimateImageCostUsd(model: string, images: number, inputTokens 
   const p = imagePrice(model);
   return Math.round((images * p.perImage + (inputTokens * p.inputPerMillion) / 1_000_000) * 1_000_000) / 1_000_000;
 }
+
+// 画面に出す、自動投稿の 1 本の AI・画像の費用の見込み（米ドル。docs/design/auto-post.md の 5.1。ウィザードの「1 か月の目安」と 1 本あたり）。
+// 円は src/lib/sns/x/pricing.ts の USD_JPY で換える。
+// perRun: 文をつくる＋送る前の確認。perHandVar: 「自分で入れる」変数を AI に考えてもらう 1 つにつき（3 案ぶんの言葉の出力 150 トークンほど × Opus 5.5 の $20/M。2026-11-21）。
+// image: 画像 1 枚 約 $0.035、場面を Claude が書くと 約 $0.05（docs/design/auto-sample-image.md の 4.）。多めの $0.05
+export const AUTO_POST_ESTIMATE_USD = { perRun: 0.08, perHandVar: 0.003, image: 0.05 } as const;

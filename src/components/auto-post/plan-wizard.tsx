@@ -49,7 +49,8 @@ import { formatsBackHref } from "@/lib/post-formats/back";
 import { ImagePicker } from "./image-picker";
 import { clearWizardSnapshot, readWizardSnapshot, writeWizardSnapshot } from "./wizard-snapshot";
 import { SampleCard } from "./sample-card";
-import { USD_JPY, X_POST_ESTIMATE_USD, xPostYen } from "@/lib/sns/x/pricing";
+import { AUTO_POST_ESTIMATE_USD } from "@/lib/ai/pricing";
+import { USD_JPY, xMonthYen, xPostYen } from "@/lib/sns/x/pricing";
 
 // 自動の投稿を始める・直す（docs/design/auto-post.md の 1.4・1.5・1.7）。
 // 「1 何を › 2 どこに › 3 どのくらい › 4 確かめる」。いまのステップの項目だけ出す。何を・どのくらいの案は AI を呼ばずに決まりで出す（suggest.ts）
@@ -108,13 +109,6 @@ const WEEKDAYS: { n: number; label: string }[] = [
 ];
 const TIMES = Array.from({ length: 96 }, (_, i) => `${String(Math.floor(i / 4)).padStart(2, "0")}:${String((i % 4) * 15).padStart(2, "0")}`);
 
-// 1 回の見込み（docs/design/auto-post.md の 5.1。1 ドル 150 円）
-const AI_USD_PER_RUN = 0.08;
-const X_USD = { never: X_POST_ESTIMATE_USD.plain, always: X_POST_ESTIMATE_USD.withUrl } as const;
-const YEN = USD_JPY;
-const IMAGE_USD_PER_RUN = 0.05;
-// 「自分で入れる」変数を AI に考えてもらうと、1 つにつき 1 回 約 $0.003 ふえる（3 案ぶんの言葉の出力 150 トークンほど × Opus 5.5 の $20/M。2026-11-21）
-const AI_VAR_USD_PER_RUN = 0.003;
 
 type WizardSnapshot = {
   step: Step;
@@ -322,19 +316,20 @@ export function PlanWizard(p: Props) {
   const monthly = effectiveSchedule ? runsPerMonth(effectiveSchedule) : 0;
   // 「AI に考えてもらう」を選んだ「自分で入れる」変数の分を足す
   const aiVarCount = formatCard ? handVars(formatCard.series).filter((v) => { const c = materials.format_vars?.[v.name]; return !!c && "instruction" in c; }).length : 0;
-  const aiYen = Math.round(monthly * (AI_USD_PER_RUN + aiVarCount * AI_VAR_USD_PER_RUN) * YEN);
+  const aiYen = Math.round(monthly * (AUTO_POST_ESTIMATE_USD.perRun + aiVarCount * AUTO_POST_ESTIMATE_USD.perHandVar) * USD_JPY);
   // 画像は 1 枚 約 $0.035、場面を Claude が書くと 約 $0.05（docs/design/auto-sample-image.md の 4.）。多めの $0.05 で数える
-  const imageYen = image ? Math.round(monthly * IMAGE_USD_PER_RUN * YEN) : 0;
-  const xYen = targets.x ? Math.round(monthly * X_USD[xLink] * YEN) : 0;
+  const imageYen = image ? Math.round(monthly * AUTO_POST_ESTIMATE_USD.image * USD_JPY) : 0;
+  // X は投稿をつくると同じ数（src/lib/sns/x/pricing.ts の xPostYen・xMonthYen。1 本の円 × 本数を 10 円単位に）
+  const xYen = targets.x ? xMonthYen(monthly, xLink === "always") : 0;
   // 1 本あたり（月の目安の下に小さく出す。10 円より小さいときは小数 1 桁。docs/architecture.md 4.75 の「2.3 円・31 円」とそろう）
   const perPost = (usd: number) => {
-    const yen = usd * YEN;
+    const yen = usd * USD_JPY;
     return yen < 10 ? String(Math.round(yen * 10) / 10) : String(Math.round(yen));
   };
   const perPostText = [
-    `AI 約 ${perPost(AI_USD_PER_RUN + aiVarCount * AI_VAR_USD_PER_RUN)} 円`,
-    ...(image ? [`画像 約 ${perPost(IMAGE_USD_PER_RUN)} 円`] : []),
-    ...(targets.x ? [`X 約 ${perPost(X_USD[xLink])} 円`] : []),
+    `AI 約 ${perPost(AUTO_POST_ESTIMATE_USD.perRun + aiVarCount * AUTO_POST_ESTIMATE_USD.perHandVar)} 円`,
+    ...(image ? [`画像 約 ${perPost(AUTO_POST_ESTIMATE_USD.image)} 円`] : []),
+    ...(targets.x ? [`X 約 ${xPostYen(xLink === "always")} 円`] : []),
   ].join("・");
 
   return (
@@ -517,6 +512,7 @@ export function PlanWizard(p: Props) {
             />
           )}
           <Nav
+            split
             back={
               <Button type="button" variant="text" onClick={() => go("what")}>
                 戻る
@@ -582,6 +578,7 @@ export function PlanWizard(p: Props) {
             <p className="text-sm text-muted">送る {DEFAULT_LEAD_HOURS} 時間前に文を作り、できたらカレンダーと通知でお知らせします。長さ・絵文字・口調などの書き方は、次の「確認する」で編集できます。テストで 1 本つくって、見ながら決められます。</p>
           </Card>
           <Nav
+            split
             back={
               <Button type="button" variant="text" onClick={() => go("where")}>
                 戻る
@@ -674,6 +671,7 @@ export function PlanWizard(p: Props) {
           </Card>
 
           <Nav
+            split
             back={
               <Button type="button" variant="text" onClick={() => go("when")}>
                 戻る
@@ -779,16 +777,20 @@ function sameSchedule(a: AutoSchedule, b: AutoSchedule) {
   return a.time === b.time && a.every_weeks === b.every_weeks && [...a.weekdays].sort().join() === [...b.weekdays].sort().join();
 }
 
-function Nav({ back, next, note }: { back: React.ReactNode; next: React.ReactNode; note?: string | null }) {
+// 下の帯（docs/design/ui-writing.md の決まり 10）。「キャンセル」は主ボタンの左に並べて右寄せ。
+// 「戻る」（split）は手順の帯なので、戻るを左・次へを右に分ける。スマホはどちらも横 2 列。理由の文は上の行
+function Nav({ back, next, note, split = false }: { back: React.ReactNode; next: React.ReactNode; note?: string | null; split?: boolean }) {
   return (
-    <div className="flex items-center justify-end gap-3 max-sm:flex-col-reverse max-sm:items-stretch [&>*]:max-sm:w-full">
+    <div className="flex flex-col gap-2">
       {note && (
-        <p role="status" className="mr-auto text-[14px] text-muted max-sm:order-first max-sm:text-center">
+        <p role="status" className="text-right text-[14px] text-muted max-sm:text-center">
           {note}
         </p>
       )}
-      {back}
-      {next}
+      <div className={`flex items-center gap-3 max-sm:grid max-sm:grid-cols-2 [&>*]:max-sm:w-full ${split ? "justify-between" : "justify-end"}`}>
+        {back}
+        {next}
+      </div>
     </div>
   );
 }

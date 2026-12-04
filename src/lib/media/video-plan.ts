@@ -58,7 +58,7 @@ export function clampRange(r: VideoRange, durationMs: number, moved: "start" | "
 // confirm: 上げ終えて、サーバーが確かめている（やめるは出さない）
 // stopping: 「やめる」を押したあと（片付けている）
 export function progressLabel(stage: "convert" | "upload" | "confirm" | "stopping", ratio: number): string {
-  if (stage === "stopping") return "やめています…";
+  if (stage === "stopping") return "キャンセルしています…";
   if (stage === "confirm") return "動画を確認しています";
   const pct = Math.max(0, Math.min(100, Math.floor(ratio * 100)));
   return stage === "convert" ? `動画を整えています ${pct}%` : `上げています ${pct}%`;

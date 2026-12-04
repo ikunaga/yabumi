@@ -177,12 +177,12 @@ export function VideoAttachment({
                 size="sm"
                 className="ml-auto"
                 onClick={() => {
-                  // 押したらすぐ「やめています…」にする（「やめる」は隠す）
+                  // 押したらすぐ「キャンセルしています…」にする（「キャンセル」は隠す）
                   setStage({ kind: "busy", stage: "stopping", ratio: stage.ratio });
                   abortRef.current?.abort();
                 }}
               >
-                やめる
+                キャンセル
               </Button>
             )}
           </div>
@@ -324,7 +324,7 @@ function RangePicker({
       </p>
       <div className="flex justify-end gap-2">
         <Button type="button" variant="text" onClick={onCancel}>
-          やめる
+          キャンセル
         </Button>
         <Button type="button" onClick={onConfirm}>
           この範囲で切り取る

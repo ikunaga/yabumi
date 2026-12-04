@@ -171,7 +171,7 @@ export function NoteForm({
     >
       {restored && !initialBody ? (
         <p role="status" className="rounded-md border border-line bg-surface2 px-3 py-2 text-sm leading-[1.7]">
-          <span className="font-semibold">保存していないメモがあります。</span>前に書きかけたものを戻しました。保存するか、いらなければ「やめる」で捨ててください。
+          <span className="font-semibold">保存していないメモがあります。</span>前に書きかけたものを戻しました。保存するか、いらなければ「キャンセル」で捨ててください。
         </p>
       ) : noticeRestored && notice ? (
         <p role="status" className="rounded-md border border-line bg-surface2 px-3 py-2 text-sm leading-[1.7] font-semibold">
@@ -275,22 +275,22 @@ export function NoteForm({
       {confirmDiscard ? (
         <div role="alert" className="flex flex-col gap-2 rounded-md border border-line bg-surface2 px-3 py-2.5">
           <p className="text-sm font-semibold">書いたメモを捨てますか？ 捨てると戻せません。</p>
-          <div className="flex flex-wrap items-center gap-3">
-            <Button type="button" variant="danger" size="sm" onClick={cancel}>
-              捨てる
-            </Button>
+          <div className="flex flex-wrap items-center justify-end gap-3">
             <Button type="button" variant="text" size="sm" onClick={() => setConfirmDiscard(false)}>
               書き続ける
+            </Button>
+            <Button type="button" variant="danger" size="sm" onClick={cancel}>
+              捨てる
             </Button>
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex justify-end flex-wrap items-center gap-3">
+          <Button type="button" variant="text" onClick={cancel} disabled={saving}>
+            キャンセル
+          </Button>
           <Button type="submit" disabled={saving}>
             {saving ? (uploading ? "画像を上げています…" : "保存しています…") : "ネタ帳に保存する"}
-          </Button>
-          <Button type="button" variant="text" onClick={cancel} disabled={saving}>
-            やめる
           </Button>
         </div>
       )}

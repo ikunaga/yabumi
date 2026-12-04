@@ -128,7 +128,7 @@ export function ImageAspectEditor({
           いまの縦横 {ratioLabel(source.width, source.height)}・{source.width}×{source.height}
         </span>
         <Button type="button" variant="text" size="sm" className="ml-auto" onClick={onClose}>
-          やめる
+          キャンセル
         </Button>
       </div>
 
@@ -220,12 +220,12 @@ export function ImageAspectEditor({
           {error}
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
+      <div className="flex justify-end flex-wrap items-center gap-3 border-t border-line pt-3">
+        <Button type="button" variant="text" onClick={onClose}>
+          キャンセル
+        </Button>
         <Button type="button" disabled={!bitmap || busy} onClick={() => void apply()}>
           {busy ? "差し替えています…" : "この縦横で差し替える"}
-        </Button>
-        <Button type="button" variant="text" onClick={onClose}>
-          やめる
         </Button>
         {!instagramRatioOk(source.width, source.height) && <span className="text-sm text-muted">どの枠も Instagram に送れます</span>}
       </div>

@@ -38,12 +38,12 @@ export function CloseThreadButton({ projectId, threadId }: { projectId: string; 
       <p className="leading-[1.7]">
         終えると、この相談には送れなくなります（読むことはできます）。<span className="text-muted">採用した案はそのまま残ります。</span>
       </p>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex justify-end flex-wrap gap-2">
+        <Button type="button" variant="secondary" size="sm" disabled={pending} onClick={() => setConfirm(false)}>
+          キャンセル
+        </Button>
         <Button type="button" size="sm" disabled={pending} onClick={close}>
           終える
-        </Button>
-        <Button type="button" variant="secondary" size="sm" disabled={pending} onClick={() => setConfirm(false)}>
-          やめる
         </Button>
       </div>
       {error && (

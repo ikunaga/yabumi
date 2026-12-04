@@ -176,7 +176,7 @@ export function NotesBoard({ projectId, projectName, notes, aiEnabled }: { proje
                   )}
                   {picked.length > 0 && (
                     <Button type="button" variant="secondary" size="sm" onClick={() => setSelected([])}>
-                      選ぶのをやめる
+                      選択を終える
                     </Button>
                   )}
                 </div>
@@ -298,12 +298,12 @@ function NoteCard({
       {mode === "confirm-delete" && (
         <div className="flex flex-col gap-2 rounded-md border border-danger bg-danger-soft px-4 py-3 text-sm">
           <p className="font-semibold text-danger">このメモを削除しますか？ 添えた画像も消えます（このメモから作った投稿は残ります）。</p>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex justify-end flex-wrap items-center gap-3">
+            <Button size="sm" variant="text" disabled={pending} onClick={() => setMode("view")}>
+              キャンセル
+            </Button>
             <Button size="sm" variant="danger" disabled={pending} onClick={() => run(() => removeNote(projectId, note.id), "メモを削除しました")}>
               {pending ? "削除しています…" : "削除する"}
-            </Button>
-            <Button size="sm" variant="text" disabled={pending} onClick={() => setMode("view")}>
-              やめる
             </Button>
           </div>
         </div>
@@ -409,10 +409,7 @@ function NoteEditor({ note, projectId, onCancel, onSaved }: { note: IdeaNote; pr
           {error}
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-3">
-        <Button size="sm" disabled={busy !== null} onClick={() => void save()}>
-          {busy === "save" ? "保存しています…" : "保存する"}
-        </Button>
+      <div className="flex justify-end flex-wrap items-center gap-3">
         <Button
           size="sm"
           variant="text"
@@ -422,7 +419,10 @@ function NoteEditor({ note, projectId, onCancel, onSaved }: { note: IdeaNote; pr
             onCancel();
           }}
         >
-          やめる
+          キャンセル
+        </Button>
+        <Button size="sm" disabled={busy !== null} onClick={() => void save()}>
+          {busy === "save" ? "保存しています…" : "保存する"}
         </Button>
       </div>
     </div>

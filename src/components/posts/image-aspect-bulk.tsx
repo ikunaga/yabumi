@@ -47,7 +47,7 @@ export function ImageAspectBulk({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h3 className="text-[15px] font-bold">縦横をまとめて整える</h3>
         <Button type="button" variant="text" size="sm" className="ml-auto" disabled={running} onClick={onClose}>
-          やめる
+          キャンセル
         </Button>
       </div>
 
@@ -84,7 +84,10 @@ export function ImageAspectBulk({
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
+      <div className="flex justify-end flex-wrap items-center gap-3 border-t border-line pt-3">
+        <Button type="button" variant="text" disabled={running} onClick={onClose}>
+          キャンセル
+        </Button>
         <Button type="button" disabled={disabled || running || targets.length === 0} onClick={() => onRun({ mode, ratio, pos: 0.5, fill: padFillOf(fill, custom), frame }, targets)}>
           {running ? (
             <span className="num">
@@ -93,9 +96,6 @@ export function ImageAspectBulk({
           ) : (
             <span className="num">{targets.length} 枚をまとめて整える</span>
           )}
-        </Button>
-        <Button type="button" variant="text" disabled={running} onClick={onClose}>
-          やめる
         </Button>
       </div>
     </section>

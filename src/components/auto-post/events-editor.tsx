@@ -60,7 +60,7 @@ export function EventsEditor({ projectId, initial, today }: { projectId: string;
       </div>
       <div className="flex justify-end gap-2 max-sm:flex-col-reverse max-sm:items-stretch">
         <Button type="button" variant="text" onClick={() => setEditing(null)}>
-          やめる
+          キャンセル
         </Button>
         <Button type="submit" disabled={pending || !body.trim()}>
           {pending ? "保存しています…" : "保存する"}

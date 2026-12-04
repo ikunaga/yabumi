@@ -311,7 +311,7 @@ export function ImageMaker({ projectId, projectName, aiEnabled, text, targets, o
           <span className="text-xs text-muted">{`Instagram に何枚か並べるときは、1 枚目と同じ縦横 ${TEMPLATE_SIZES[closestSize(first.width, first.height)].label} にそろえます`}</span>
         )}
         <Button type="button" variant="text" size="sm" className="ml-auto" onClick={onClose}>
-          {added ? "閉じる" : "やめる"}
+          {added ? "閉じる" : "キャンセル"}
         </Button>
       </div>
 
@@ -474,14 +474,14 @@ export function ImageMaker({ projectId, projectName, aiEnabled, text, targets, o
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
+          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-3">
+            {notReady && <span className="mr-auto text-sm text-muted">{notReady}</span>}
+            <Button type="button" variant="text" onClick={onClose}>
+              {added ? "閉じる" : "キャンセル"}
+            </Button>
             <Button type="button" disabled={Boolean(notReady) || adding || renderError} onClick={() => void add()}>
               {adding ? "添えています…" : `${nextIndex} 枚目として添える`}
             </Button>
-            <Button type="button" variant="text" onClick={onClose}>
-              {added ? "閉じる" : "やめる"}
-            </Button>
-            {notReady && <span className="text-sm text-muted">{notReady}</span>}
           </div>
         </>
       )}

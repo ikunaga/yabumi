@@ -51,7 +51,7 @@ const copy: Record<
     lead: "これから使うパスワードを決めてください。決めると、そのままログインした状態で使い始められます。",
     submit: "パスワードを変える",
     pending: "変更中…",
-    switchText: "やめるときは",
+    switchText: "パスワードを変えないときは",
     switchLink: "プロジェクトへ",
     switchHref: "/projects",
   },

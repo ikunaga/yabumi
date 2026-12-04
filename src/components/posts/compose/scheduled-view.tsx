@@ -135,10 +135,7 @@ export function ComposeScheduledView({ c }: { c: Composer }) {
             <span className="text-[14px] text-muted">日本時間</span>
           </div>
           {(fe.plannedAt || blocker) && <p className="text-[13px] text-signal">{fe.plannedAt ?? blocker}</p>}
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" disabled={pending || scheduleAsked || !plannedAt || plannedAt === savedAt || blocker !== null} onClick={askSchedule}>
-              {busy === "schedule" || scheduleAsked ? "変更しています…" : "この日時に変更する"}
-            </Button>
+          <div className="flex justify-end flex-wrap gap-2">
             <Button
               type="button"
               variant="text"
@@ -149,7 +146,10 @@ export function ComposeScheduledView({ c }: { c: Composer }) {
                 setChanging(false);
               }}
             >
-              やめる
+              キャンセル
+            </Button>
+            <Button type="button" size="sm" disabled={pending || scheduleAsked || !plannedAt || plannedAt === savedAt || blocker !== null} onClick={askSchedule}>
+              {busy === "schedule" || scheduleAsked ? "変更しています…" : "この日時に変更する"}
             </Button>
           </div>
         </div>
@@ -158,12 +158,12 @@ export function ComposeScheduledView({ c }: { c: Composer }) {
       {skipAsk && autoRun && (
         <div className="flex flex-col gap-2 rounded-md border border-line px-4 py-3">
           <p className="text-[14px] leading-[1.7]">この日だけ送りません。投稿は下書きに残ります。次の投稿からは、いつもどおり自動で送ります。</p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex justify-end flex-wrap gap-2">
+            <Button type="button" variant="text" size="sm" disabled={skipping} onClick={() => setSkipAsk(false)}>
+              キャンセル
+            </Button>
             <Button type="button" size="sm" disabled={skipping} onClick={skip}>
               {skipping ? "飛ばしています…" : "この日の投稿を飛ばす"}
-            </Button>
-            <Button type="button" variant="text" size="sm" disabled={skipping} onClick={() => setSkipAsk(false)}>
-              やめる
             </Button>
           </div>
         </div>

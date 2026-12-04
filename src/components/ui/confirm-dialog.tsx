@@ -4,14 +4,14 @@ import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from "
 import { createPortal } from "react-dom";
 import { Button } from "./button";
 
-// 確かめるモーダル（取り返しのつかない操作の前に）。Esc・外側を押す・「やめる」で閉じ、閉じたら押したボタンにフォーカスを戻す（dialog の showModal の動き）。
+// 確かめるモーダル（取り返しのつかない操作の前に）。Esc・外側を押す・「キャンセル」で閉じ、閉じたら押したボタンにフォーカスを戻す（dialog の showModal の動き）。
 // 確かめたあとに押したボタンが消えるときは、onConfirm の中で次のフォーカスの先を決める
 export function ConfirmDialog({
   open,
   title,
   children,
   confirmLabel,
-  cancelLabel = "やめる",
+  cancelLabel = "キャンセル",
   tone = "danger",
   onConfirm,
   onClose,
@@ -58,12 +58,13 @@ export function ConfirmDialog({
           {title}
         </h2>
         {children}
-        <div className="mt-1 flex flex-wrap items-center justify-end gap-2 max-sm:flex-col-reverse max-sm:items-stretch">
-          {/* 先にフォーカスが来るのは「やめる」（Enter で取り返しのつかない方を押さないように） */}
-          <Button type="button" variant="secondary" autoFocus onClick={() => ref.current?.close()}>
+        {/* 左が「キャンセル」、右が主ボタン。スマホも横 2 列（2026-12-04 PM の判断。主ボタンがいちばん右の決まりにそろえる） */}
+        <div className="mt-1 flex flex-wrap items-center justify-end gap-2 max-sm:grid max-sm:grid-cols-2">
+          {/* 先にフォーカスが来るのは「キャンセル」（Enter で取り返しのつかない方を押さないように） */}
+          <Button type="button" variant="secondary" autoFocus onClick={() => ref.current?.close()} className="max-sm:h-auto max-sm:min-h-11 max-sm:whitespace-normal">
             {cancelLabel}
           </Button>
-          <Button type="button" variant={tone === "primary" ? "primary" : "danger"} onClick={onConfirm}>
+          <Button type="button" variant={tone === "primary" ? "primary" : "danger"} onClick={onConfirm} className="max-sm:h-auto max-sm:min-h-11 max-sm:whitespace-normal">
             {confirmLabel}
           </Button>
         </div>

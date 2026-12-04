@@ -31,7 +31,7 @@ import { type PlanHintsData } from "../plan-hints";
 import { hasUrl } from "@/lib/learning/tips";
 import { type TargetResult } from "../send-results";
 import { previewTabs } from "@/lib/sns/preview";
-import { ISSUE_LABEL, SNS, SNS_KEYS, checkTarget, hasTitleField, isManualSns, type SnsKey, type TargetIssue } from "@/lib/sns";
+import { ISSUE_LABEL, MANUAL_SNS_KEYS, SNS, SNS_KEYS, checkTarget, hasTitleField, isManualSns, type SnsKey, type TargetIssue } from "@/lib/sns";
 import { projectSettingsHref } from "@/lib/projects/paths";
 import { TARGET_STATE, sendLabels, sendMode, sentStateOf } from "@/lib/posts/send-mode";
 import type { TikTokChoice } from "@/lib/sns/tiktok/choice";
@@ -44,7 +44,8 @@ import { initialShortLinks, replaceUrl, withoutUrl } from "@/lib/posts/link-step
 import { type TimeBand } from "@/lib/metrics/time-bands";
 import { composeChanges, type ComposeSnapshot } from "@/lib/posts/compose-reset";
 import { hashtagInputProblem, hashtagLine, parseHashtagInput, splitTagsByText, withHashtags } from "@/lib/sns/hashtags";
-import { hasFormatHashtags, type FormatHashtags } from "@/lib/post-formats/schema";
+import { hasFormatHashtags, type FormatHashtags, type PostFormat } from "@/lib/post-formats/schema";
+import { formatSns } from "@/lib/post-formats/targets";
 import { defaultTagInputs, tagsAfterFormat, type DefaultHashtags } from "@/lib/projects/default-hashtags";
 import { checkXSend } from "@/lib/posts/x-send-actions";
 import { discardFormatRounds } from "@/lib/post-formats/actions";
@@ -210,6 +211,10 @@ export function useComposer({
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const overrideRef = useRef<HTMLTextAreaElement>(null);
   const [selected, setSelected] = useState<Set<SnsKey>>(() => new Set(initial.targets.map((t) => t.sns)));
+  // 送り先を自分で選び直したか（保存した投稿は、開いたときから選んであるものとして扱う）。フォーマットの送り先で上書きしないため
+  const targetsTouched = useRef(postId !== null);
+  // フォーマットの送り先（docs/design/post-formats.md の 12）。applied: 選んだ状態にした・offer: もう選んであるので、ボタンで選べるようにした
+  const [formatTargets, setFormatTargets] = useState<{ name: string; use: SnsKey[]; dropped: SnsKey[]; applied: boolean } | null>(null);
   const [overrides, setOverrides] = useState<Partial<Record<SnsKey, string>>>(() =>
     Object.fromEntries(initial.targets.filter((t) => t.bodyOverride !== null).map((t) => [t.sns, t.bodyOverride!])),
   );
@@ -450,6 +455,8 @@ export function useComposer({
     setVideo(initial.video ?? null);
     setPlannedAt(initial.plannedAt);
     setSelected(new Set(initial.targets.map((t) => t.sns)));
+    targetsTouched.current = postId !== null;
+    setFormatTargets(null);
     setQuote(initial.quotePostId ?? null);
     setNoteIds([]);
     setTidyAdopted(false);
@@ -633,6 +640,7 @@ export function useComposer({
 
   function toggle(sns: SnsKey) {
     if (isLocked(sns)) return;
+    targetsTouched.current = true;
     clearFieldError("targets");
     setSelected((prev) => {
       const next = new Set(prev);
@@ -641,6 +649,30 @@ export function useComposer({
       return next;
     });
     setFocus(sns);
+  }
+
+  // 「フォーマットから書く」でフォーマットを選んだ（押したときだけ。下書きから戻したときは呼ばない）。
+  // 送り先が決めてあれば、いま選べる SNS（つないだ SNS と note・Substack）を選んだ状態にする。もう自分で選んでいたら上書きせず、ボタンで選べるようにする
+  function pickFormatTargets(f: PostFormat | null) {
+    if (!f || !f.sns.length) return setFormatTargets(null);
+    const { use, dropped } = formatSns(f.sns, [...connected, ...MANUAL_SNS_KEYS]);
+    if (!use.length) return setFormatTargets({ name: f.name, use, dropped, applied: false });
+    if (targetsTouched.current) return setFormatTargets({ name: f.name, use, dropped, applied: false });
+    applyTargets(use);
+    setFormatTargets({ name: f.name, use, dropped, applied: true });
+  }
+  // 送り先をこの SNS にする（送り終えた SNS は外さない）
+  function applyTargets(use: SnsKey[]) {
+    clearFieldError("targets");
+    setSelected((prev) => new Set([...use, ...[...prev].filter((s) => isLocked(s))]));
+    const first = SNS_KEYS.find((s) => use.includes(s));
+    if (first) setFocus(first);
+  }
+  function chooseFormatTargets() {
+    if (!formatTargets?.use.length) return;
+    targetsTouched.current = true;
+    applyTargets(formatTargets.use);
+    setFormatTargets({ ...formatTargets, applied: true });
   }
 
   // メモを本文に入れる。写真があれば、投稿の画像として写して添える
@@ -1006,6 +1038,9 @@ export function useComposer({
     setBody,
     formatUse,
     setFormatUse: changeFormatUse,
+    pickFormatTargets,
+    formatTargets,
+    chooseFormatTargets,
     formatSeed,
     formatRound,
     addRoundId,

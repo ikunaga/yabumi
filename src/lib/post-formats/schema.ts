@@ -95,8 +95,15 @@ export const hashtagsInput = z
 
 // series: 変数の一覧（docs/design/format-series.md。src/lib/post-formats/series.ts）
 // image: 画像の設定（docs/design/format-image.md。null は画像なし。src/lib/post-formats/image.ts）
-export type PostFormat = { id: string; name: string; purpose: string; body: string; example: string; pillar: string; hashtags: FormatHashtags; series: FormatSeries; image: FormatImage | null };
-export type PostFormatInput = Omit<PostFormat, "id" | "series" | "image"> & { series?: FormatSeries; image?: FormatImage | null };
+// sns: 送り先の SNS（docs/design/post-formats.md の 12。空は決めていない。SNS_KEYS の順。つないでいない SNS も残る）
+export type PostFormat = { id: string; name: string; purpose: string; body: string; example: string; pillar: string; hashtags: FormatHashtags; series: FormatSeries; image: FormatImage | null; sns: SnsKey[] };
+export type PostFormatInput = Omit<PostFormat, "id" | "series" | "image" | "sns"> & { series?: FormatSeries; image?: FormatImage | null; sns?: SnsKey[] };
+
+// 送り先の SNS を読む（知らない名前は捨て、重なりを除いて SNS_KEYS の順にする）。DB から読んだ値にも、画面から来た値にも使う
+export function readFormatSns(raw: unknown): SnsKey[] {
+  if (!Array.isArray(raw)) return [];
+  return SNS_KEYS.filter((k) => raw.includes(k));
+}
 
 // {穴の名前}。名前に「{」「}」と改行は入らない
 const SLOT = /\{([^{}\n]*)\}/g;
@@ -149,6 +156,8 @@ export const formatInputSchema = z.object({
   series: z.custom<FormatSeries>(() => true).optional(),
   // 形をそろえ、型の文にない穴を断るのは保存のとき（store.ts の checkFormat で cleanFormatImage）
   image: z.custom<FormatImage | null>(() => true).optional(),
+  // 送り先の SNS（知らない名前は捨てる。DB の check と同じ決まり）
+  sns: z.array(z.string().max(20)).max(20).default([]).transform(readFormatSns),
 });
 
 // 穴に入れた言葉（穴の名前 → 言葉）。知らない穴と空の言葉は捨て、言葉は 1 行・200 字まで

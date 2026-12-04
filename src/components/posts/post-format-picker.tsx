@@ -29,6 +29,7 @@ export function PostFormatPicker({
   bodyHasText,
   onInsert,
   onUseChange,
+  onPick,
   initialFormatId = null,
   initialValues,
   onRoundAdded,
@@ -42,6 +43,8 @@ export function PostFormatPicker({
   // hashtags: フォーマットの毎回付けるタグ（SNS ごとのタグの欄に入れる。4.59）
   onInsert: (text: string, how: "replace" | "append", hashtags: FormatHashtags, fromAi: boolean) => void;
   onUseChange?: (use: FormatUse | null) => void;
+  // フォーマットを押して選んだ・やめた（下書きから戻したときは呼ばない）。送り先を選んでおくのに使う（docs/design/post-formats.md の 12）
+  onPick?: (format: PostFormat | null) => void;
   // 開いたときに選んでおくフォーマット（下書きから再開したとき。消したフォーマットなら「なし」）。
   // 書きかけの控えから戻したときは、変数の言葉も入れて開く（PMO2 の 3 回目の 03）
   initialFormatId?: string | null;
@@ -94,6 +97,7 @@ export function PostFormatPicker({
     setRoundSource("hand");
     setRoundError(null);
     onUseChange?.(f ? { format: f, values: {} } : null);
+    onPick?.(f);
   }
 
   // 本文に入れる。シリーズなら、この回を記録する（次の回の案で重ならないように）。同じ中身をもう一度入れたときは記録を重ねない

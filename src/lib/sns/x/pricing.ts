@@ -41,3 +41,19 @@ export function xPostCostUsd(text: string, altCount = 0): number {
 export function formatUsd(usd: number): string {
   return `$${usd < 0.1 ? usd.toFixed(3) : usd.toFixed(2)}`;
 }
+
+// 画面に出す、X の 1 本の費用の見込み（docs/design/auto-post.md の 5.1。投稿をつくると自動投稿の両方で同じ数を出す。2026-12-04 オーナーの指摘）。
+// 1 ドル 150 円（launch-checklist.md の 3.1）
+export const X_POST_ESTIMATE_USD = { plain: 0.015, withUrl: 0.205 } as const;
+export const USD_JPY = 150;
+
+// 「31」「2.3」のような円の数（10 円以上は整数、それより下は小数 1 けた）
+export function xPostYen(withUrl: boolean): string {
+  const yen = (withUrl ? X_POST_ESTIMATE_USD.withUrl : X_POST_ESTIMATE_USD.plain) * USD_JPY;
+  return yen >= 10 ? String(Math.round(yen)) : String(Math.round(yen * 10) / 10);
+}
+
+// n 本の円（用語集の例）。画面に出す 1 本の円 × n を 10 円単位にまるめる（読む人が「31 円 × 30 本」と計算して合うように）
+export function xMonthYen(n: number, withUrl: boolean): number {
+  return Math.round((n * Number(xPostYen(withUrl))) / 10) * 10;
+}

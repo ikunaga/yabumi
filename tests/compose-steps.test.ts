@@ -10,6 +10,8 @@ import { ISSUE_LABEL } from "@/lib/sns";
 describe("ステップの区切りと開き方", () => {
   it("5 つのステップを、書く・送り先・画像・リンク・送るの順に並べる", () => {
     expect(COMPOSE_STEPS.map((s) => s.label)).toEqual(["書く", "送り先", "画像・動画", "リンク", "送る"]);
+    // 見出しは 5 つとも名詞にそろえる（2026-12-04 オーナーの決定）
+    expect(COMPOSE_STEPS.map((s) => s.title)).toEqual(["本文", "送り先", "画像・動画", "リンク設定", "送る日時"]);
     expect(stepNo("images")).toBe(3);
   });
 

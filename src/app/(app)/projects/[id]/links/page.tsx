@@ -25,6 +25,7 @@ import { SNS, type SnsKey } from "@/lib/sns";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { ButtonLink } from "@/components/ui/button";
 import { InlineLink } from "@/components/ui/inline-link";
+import { xPostYen } from "@/lib/sns/x/pricing";
 
 export const metadata: Metadata = { title: "短縮リンク" };
 
@@ -34,7 +35,7 @@ const PROFILE_SNS: SnsKey[] = ["x", "instagram", "threads", "facebook", "tiktok"
 const PROFILE_NOTE: Partial<Record<SnsKey, ReactNode>> = {
   x: (
     <>
-      X は本文に URL があると、投稿 1 本の<Term k="payPerUse">API の料金</Term>が上がります（約 2 円 → 約 30 円）。URL はプロフィールに置き、このリンクで数えるのがおすすめです。
+      X は、本文に URL がある投稿だと、1 本の<Term k="payPerUse">料金</Term>が上がります。約 {xPostYen(false)} 円から、約 {xPostYen(true)} 円になります。URL は、X のプロフィールに置くのがおすすめです。ここでつくった短縮リンクを置くと、押された数がわかります。
     </>
   ),
   instagram: "Instagram は投稿の本文の URL を押せません。プロフィールのリンク（とストーリーズのリンク）に置いて数えます。",

@@ -6,9 +6,8 @@ import { NotePicker } from "./note-picker";
 import { SendResults } from "./send-results";
 import { ComposeStepWrite } from "./compose/step-write";
 import { ComposeStepTargets } from "./compose/step-targets";
-import { ComposeLinkNotices } from "./compose/link-notices";
+import { ComposeLinkStep } from "./compose/link-step";
 import { ComposeStepImages } from "./compose/step-images";
-import { ComposeShortLinks } from "./compose/short-links";
 import { ComposeStepSend } from "./compose/step-send";
 import { ComposeAiCheck, ComposePlanHints } from "./compose/helpers";
 import { ComposeAlerts, ComposeDraftBar, ComposeResetControl } from "./compose/compose-top";
@@ -186,8 +185,7 @@ function StepsLayout({ c, wide, start, notePicker, headingRef }: { c: ReturnType
               <ComposeStepImages c={c} />
             </div>
             <div hidden={!at(4)} className="flex flex-col gap-3.5">
-              <ComposeLinkNotices c={c} />
-              <ComposeShortLinks c={c} />
+              <ComposeLinkStep c={c} />
             </div>
             <div hidden={!at(5)} className="flex flex-col gap-3.5">
               <ComposeSummary c={c} />

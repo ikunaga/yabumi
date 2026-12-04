@@ -9,7 +9,7 @@ import { Term } from "@/components/ui/term";
 import { getProject } from "@/lib/projects/queries";
 import { insightsEnabled } from "@/lib/sns/insights/scopes";
 import { xConfigured, xMetricsUserMonthlyUsd, xMonthlyBudgetUsd, xPostUserMonthlyUsd } from "@/lib/sns/x/config";
-import { X_PRICE_USD, formatUsd } from "@/lib/sns/x/pricing";
+import { X_PRICE_USD, formatUsd, xPostYen } from "@/lib/sns/x/pricing";
 
 export const metadata: Metadata = { title: "X をつなぐ" };
 
@@ -57,7 +57,7 @@ export default async function ConnectXPage(props: PageProps<"/projects/[id]/conn
                   X は、投稿 1 本ごとに<Term k="payPerUse">API の料金</Term>がかかります。いまは yabumi が払うので、あなたの支払いはありません
                 </li>
                 <li>
-                  1 本 {formatUsd(X_PRICE_USD.post)}（約 2 円）。本文に URL があると {formatUsd(X_PRICE_USD.post_with_url)}（約 30 円）になるので、URL は X のプロフィールに置くのがおすすめです
+                  1 本 約 {xPostYen(false)} 円かかります。本文に URL があると、約 {xPostYen(true)} 円になります。URL は、X のプロフィールに置くのがおすすめです
                 </li>
                 <li>
                   X の投稿は、URL つきで 1 本 {formatUsd(X_PRICE_USD.post_with_url)} かかります。1 人あたり月 {formatUsd(xPostUserMonthlyUsd())} までです。yabumi を使う人みんなでは、月 {formatUsd(xMonthlyBudgetUsd())} までです。どちらかの上限に達すると、その月の投稿は X に自動では送られません。そのときは、「送信の結果」から X のアプリで手動で投稿できます。投稿したことも、yabumi に残せます。

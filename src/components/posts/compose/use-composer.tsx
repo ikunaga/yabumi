@@ -40,6 +40,7 @@ import type { YouTubeChannelView } from "@/lib/sns/youtube/actions";
 import type { TikTokCreatorView } from "@/lib/sns/tiktok/actions";
 import { settingsProblem, type PrivacyLevel } from "@/lib/sns/tiktok/publish";
 import { findUrls, profileLinkLine, withDestinationUrl, withProfileLink, type ProfileLinkInfo } from "@/lib/posts/profile-link";
+import { initialShortLinks, replaceUrl, withoutUrl } from "@/lib/posts/link-step";
 import { type TimeBand } from "@/lib/metrics/time-bands";
 import { composeChanges, type ComposeSnapshot } from "@/lib/posts/compose-reset";
 import { hashtagInputProblem, hashtagLine, parseHashtagInput, splitTagsByText, withHashtags } from "@/lib/sns/hashtags";
@@ -186,7 +187,8 @@ export function useComposer({
   const [video, setVideo] = useState<AttachedVideo | null>(initial.video ?? null);
   // 動画を整えている・上げている間（ステップを移る・保存するを止める。移ると途中の作業が消えるため）
   const [videoBusy, setVideoBusy] = useState(false);
-  const [shortLinks, setShortLinks] = useState(initial.shortLinks ?? true);
+  // 短縮リンクにするか。切り替えはなくした（④ リンク設定。2026-12-04）。新しい投稿はいつもオン、前にオフで保存した投稿はオフのまま送る
+  const shortLinks = initialShortLinks(initial.shortLinks);
   const [body, setBody] = useState(initial.body);
   // 選んでいる投稿のフォーマットと穴の言葉（整えるに渡す。docs/design/post-formats.md の 4）
   const [formatUse, setFormatUse] = useState<FormatUse | null>(null);
@@ -448,7 +450,6 @@ export function useComposer({
     setVideo(initial.video ?? null);
     setPlannedAt(initial.plannedAt);
     setSelected(new Set(initial.targets.map((t) => t.sns)));
-    setShortLinks(initial.shortLinks ?? true);
     setQuote(initial.quotePostId ?? null);
     setNoteIds([]);
     setTidyAdopted(false);
@@ -680,9 +681,32 @@ export function useComposer({
       return next;
     });
     if (ig) setIgLinked(true);
-    setShortLinks(true);
     setInsertedUrl(url);
     clearFieldError("body");
+  }
+
+  // ④ の「付ける」を切る: その URL を本文と SNS ごとの文面から外す（Instagram の「プロフィールのリンクから」の一言は残す）。送り終えた SNS の文面は変えない
+  function removeLink(url: string) {
+    setBody((b) => withoutUrl(b, url));
+    setOverrides((o) => {
+      const next = { ...o };
+      for (const s of SNS_KEYS) if (next[s] !== undefined && !isLocked(s)) next[s] = withoutUrl(next[s]!, url);
+      return next;
+    });
+    setInsertedUrl(null);
+  }
+
+  // ④ のリンク先を選び直す: 文面の URL を入れ替える。Instagram・X に入れた「▶︎ ご購入はプロフィールのリンクから」も、新しいリンク先の言い方にする
+  function switchLink(from: string, to: string) {
+    const lineFor = (url: string) => profileLinkLine({ productType: profileLink?.productType, destinations: profileLink?.destinations, url });
+    const [fromLine, toLine] = [lineFor(from), lineFor(to)];
+    setBody((b) => replaceUrl(b, from, to));
+    setOverrides((o) => {
+      const next = { ...o };
+      for (const s of SNS_KEYS) if (next[s] !== undefined && !isLocked(s)) next[s] = replaceUrl(next[s]!, from, to).split(fromLine).join(toLine);
+      return next;
+    });
+    setInsertedUrl(to);
   }
 
   // X だけ URL を外す（X は本文に URL があると費用が上がる。D16）。外したあとは「プロフィールのリンクから」の一言にする
@@ -978,7 +1002,6 @@ export function useComposer({
     setVideoBusy,
     videoRemovedBlocks,
     shortLinks,
-    setShortLinks,
     body,
     setBody,
     formatUse,
@@ -1102,6 +1125,8 @@ export function useComposer({
     pickNote,
     applyProfileLink,
     insertDestination,
+    removeLink,
+    switchLink,
     removeXUrl,
     showBody,
     editOverride,

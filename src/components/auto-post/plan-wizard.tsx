@@ -685,7 +685,7 @@ export function PlanWizard(p: Props) {
                 disabled={!consent || pending}
                 onClick={() => (editing ? openSaveNotice() : save())}
               >
-                {pending ? "保存しています…" : editing ? "編集して保存する" : "はじめる"}
+                {pending ? "保存しています…" : editing ? "保存する" : "はじめる"}
               </Button>
             }
           />

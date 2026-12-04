@@ -30,8 +30,10 @@ describe("伸びた投稿からの提案の版", () => {
 
   it("本文に、使い道と Anthropic・Resend に送るものの文がある。件数と字数はアプリと同じ", () => {
     const privacy = read("src/app/privacy/page.tsx");
-    expect(privacy).toContain("投稿のフォーマットの案を作ること（いつもより伸びた自分の投稿から作ることを含む）");
-    expect(privacy).toContain(`利用者が選んだ自分の送信済みの投稿の本文（${MAX_SOURCE_POSTS} 件まで、1 件 ${SOURCE_POST_CHARS} 字まで）`);
+    // 2026-12-04 に「過去の投稿から」で、判定のない自分の送信済みの投稿にも広げた（① として扱った。docs/legal.md の「過去の投稿からフォーマットの案を作る」）
+    expect(privacy).toContain("投稿のフォーマットの案を作ること（自分の送信済みの投稿から作ることを含む）");
+    expect(privacy).toContain(`自分の送信済みの投稿からフォーマットの案を作るときは、プロジェクトとアカウント設計（書き方は送りません）、登録している投稿のフォーマットの名前、利用者が選んだ自分の送信済みの投稿の本文（${MAX_SOURCE_POSTS} 件まで、1 件 ${SOURCE_POST_CHARS} 字まで。案は保存しません）`);
+    expect(privacy).toContain("いつもより伸びた投稿から作るときは、このほかに、その投稿が同じ SNS のいつもの投稿の何倍見られたか・押されたか");
     expect(privacy).toContain("倍率だけで、数字そのものは送りません。X から読んだ数字は使いません");
     expect(privacy).toContain("いつもより伸びた自分の投稿があれば、その本文の 1 行目〈40 字まで〉と、いつもの何倍か");
   });

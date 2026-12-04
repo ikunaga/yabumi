@@ -8,7 +8,7 @@ import type { PostFormat, PostFormatInput } from "@/lib/post-formats/schema";
 import type { SnsKey } from "@/lib/sns";
 import { FormatManager, type FormatsView } from "./format-manager";
 
-const NEW_WAYS = ["choose", "blank", "example", "ai"] as const;
+const NEW_WAYS = ["choose", "blank", "example", "ai", "posts"] as const;
 
 // URL の ?edit=id・?new=… から、出す画面を決める（戻るボタンで一覧に戻れるように、画面ごとに URL を変える）
 function viewOf(params: URLSearchParams): FormatsView {

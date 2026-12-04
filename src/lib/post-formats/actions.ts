@@ -7,6 +7,7 @@ import { FORMAT_EXAMPLES, FORMAT_KINDS, type PostFormat, type PostFormatInput } 
 import { FormatError, addFormat, deleteFormat, listFormats, updateFormat } from "./store";
 import { addRound, deleteRound, discardRounds, listRounds, pasteRounds } from "./rounds";
 import { isSeries, type FormatRound } from "./series";
+import { listSentPosts, type SentPost } from "./sent-posts";
 
 // 投稿をつくるの、投稿のフォーマットの操作（docs/architecture.md の 4.56）。利用者の権限で読み書きする（RLS で本人のものだけ）
 
@@ -118,4 +119,22 @@ export async function discardFormatRounds(projectId: string, roundIds: unknown):
     await discardRounds(db, p.data);
     return {};
   });
+}
+
+// 「新しいフォーマット」の「過去の投稿から」の一覧（src/lib/post-formats/sent-posts.ts）。新しい順に 30 本ずつ。本人の投稿だけ
+export async function listSentPostsForFormat(projectId: string, offset: unknown): Promise<{ posts?: SentPost[]; more?: boolean; error?: string }> {
+  const at = z.number().int().min(0).max(100_000).safeParse(offset);
+  if (!z.uuid().safeParse(projectId).success || !at.success) return BAD;
+  const db = await createClient();
+  const { data } = await db.auth.getClaims();
+  const userId = data?.claims?.sub;
+  if (!userId) return { error: "ログインし直してください。" };
+  try {
+    const { data: project } = await db.from("projects").select("id").eq("id", projectId).maybeSingle();
+    if (!project) return { error: "プロジェクトが見つかりません。" };
+    return await listSentPosts(db, userId, projectId, at.data);
+  } catch (e) {
+    console.error("[listSentPostsForFormat]", e instanceof Error ? e.message : e);
+    return { error: "送信済みの投稿を読めませんでした。時間をおいてもう一度お試しください。" };
+  }
 }

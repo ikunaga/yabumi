@@ -3,6 +3,9 @@ import { listDestinations } from "@/lib/projects/destinations";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
+import { AutoBackButton } from "@/components/auto-post/auto-back-button";
+import { readAutoBack } from "@/lib/auto-post/back";
+import { ScrollToHash } from "@/components/ui/scroll-to-hash";
 import { DefaultHashtagsCard } from "@/components/projects/default-hashtags-card";
 import { DeleteProjectButton } from "@/components/projects/delete-project-button";
 import { ProjectForm } from "@/components/projects/project-form";
@@ -31,7 +34,9 @@ export const metadata: Metadata = { title: "プロジェクトの設定" };
 // プロジェクトの設定（つないだ SNS・このアプリについて・いちばん下に畳んだ削除）。SNS をつないだあとはここに戻る（src/lib/projects/paths.ts）
 export default async function ProjectSettingsPage(props: PageProps<"/projects/[id]/edit">) {
   const { id } = await props.params;
-  const { connected, sns_error, sns, done } = await props.searchParams;
+  // ?back= は自動投稿のウィザードの「つなぐ」「商品のページのリンクを入れる →」などから来たとき（src/lib/auto-post/back.ts）
+  const { connected, sns_error, sns, done, back } = await props.searchParams;
+  const toWizard = readAutoBack(id, back);
   const project = await getProject(id);
   if (!project) notFound();
   const supabase = await createClient();
@@ -51,6 +56,8 @@ export default async function ProjectSettingsPage(props: PageProps<"/projects/[i
 
   return (
     <div className="flex flex-col gap-5 max-sm:gap-4">
+      <AutoBackButton projectId={project.id} back={back} />
+      <ScrollToHash />
       <PageHeader title="プロジェクトの設定" />
 
       <SnsResultBanner connected={connected} error={sns_error} sns={sns} replaced={replacedNames} connectedName={connectedName} />
@@ -81,7 +88,9 @@ export default async function ProjectSettingsPage(props: PageProps<"/projects/[i
         titleAs="h2"
         submitLabel="保存する"
         pendingLabel="保存しています…"
-        cancelHref={`/projects/${project.id}`}
+        cancelHref={toWizard?.href ?? `/projects/${project.id}`}
+        // 保存したあとも、ウィザードに戻るボタンを出す（形を確かめた値だけを渡す。updateProject でも確かめ直す）
+        back={toWizard ? back : undefined}
       />
 
       {/* 削除は目立たせず、いちばん下に畳んで置く（2026-11-02 オーナーの指示）。開くと説明と確認の欄が出る */}

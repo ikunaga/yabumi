@@ -46,6 +46,7 @@ import { choiceKey, defaultFormatId, formatRows, formatsLink, kindCards, KindPic
 import { ReviewFlow, ReviewReason, StageCSns } from "./review-why";
 import { fitImageToFormat } from "@/lib/auto-post/format-image";
 import { formatsBackHref } from "@/lib/post-formats/back";
+import { withAutoBack, type AutoBack } from "@/lib/auto-post/back";
 import { ImagePicker } from "./image-picker";
 import { clearWizardSnapshot, readWizardSnapshot, writeWizardSnapshot } from "./wizard-snapshot";
 import { SampleCard } from "./sample-card";
@@ -130,7 +131,9 @@ export function PlanWizard(p: Props) {
   const editing = !!p.plan;
   const [step, setStep] = useState<Step>(editing ? "confirm" : "what");
   // フォーマットの画面へ（作ったら・編集したら、この画面に戻るリンクが出る）
-  const formatsHref = formatsBackHref(p.projectId, p.plan ? { kind: "plan-edit", planId: p.plan.id } : { kind: "auto-new" });
+  // ほかの画面（フォーマット・ネタ帳・アカウントの方針・プロジェクトの設定・お知らせ）へ移るときの戻り先（?back=。src/lib/auto-post/back.ts）
+  const back: AutoBack = p.plan ? { kind: "plan-edit", planId: p.plan.id } : { kind: "auto-new" };
+  const formatsHref = formatsBackHref(p.projectId, back);
   const cards = kindCards(
     {
       seriesFormats: p.materials.seriesFormats,
@@ -143,6 +146,7 @@ export function PlanWizard(p: Props) {
     },
     p.projectId,
     formatsHref,
+    back,
   );
   const rows = formatRows(p.materials, formatsHref);
   // 伸びた投稿の画面から来たときのフォーマット（おすすめはカード「フォーマットから」）。直すときは出さない
@@ -377,7 +381,7 @@ export function PlanWizard(p: Props) {
             onChange={pick}
           />
 
-          {kind && <KindDetail kind={kind} materials={materials} setMaterials={setMaterials} m={p.materials} projectId={p.projectId} />}
+          {kind && <KindDetail kind={kind} materials={materials} setMaterials={setMaterials} m={p.materials} projectId={p.projectId} back={back} />}
 
           <Nav
             back={
@@ -440,7 +444,7 @@ export function PlanWizard(p: Props) {
                       <SnsTag sns={s} />
                     </label>
                     {!connected ? (
-                      <ButtonLink variant="secondary" size="sm" href={`/projects/${p.projectId}/edit`}>
+                      <ButtonLink variant="secondary" size="sm" href={withAutoBack(`/projects/${p.projectId}/edit`, back)}>
                         つなぐ
                       </ButtonLink>
                     ) : (
@@ -481,7 +485,7 @@ export function PlanWizard(p: Props) {
                 {!p.xLinkTarget ? (
                   <div className="flex flex-col items-start gap-2">
                     <p className="text-xs text-muted">{X_LINK_NO_TARGET}</p>
-                    <ButtonLink variant="secondary" size="sm" href={`/projects/${p.projectId}/edit`}>
+                    <ButtonLink variant="secondary" size="sm" href={withAutoBack(`/projects/${p.projectId}/edit`, back)}>
                       プロジェクトの設定を開く →
                     </ButtonLink>
                   </div>
@@ -829,7 +833,7 @@ function ModePicker({ sns, value, disabled, onChange }: { sns: SnsKey; value: Ta
   );
 }
 
-function KindDetail({ kind, materials, setMaterials, m, projectId }: { kind: AutoKind; materials: AutoMaterials; setMaterials: (x: AutoMaterials) => void; m: WizardMaterials; projectId: string }) {
+function KindDetail({ kind, materials, setMaterials, m, projectId, back }: { kind: AutoKind; materials: AutoMaterials; setMaterials: (x: AutoMaterials) => void; m: WizardMaterials; projectId: string; back: AutoBack }) {
   if (kind === "product") {
     const picked = materials.destination_ids ?? [];
     return (
@@ -881,7 +885,7 @@ function KindDetail({ kind, materials, setMaterials, m, projectId }: { kind: Aut
       <Card className="flex flex-col gap-2 px-6 py-5 max-sm:px-4 max-sm:py-4">
         <p className="flex flex-wrap items-center gap-x-3 text-[14px]">
           <span className="font-bold">登録したお知らせ・季節の予定 {m.events} 件</span>
-          <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/auto/events`}>
+          <ButtonLink variant="secondary" size="sm" href={withAutoBack(`/projects/${projectId}/auto/events`, back)}>
             お知らせを入れる →
           </ButtonLink>
         </p>

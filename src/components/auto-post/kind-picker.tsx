@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { withAutoBack, type AutoBack } from "@/lib/auto-post/back";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { Badge } from "@/components/ui/chip";
@@ -78,8 +79,10 @@ export function defaultFormatId(m: Pick<PickerMaterials, "seriesFormats">, sugge
   return suggested ? m.seriesFormats.find((f) => isSeries(f.series))?.id : undefined;
 }
 
-export function kindCards(m: PickerMaterials, projectId: string, formatsHref: string): Card[] {
+// back: ほかの画面へのリンクに付ける戻り先（?back=。その画面にウィザードへ戻るボタンが出る。src/lib/auto-post/back.ts）
+export function kindCards(m: PickerMaterials, projectId: string, formatsHref: string, back?: AutoBack): Card[] {
   const base = `/projects/${projectId}`;
+  const to = (href: string) => (back ? withAutoBack(href, back) : href);
   const cards: Card[] = [];
   const formats = m.seriesFormats.length + m.plainFormats.length;
   cards.push({
@@ -98,7 +101,7 @@ export function kindCards(m: PickerMaterials, projectId: string, formatsHref: st
     count: m.unusedNotes
       ? `まだ使っていないメモ ${m.unusedNotes} 件${m.unusedPhotoNotes ? `（写真つき ${m.unusedPhotoNotes}）` : ""}・使い切ったら自動投稿は止まり、お知らせします`
       : undefined,
-    off: m.unusedNotes ? undefined : { reason: "まだ使っていないメモがありません", href: `${base}/notes`, hrefLabel: "メモを書く" },
+    off: m.unusedNotes ? undefined : { reason: "まだ使っていないメモがありません", href: to(`${base}/notes`), hrefLabel: "メモを書く" },
   });
   cards.push({
     key: "pillars",
@@ -111,7 +114,7 @@ export function kindCards(m: PickerMaterials, projectId: string, formatsHref: st
     ),
     example: m.pillarNames[0] ? `「${m.pillarNames[0]}」の柱から、1 つ取り上げた投稿` : undefined,
     count: m.pillarNames.length ? `柱 ${m.pillarNames.length} つ` : undefined,
-    off: m.pillarNames.length ? undefined : { reason: "発信のテーマがまだありません", href: `${base}/plan`, hrefLabel: "発信のテーマを決める" },
+    off: m.pillarNames.length ? undefined : { reason: "発信のテーマがまだありません", href: to(`${base}/plan?open=pillars`), hrefLabel: "発信のテーマを決める" },
   });
   cards.push({
     key: "events",
@@ -126,7 +129,7 @@ export function kindCards(m: PickerMaterials, projectId: string, formatsHref: st
     title: KIND_LABELS.product,
     description: KIND_DESCRIPTIONS.product,
     count: m.destinations.length ? `リンク先 ${m.destinations.length} 件` : undefined,
-    off: m.destinations.length ? undefined : { reason: "商品のページのリンクがまだありません", href: `${base}/edit`, hrefLabel: "商品のページのリンクを入れる" },
+    off: m.destinations.length ? undefined : { reason: "商品のページのリンクがまだありません", href: to(`${base}/edit#destinations`), hrefLabel: "商品のページのリンクを入れる" },
   });
   return cards;
 }

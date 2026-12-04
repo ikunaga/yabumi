@@ -132,6 +132,7 @@ export function ProjectForm({
   pendingLabel,
   cancelHref,
   initialDestinations = [],
+  back,
 }: {
   action: (prev: ProjectFormState, formData: FormData) => Promise<ProjectFormState>;
   initial?: Values;
@@ -145,6 +146,8 @@ export function ProjectForm({
   // 押したあと、終わるまでの表示（「作成しています…」など）
   pendingLabel: string;
   cancelHref: string;
+  // 自動投稿のウィザードから来たときの ?back= の値（保存したあとの画面にも戻るボタンを出す。サーバーで形を確かめ直す）
+  back?: unknown;
 }) {
   const [state, formAction, pending] = useActionState(guardAction(action, (m, d) => ({ error: m, values: formValues(d) })), {});
   const [focused, setFocused] = useState<FieldKey>("name");
@@ -219,6 +222,7 @@ export function ProjectForm({
               </HelpTip>
             </legend>
             <input type="hidden" name="product_type" value={productType} />
+            {typeof back === "string" && <input type="hidden" name="back" value={back} />}
             <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
               {PRODUCT_TYPES.map((t) => (
                 <label

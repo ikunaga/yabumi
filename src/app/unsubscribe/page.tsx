@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PublicCard, PublicFrame } from "@/components/public/public-frame";
-import Link from "next/link";
+import { InlineLink } from "@/components/ui/inline-link";
 import { unsubscribeAction } from "./actions";
 import { SubmitButton } from "@/components/ui/submit-button";
 
@@ -17,9 +17,9 @@ export default async function UnsubscribePage(props: PageProps<"/unsubscribe">) 
   const what = auto ? "自動投稿のメール" : "投稿のペースを知らせるメール";
   const detail = auto ? "確認が要るとき・下書きに残したとき・止まったときのメールです。" : "遅れそうなときと、毎週の振り返りのメールです。";
   const settings = (
-    <Link href="/settings/notifications" className="font-semibold text-fg underline">
+    <InlineLink href="/settings/notifications" className="font-semibold text-fg">
       お知らせの設定
-    </Link>
+    </InlineLink>
   );
   return (
     <PublicFrame>

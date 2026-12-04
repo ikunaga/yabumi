@@ -1,3 +1,5 @@
+import { buttonClass } from "./button";
+
 // 段取りの印（「1 材料 › 2 中身 › 3 ネタ」）。いまいるステップを黒で示し、行けるステップは押して移れる
 export function Steps<K extends string | number>({
   steps,
@@ -37,7 +39,7 @@ export function Steps<K extends string | number>({
                 </span>
               )}
               {go ? (
-                <button type="button" onClick={() => onGo(s.key)} className="flex items-center gap-1.5 rounded-md px-1 py-1 hover:underline">
+                <button type="button" onClick={() => onGo(s.key)} className={buttonClass({ variant: "secondary", size: "sm", className: "pl-1.5" })}>
                   {body}
                 </button>
               ) : (

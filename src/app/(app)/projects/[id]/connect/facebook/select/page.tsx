@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ButtonLink } from "@/components/ui/button";
 import { FacebookPagePicker } from "@/components/projects/facebook-page-picker";
 import { Card } from "@/components/ui/card";
 import { Columns } from "@/components/ui/columns";
@@ -44,9 +44,9 @@ export default async function SelectFacebookPagesPage(props: PageProps<"/project
             ) : (
               <>
                 <p>選ぶ時間（15 分）が過ぎたか、すでにつなぎました。</p>
-                <Link href={`/projects/${id}/connect/facebook`} className="font-semibold underline">
+                <ButtonLink variant="secondary" size="sm" href={`/projects/${id}/connect/facebook`} className="self-start">
                   もう一度「つなぐ」から始める
-                </Link>
+                </ButtonLink>
               </>
             )}
           </Card>

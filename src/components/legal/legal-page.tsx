@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { InlineExternalLink } from "@/components/ui/inline-link";
+import { buttonClass } from "@/components/ui/button";
 import type { ReactNode } from "react";
 import { Brand } from "@/components/brand";
 import { PublicFooter } from "@/components/public/public-frame";
@@ -20,7 +22,7 @@ export function LegalPage({ doc, title, lead, children }: { doc: LegalDoc; title
           </span>
           <nav className="ml-auto flex items-center gap-5 text-[15px] text-muted max-sm:gap-4">
             <ThemeToggle />
-            <Link href="/login" className="font-bold text-fg hover:underline">
+            <Link href="/login" className={buttonClass({ variant: "secondary", size: "sm" })}>
               ログイン
             </Link>
           </nav>
@@ -111,8 +113,8 @@ export function LegalTable({ head, rows }: { head: string[]; rows: ReactNode[][]
 
 export function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="break-all underline">
+    <InlineExternalLink href={href} className="break-all">
       {children}
-    </a>
+    </InlineExternalLink>
   );
 }

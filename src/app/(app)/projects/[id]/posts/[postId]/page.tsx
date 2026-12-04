@@ -1,6 +1,6 @@
 import { LearningTip } from "@/components/learning/learning-tip";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
 import { notFound } from "next/navigation";
 import { XSyncOnView } from "@/components/posts/x-sync-on-view";
 import { PostCommentsSection } from "@/components/comments/comments";
@@ -181,9 +181,9 @@ export default async function EditPostPage(props: PageProps<"/projects/[id]/post
       {hasPublishedX && <XSyncOnView projectId={project.id} postId={post.id} />}
       {comments.length > 0 && <MarkCommentsSeen projectId={project.id} postId={post.id} />}
       {autoRun && (
-        <Link href={`/projects/${project.id}/auto/${autoRun.planId}`} className="mb-3 inline-block text-sm text-muted underline">
+        <ButtonLink variant="secondary" size="sm" href={`/projects/${project.id}/auto/${autoRun.planId}`} className="mb-3">
           ← 自動投稿に戻る
-        </Link>
+        </ButtonLink>
       )}
       {/* 自動投稿が下書きに回した投稿: 送らずに止まっていることと、理由・することを出す（2026-11-23 オーナーの了承） */}
       {runRow?.status === "held" && post.status === "draft" && (

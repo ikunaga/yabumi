@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
+import { InlineLink } from "@/components/ui/inline-link";
 import type { OverviewAutoBand } from "@/lib/auto-post/entry";
 import { HOLD_TITLE } from "@/lib/auto-post/holds";
 import { SNS } from "@/lib/sns";
@@ -48,15 +48,15 @@ export function AutoPostBand({ projectId, band }: { projectId: string; band: Ove
       {band.heldRuns.length > 0 && !band.held && (
         <ul className="flex flex-col gap-1 text-sm">
           {band.heldRuns.map((r) => (
-            <li key={`${r.planId}-${r.label}`} className="flex flex-wrap items-baseline gap-x-2">
+            <li key={`${r.planId}-${r.label}`} className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
               <b className="text-signal">● 要確認</b>
               <span>
                 <span className="num">{r.label}</span> の自動投稿は、まだ予約されていません。このままだと送りません。
               </span>
               <span className="text-muted">{r.reason}</span>
-              <Link href={r.postId ? `/projects/${projectId}/posts/${r.postId}` : `${base}/${r.planId}`} className="font-bold text-fg underline">
+              <ButtonLink variant="secondary" size="sm" href={r.postId ? `/projects/${projectId}/posts/${r.postId}` : `${base}/${r.planId}`}>
                 投稿を開く →
-              </Link>
+              </ButtonLink>
             </li>
           ))}
         </ul>
@@ -66,9 +66,9 @@ export function AutoPostBand({ projectId, band }: { projectId: string; band: Ove
           {band.stopped.map((p) => (
             <li key={p.id} className="flex flex-wrap items-baseline gap-x-2">
               <b className="text-signal">● 要確認</b>
-              <Link href={`${base}/${p.id}`} className="font-bold text-fg underline">
+              <InlineLink href={`${base}/${p.id}`} className="font-bold text-fg">
                 {p.name}
-              </Link>
+              </InlineLink>
               <span className="text-muted">が止まりました。{p.reason}</span>
             </li>
           ))}

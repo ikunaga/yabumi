@@ -23,8 +23,8 @@ export function PostNumbersBand({ projectId, numbers }: { projectId: string; num
         </h2>
         <p className="flex flex-wrap items-center gap-1.5 text-[13px] text-faint">
           {numbers.kind === "last" ? (
-            <Link href={`/projects/${projectId}/posts/${numbers.postId}`} className="num underline">
-              {formatShort(numbers.publishedAt)}
+            <Link href={`/projects/${projectId}/posts/${numbers.postId}`} className="num rounded-sm px-1 text-muted hover:bg-primary-soft hover:text-fg">
+              {formatShort(numbers.publishedAt)} ›
             </Link>
           ) : (
             <span className="num">{formatShort(numbers.publishedAt)}</span>

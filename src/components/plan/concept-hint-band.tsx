@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
 import { useState, useTransition } from "react";
 import { BandCloseButton } from "@/components/ui/band-close";
 import { closeConceptHint } from "@/lib/plan/actions";
@@ -18,9 +18,9 @@ export function ConceptHintBand({ projectId }: { projectId: string }) {
         <b>コンセプトを決める</b>
         <span className="text-muted">：誰のどんな悩みをどう解決するか、1 文にします。投稿で迷いにくくなります</span>
       </p>
-      <Link href={href} className="shrink-0 font-semibold whitespace-nowrap text-primary hover:underline max-sm:order-last">
+      <ButtonLink variant="secondary" size="sm" href={href} className="shrink-0 max-sm:order-last">
         決める →
-      </Link>
+      </ButtonLink>
       <BandCloseButton
         label="コンセプトのおすすめを閉じる"
         className="max-sm:ml-auto"

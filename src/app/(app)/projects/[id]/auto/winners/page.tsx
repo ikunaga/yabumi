@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
 import { notFound } from "next/navigation";
 import { WinnersScreen } from "@/components/auto-post/winners-screen";
 import { PageHeader } from "@/components/ui/page-header";
@@ -24,9 +24,9 @@ export default async function WinnersPage(props: PageProps<"/projects/[id]/auto/
   const base = `/projects/${project.id}`;
   return (
     <div className="flex flex-col gap-5 max-sm:gap-4">
-      <Link href={`${base}/auto`} className="text-sm text-muted">
+      <ButtonLink href={`${base}/auto`} variant="secondary" size="sm" className="self-start">
         ← 自動投稿
-      </Link>
+      </ButtonLink>
       <PageHeader
         title="伸びた投稿から"
         help={

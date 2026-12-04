@@ -69,7 +69,7 @@ export function ComposeStepBar({ c }: { c: Composer }) {
               aria-describedby={reason ? reasonId : imagesNext?.note ? noteId : undefined}
               className={later ? "max-sm:w-full" : undefined}
             >
-              {primary} →
+              {primary}
             </Button>
           </span>
         )}

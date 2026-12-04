@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { InlineLink } from "@/components/ui/inline-link";
 import { Bullets, Clauses, ExternalLink, LegalPage, LegalSection, LegalTable } from "@/components/legal/legal-page";
 import { LEGAL, operatorLabel, orPending } from "@/lib/legal/info";
 
@@ -554,7 +554,7 @@ export default function PrivacyPage() {
       <LegalSection id="contact" n={next()} title="運営者と問い合わせ先">
         <Bullets items={[`運営者: ${operator}`, `問い合わせ先: ${orPending(LEGAL.contact)}`]} />
         <p>
-          利用の条件は <Link href="/terms" className="underline">利用規約</Link> をご覧ください。
+          利用の条件は <InlineLink href="/terms">利用規約</InlineLink> をご覧ください。
         </p>
       </LegalSection>
     </LegalPage>

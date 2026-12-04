@@ -1,4 +1,5 @@
 import { isAppProject, isProductType, PRODUCT_TYPE_DEFS } from "@/lib/projects/product-types";
+import { RowChevron } from "@/components/ui/row-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TopBar } from "@/components/nav/top-bar";
@@ -73,8 +74,11 @@ export default async function ProjectsPage(props: PageProps<"/projects">) {
               const store = storeLabel(p);
               return (
                 <li key={p.id} className="flex min-w-0 flex-col rounded-lg border border-border bg-surface">
-                  <Link href={`/projects/${p.id}`} className="flex flex-1 flex-col gap-2 px-6 pt-5 pb-4 hover:no-underline max-sm:px-4">
-                    <span className="truncate text-[20px] font-bold hover:underline">{p.name}</span>
+                  <Link href={`/projects/${p.id}`} className="flex flex-1 flex-col gap-2 rounded-t-lg px-6 pt-5 pb-4 transition-colors duration-[120ms] hover:bg-primary-soft max-sm:px-4">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="truncate text-[20px] font-bold">{p.name}</span>
+                      <RowChevron className="ml-auto text-[20px]" />
+                    </span>
                     <span className="line-clamp-2 text-[14px] leading-[1.7] text-muted">{p.description || "説明はまだありません"}</span>
                     <dl className="mt-auto grid grid-cols-[6.5rem_1fr] items-center gap-x-3 gap-y-2 pt-2 text-[14px]">
                       <dt className="text-faint">投稿する SNS</dt>
@@ -99,7 +103,7 @@ export default async function ProjectsPage(props: PageProps<"/projects">) {
                     <span className="shrink-0 rounded-full bg-subtle px-2.5 py-0.5 text-xs font-bold text-muted">いまのタスク</span>
                     <b className="line-clamp-2 min-w-0 break-words [word-break:auto-phrase]">{next.label}</b>
                     <span aria-hidden className="ml-auto text-faint">
-                      →
+                      ›
                     </span>
                   </Link>
                 </li>

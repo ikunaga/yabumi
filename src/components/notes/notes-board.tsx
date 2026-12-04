@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { Button, ButtonLink, NotReadyButton } from "@/components/ui/button";
@@ -176,9 +175,9 @@ export function NotesBoard({ projectId, projectName, notes, aiEnabled }: { proje
                     <NotReadyButton size="sm">AI とネタを出す</NotReadyButton>
                   )}
                   {picked.length > 0 && (
-                    <button type="button" onClick={() => setSelected([])} className="text-sm text-muted hover:text-fg hover:underline">
+                    <Button type="button" variant="secondary" size="sm" onClick={() => setSelected([])}>
                       選ぶのをやめる
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
@@ -250,9 +249,9 @@ function NoteCard({
             )}
             {note.usedAt &&
               (note.postId ? (
-                <Link href={`/projects/${projectId}/posts/${note.postId}`} className="font-semibold text-primary hover:underline">
+                <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/posts/${note.postId}`}>
                   投稿を開く
-                </Link>
+                </ButtonLink>
               ) : (
                 <span>投稿は削除済み</span>
               ))}
@@ -288,12 +287,12 @@ function NoteCard({
           <Button size="sm" variant="secondary" disabled={pending || !note.body} onClick={() => run(() => draftFromNote(projectId, note.id), null)}>
             {pending ? "下書きにしています…" : note.usedAt ? "もう一度下書きにする" : "下書きにする"}
           </Button>
-          <button type="button" onClick={() => setMode("edit")} disabled={pending} className="text-sm font-semibold text-primary hover:underline">
+          <Button type="button" variant="secondary" size="sm" onClick={() => setMode("edit")} disabled={pending}>
             編集
-          </button>
-          <button type="button" onClick={() => setMode("confirm-delete")} disabled={pending} className="text-sm text-muted hover:text-fg hover:underline">
+          </Button>
+          <Button type="button" variant="secondary" size="sm" onClick={() => setMode("confirm-delete")} disabled={pending}>
             削除する
-          </button>
+          </Button>
         </div>
       )}
       {mode === "confirm-delete" && (
@@ -387,21 +386,22 @@ function NoteEditor({ note, projectId, onCancel, onSaved }: { note: IdeaNote; pr
           // eslint-disable-next-line @next/next/no-img-element -- プレビュー
           <img src={preview} alt="メモに添えた画像" className="size-14 rounded-md border border-line object-cover" />
         )}
-        <button type="button" disabled={busy !== null} onClick={() => inputRef.current?.click()} className="font-semibold text-primary hover:underline">
+        <Button type="button" variant="secondary" size="sm" disabled={busy !== null} onClick={() => inputRef.current?.click()}>
           {busy === "upload" ? "画像を上げています…" : preview ? "画像を替える" : "＋ 画像を添える"}
-        </button>
+        </Button>
         {preview && (
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="sm"
             disabled={busy !== null}
             onClick={() => {
               if (image && image !== "keep") void discardImage(image.id);
               setImage(null);
             }}
-            className="text-muted hover:text-fg hover:underline"
           >
             画像を外す
-          </button>
+          </Button>
         )}
       </div>
       {error && (

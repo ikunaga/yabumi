@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RowChevron, rowLinkClass } from "@/components/ui/row-link";
 import Link from "next/link";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Columns } from "@/components/ui/columns";
@@ -44,11 +45,9 @@ export default async function SharePage() {
                 <ul className="px-6 pb-3 max-sm:px-4">
                   {projects.map((p) => (
                     <li key={p.id} className="border-t border-line first:border-t-0">
-                      <Link href={`/projects/${p.id}/notes`} className="flex items-center gap-2 py-2.5 text-[15px] hover:no-underline">
-                        <span className="min-w-0 truncate hover:underline">{p.name}</span>
-                        <span aria-hidden className="ml-auto text-faint">
-                          →
-                        </span>
+                      <Link href={`/projects/${p.id}/notes`} className={`flex items-center gap-2 py-2.5 text-[15px] ${rowLinkClass}`}>
+                        <span className="min-w-0 truncate">{p.name}</span>
+                        <RowChevron className="ml-auto" />
                       </Link>
                     </li>
                   ))}

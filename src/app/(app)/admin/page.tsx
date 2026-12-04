@@ -30,7 +30,7 @@ export default async function AdminPage() {
               label={
                 <span className="flex items-center gap-1.5">
                   招待の申し込み
-                  <span aria-hidden className="text-faint group-hover:text-fg">→</span>
+                  <span aria-hidden className="text-faint group-hover:text-fg">›</span>
                 </span>
               }
               value={entries.length}
@@ -44,7 +44,7 @@ export default async function AdminPage() {
               label={
                 <span className="flex items-center gap-1.5">
                   規約の変更の知らせ
-                  <span aria-hidden className="text-faint group-hover:text-fg">→</span>
+                  <span aria-hidden className="text-faint group-hover:text-fg">›</span>
                 </span>
               }
               value={change ? formatLegalDate(change.version) : "なし"}
@@ -57,7 +57,7 @@ export default async function AdminPage() {
               label={
                 <span className="flex items-center gap-1.5">
                   自動投稿を止める
-                  <span aria-hidden className="text-faint group-hover:text-fg">→</span>
+                  <span aria-hidden className="text-faint group-hover:text-fg">›</span>
                 </span>
               }
               value={holds.length}

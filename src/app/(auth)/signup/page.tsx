@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { InlineLink } from "@/components/ui/inline-link";
 import { AuthForm } from "@/components/auth/auth-form";
 import { signup } from "@/lib/auth/actions";
 
@@ -16,9 +16,9 @@ export default function SignupPage() {
         closed && (
           <p className="rounded-md border border-line bg-surface2 px-4 py-3 text-[14px] leading-7">
             いまは招待制です。招待のメールが届いた方は、メールのボタンから始めてください（ここでの登録はいりません）。まだの方は、
-            <Link href="/#apply" className="font-semibold underline">
+            <InlineLink href="/#apply" className="font-semibold">
               招待を申し込む
-            </Link>
+            </InlineLink>
             からどうぞ。
           </p>
         )

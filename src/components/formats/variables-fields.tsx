@@ -60,9 +60,9 @@ export function VariablesFields({ series, texts, setSeries }: { series: FormatSe
               {places.length === 0 && <Badge>投稿に出ない</Badge>}
               {/* 本文や画像に書いてある変数は、そこから {名前} を消すとなくなる（ここで消しても書いてあれば戻る） */}
               {places.length === 0 && (
-                <button type="button" onClick={() => setSeries({ vars: vars.filter((o) => o.name !== v.name) })} className="ml-auto text-muted underline">
+                <Button type="button" variant="secondary" size="sm" onClick={() => setSeries({ vars: vars.filter((o) => o.name !== v.name) })} className="ml-auto">
                   削除する
-                </button>
+                </Button>
               )}
             </div>
             <div className="flex flex-wrap gap-1.5">

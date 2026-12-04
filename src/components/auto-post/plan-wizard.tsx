@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { Term } from "@/components/ui/term";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -342,9 +341,9 @@ export function PlanWizard(p: Props) {
                       <SnsTag sns={s} />
                     </label>
                     {!connected ? (
-                      <Link href={`/projects/${p.projectId}/edit`} className="text-sm text-muted underline">
+                      <ButtonLink variant="secondary" size="sm" href={`/projects/${p.projectId}/edit`}>
                         つなぐ
-                      </Link>
+                      </ButtonLink>
                     ) : (
                       <ModePicker sns={s} value={targets[s] ?? TARGET_MODES[s][0]} disabled={!on} onChange={(m) => setTargets({ ...targets, [s]: m })} />
                     )}
@@ -378,12 +377,12 @@ export function PlanWizard(p: Props) {
                   </Chip>
                 </div>
                 {!p.xLinkTarget ? (
-                  <p className="text-xs text-muted">
-                    {X_LINK_NO_TARGET}{" "}
-                    <Link href={`/projects/${p.projectId}/edit`} className="whitespace-nowrap underline">
+                  <div className="flex flex-col items-start gap-2">
+                    <p className="text-xs text-muted">{X_LINK_NO_TARGET}</p>
+                    <ButtonLink variant="secondary" size="sm" href={`/projects/${p.projectId}/edit`}>
                       プロジェクトの設定を開く →
-                    </Link>
-                  </p>
+                    </ButtonLink>
+                  </div>
                 ) : xLinkNoRoom ? (
                   <p className="text-xs text-muted">{xLinkNoRoomText(xLen!.fixedLength - xLen!.max + 1)}</p>
                 ) : (
@@ -649,9 +648,9 @@ function SaveNotice({
           <ul className="flex flex-col gap-1">
             {made.map((m) => (
               <li key={m.postId}>
-                <Link href={`/projects/${projectId}/posts/${m.postId}`} target="_blank" rel="noopener" className="font-bold text-fg underline">
+                <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/posts/${m.postId}`} target="_blank" rel="noopener">
                   {formatShort(m.dueAt)} の投稿を開く
-                </Link>
+                </ButtonLink>
               </li>
             ))}
           </ul>
@@ -683,9 +682,9 @@ function Nav({ back, next, note }: { back: React.ReactNode; next: React.ReactNod
 
 function EditLink({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="text-sm text-muted underline hover:text-fg">
+    <Button type="button" variant="secondary" size="sm" onClick={onClick}>
       編集
-    </button>
+    </Button>
   );
 }
 
@@ -765,9 +764,9 @@ function KindDetail({ kind, materials, setMaterials, m, projectId }: { kind: Aut
       <Card className="flex flex-col gap-2 px-6 py-5 max-sm:px-4 max-sm:py-4">
         <p className="flex flex-wrap items-center gap-x-3 text-[14px]">
           <span className="font-bold">登録したお知らせ・季節の予定 {m.events} 件</span>
-          <Link href={`/projects/${projectId}/auto/events`} className="text-sm font-bold underline">
+          <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/auto/events`}>
             お知らせを入れる →
-          </Link>
+          </ButtonLink>
         </p>
         <label className="flex items-center gap-2.5 text-[15px]">
           <input

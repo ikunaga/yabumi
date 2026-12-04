@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { buttonClass } from "@/components/ui/button";
 import { projectSettingsHref } from "@/lib/projects/paths";
 import type { ProfileLinkDestination } from "@/lib/posts/profile-link";
 
@@ -17,12 +18,12 @@ export function DestinationInsert({
   onInsert: (url: string) => void;
 }) {
   const [choosing, setChoosing] = useState(false);
-  const linkClass = "text-[13px] font-semibold text-fg underline underline-offset-2";
+  const linkClass = buttonClass({ variant: "secondary", size: "sm" });
 
   if (destinations.length === 0) {
     return (
-      <Link href={`${projectSettingsHref(projectId)}#destinations`} className={linkClass}>
-        よく使うリンク先を「プロジェクトの設定」に登録する
+      <Link href={`${projectSettingsHref(projectId)}#destinations`} className={`${linkClass} max-sm:h-auto max-sm:min-h-8 max-sm:py-1 max-sm:whitespace-normal`}>
+        よく使うリンク先を登録する →
       </Link>
     );
   }

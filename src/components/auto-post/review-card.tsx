@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -66,7 +65,7 @@ export function ReviewCard({ projectId, item, dueLabel, deadlineLabel, highlight
           <p className="text-[15px] leading-[1.8] break-words whitespace-pre-wrap">{t.body}</p>
           <TargetMedia sns={t.sns} media={item.media} />
           {!first && (
-            <div className="flex flex-wrap justify-end gap-2 max-sm:grid max-sm:grid-cols-3">
+            <div className="flex flex-wrap justify-end gap-2 max-sm:justify-start">
               <Button type="button" size="sm" disabled={pending} onClick={() => run(() => approveAutoTarget(t.targetId, t.fingerprint))}>
                 送る
               </Button>
@@ -88,9 +87,9 @@ export function ReviewCard({ projectId, item, dueLabel, deadlineLabel, highlight
             <SnsTag key={t.targetId} sns={t.sns} />
           ))}
           は、{waiting.map((t) => SNS[t.sns].label).join("・")} の確認とは関係なく、予約の日時に送ります。
-          <Link href={postHref} className="underline">
+          <ButtonLink variant="secondary" size="sm" href={postHref}>
             中身を見る
-          </Link>
+          </ButtonLink>
         </p>
       )}
 

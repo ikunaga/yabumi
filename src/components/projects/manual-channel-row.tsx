@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { OpenButton } from "@/components/ui/open-button";
 import { Button } from "@/components/ui/button";
 import { SnsTag } from "@/components/ui/marks";
 import { SNS, type SnsKey } from "@/lib/sns";
@@ -24,9 +25,10 @@ export function ManualChannelRow({ projectId, sns, profileUrl, note }: { project
         <span className="min-w-0 flex-1 leading-[1.7] max-sm:order-last max-sm:basis-full">
           <span className="mr-2 rounded-full border border-border px-2 py-0.5 text-xs text-muted">手動で投稿</span>
           {profileUrl ? (
-            <a href={profileUrl} target="_blank" rel="noopener noreferrer" className="break-all text-primary hover:underline">
-              {profileUrl.replace(/^https:\/\//, "")}
-            </a>
+            <>
+              <span className="break-all">{profileUrl.replace(/^https:\/\//, "")}</span>
+              <OpenButton href={profileUrl} className="ml-2 align-middle" />
+            </>
           ) : (
             <span className="text-muted">{note}</span>
           )}

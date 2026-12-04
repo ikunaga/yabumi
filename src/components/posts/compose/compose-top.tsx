@@ -1,5 +1,6 @@
 "use client";
 
+import { Button, buttonClass } from "@/components/ui/button";
 import { DraftRestoreBar } from "@/components/ui/draft-restore";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ErrorBanner } from "@/components/ui/feedback";
@@ -12,7 +13,7 @@ import { type Composer } from "./use-composer";
 export function ComposeResetControl({ c }: { c: Composer }) {
   const { postId, resetOpen, setResetOpen, resetRound, resetChanges, resetAll, closeReset, sentAny, plannedLabel, videoBusy } = c;
   return (
-    <span className="flex items-baseline gap-3">
+    <span className="flex items-center gap-3">
       {/* 下書きには「予約」と出さない（飛ばした投稿・予約をやめた投稿に、もとの日時が残っていても予約ではない。2026-11-21 PM の指摘） */}
       {plannedLabel && (sentAny || c.scheduledSaved) && <span className="num text-[15px] text-faint">{plannedLabel} {sentAny ? "に送信" : "予約"}</span>}
       {!sentAny && resetChanges.length > 0 && (
@@ -22,7 +23,7 @@ export function ComposeResetControl({ c }: { c: Composer }) {
           aria-haspopup="dialog"
           disabled={videoBusy}
           onClick={() => setResetOpen(true)}
-          className="text-[13px] text-muted underline-offset-2 hover:text-fg hover:underline disabled:no-underline disabled:opacity-50"
+          className={buttonClass({ variant: "secondary", size: "sm" })}
         >
           {postId ? "保存した内容に戻す" : "書いた内容を消す"}
         </button>
@@ -61,9 +62,9 @@ export function ComposeAlerts({ c }: { c: Composer }) {
             <span className="mr-1.5 font-bold text-signal">● 要確認</span>
             書きかけの画像のうち {restoreMissing} 枚は戻せませんでした。もう一度添えてください。投稿に添えていない画像は、1 日で消えます。
           </span>
-          <button type="button" onClick={() => setRestoreMissing(0)} className="text-muted hover:text-fg hover:underline">
+          <Button type="button" variant="secondary" size="sm" onClick={() => setRestoreMissing(0)}>
             閉じる
-          </button>
+          </Button>
         </p>
       )}
     </>

@@ -124,14 +124,14 @@ export default async function GithubPage(props: PageProps<"/projects/[id]/github
                         {stale.map((i) => i.account_login).join("、")} のリポジトリは、あなたが今も読めるかを確認し直す必要があります（組織や共同作業のリポジトリは 7 日ごとに確認します）。「GitHub をつなぎ直す」を押してください。
                       </p>
                     )}
-                    <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                      <a href={installHref} className="font-semibold text-primary hover:underline">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a href={installHref} className={buttonClass({ variant: "secondary", size: "sm" })}>
                         読ませるリポジトリを追加・変更する
                       </a>
-                      <a href={`${installHref}&mode=sync`} className="font-semibold text-primary hover:underline">
+                      <a href={`${installHref}&mode=sync`} className={buttonClass({ variant: "secondary", size: "sm" })}>
                         GitHub をつなぎ直す
                       </a>
-                    </p>
+                    </div>
                   </>
                 ) : (
                   <>
@@ -158,7 +158,7 @@ export default async function GithubPage(props: PageProps<"/projects/[id]/github
                         <span className="font-bold break-all">{link.full_name}</span>
                         {link.is_private && <span className="text-xs text-muted">非公開</span>}
                         <form action={disconnectRepo.bind(null, id)} className="ml-auto">
-                          <SubmitButton pendingText="外しています…" className="text-sm text-muted hover:text-fg hover:underline">
+                          <SubmitButton pendingText="外しています…" variant="secondary" size="sm">
                             外す
                           </SubmitButton>
                         </form>

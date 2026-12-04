@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { InlineExternalLink } from "@/components/ui/inline-link";
 import { callAction } from "@/lib/client-errors";
 import { getYouTubeChannel } from "@/lib/sns/youtube/actions";
 import { isShortsShape, YOUTUBE_CATEGORIES, YOUTUBE_PRIVACY, YOUTUBE_PRIVACY_LABEL, type YouTubeChoice } from "@/lib/sns/youtube/choice";
@@ -145,9 +146,9 @@ export function ComposeYouTube({ c }: { c: Composer }) {
 
           <p className="text-[12px] leading-[1.7] text-muted">
             YouTube に送ると、
-            <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer" className="underline">
+            <InlineExternalLink href="https://www.youtube.com/t/terms">
               YouTube 利用規約
-            </a>
+            </InlineExternalLink>
             に従うことになります。
           </p>
         </>

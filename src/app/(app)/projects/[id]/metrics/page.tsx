@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { RowChevron, rowTitleLinkClass } from "@/components/ui/row-link";
 import { ConsultClosedBanner } from "@/components/ai/consult-closed-banner";
 import { LearningTip } from "@/components/learning/learning-tip";
 import { notFound } from "next/navigation";
@@ -9,6 +10,7 @@ import { ChartEmpty, DailyBars } from "@/components/overview/daily-chart";
 import { Panel } from "@/components/overview/overview-panels";
 import { ButtonLink, NotReadyButton } from "@/components/ui/button";
 import { HelpTip } from "@/components/ui/help";
+import { InlineLink } from "@/components/ui/inline-link";
 import { DisclosureBox } from "@/components/ui/disclosure";
 import { BarRow, Delta } from "@/components/ui/metric";
 import { chipSolidClass } from "@/components/ui/chip";
@@ -133,9 +135,9 @@ function GoalLine({ goals, href }: { goals: GoalsView; href: string }) {
   const a = goals.active;
   const g = a?.goal;
   const link = (label: string) => (
-    <Link href={href} className="ml-2 text-muted underline hover:text-fg">
+    <ButtonLink variant="secondary" size="sm" href={href} className="ml-2">
       {label}
-    </Link>
+    </ButtonLink>
   );
   if (!a || !g?.metric || g.target === null) return <>3 か月の目標（KGI）は、まだ決めていません{link("ロードマップで決める")}</>;
   if (isLegacyActionGoal(g)) return <>目標: {g.statement}（投稿の本数。成果の目標に変えましょう）{link("ロードマップで変える")}</>;
@@ -299,9 +301,9 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
       {needReconnect.length > 0 && (
         <Notice>
           {needReconnect.map((s) => SNS[s].label).join("・")} の閲覧数やフォロワーを見るには、つなぎ直しが要ります。
-          <Link href={projectSettingsHref(project.id, "sns")} className="ml-2 font-bold text-fg underline">
+          <ButtonLink variant="secondary" size="sm" href={projectSettingsHref(project.id, "sns")} className="ml-2">
             つないだ SNS へ
-          </Link>
+          </ButtonLink>
           <HelpTip label="つなぎ直しが要る理由" align="right">
             数字を読む権限は、あとから追加した権限です。つなぎ直すと、SNS の画面で数字の権限を許可できます。
           </HelpTip>
@@ -342,23 +344,23 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
                 <ChartEmpty>
                   <p>{periodLabel(chartDays, win.until)}の{current === "clicks" ? clickLabel(project.product_type) : CHARTS[current].label}はまだありません。</p>
                   {current === "clicks" && (
-                    <Link href={`${base}/links`} className="font-bold text-fg underline">
+                    <ButtonLink variant="secondary" size="sm" href={`${base}/links`}>
                       短縮リンクを付けて投稿する
-                    </Link>
+                    </ButtonLink>
                   )}
                   {current === "posts" && (
-                    <Link href={`${base}/compose`} className="font-bold text-fg underline">
+                    <ButtonLink variant="secondary" size="sm" href={`${base}/compose`}>
                       投稿をつくる
-                    </Link>
+                    </ButtonLink>
                   )}
                 </ChartEmpty>
               )}
               {isApp && !series.downloads && (
                 <p className="mt-3 text-sm text-muted">
                   ダウンロードは、
-                  <Link href={`${base}/stores`} className="font-bold text-fg underline">
+                  <InlineLink href={`${base}/stores`} className="font-bold text-fg">
                     ストアをつなぐ
-                  </Link>
+                  </InlineLink>
                   と並べて見られます。
                 </p>
               )}
@@ -381,12 +383,14 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
                   </DisclosureBox>}
                 </>
               ) : (
-                <p className="text-sm text-muted">
-                  SNS ごとの<Term k="shortLink" />を付けて投稿すると、どの SNS から{isApp ? "ストア" : "リンク先のページ"}へ来たかが並びます。
-                  <Link href={`${base}/links`} className="ml-1 font-bold text-fg underline">
+                <div className="flex flex-col items-start gap-2">
+                  <p className="text-sm text-muted">
+                    SNS ごとの<Term k="shortLink" />を付けて投稿すると、どの SNS から{isApp ? "ストア" : "リンク先のページ"}へ来たかが並びます。
+                  </p>
+                  <ButtonLink variant="secondary" size="sm" href={`${base}/links`}>
                     短縮リンクを作る
-                  </Link>
-                </p>
+                  </ButtonLink>
+                </div>
               )}
             </Panel>
             {showOutcomes && (
@@ -440,20 +444,25 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
                 <>
                   <Ranked projectId={project.id} grown={grown} rows={overview.topViewed.map((p) => ({ ...p, value: `${formatCount(p.views)} 回表示`, playDl: playDlOf(p.postId), appleDl: appleDlOf(p.postId) }))} />
                   {winners.winners.length > 0 && (
-                    <Link href={`/projects/${project.id}/auto/winners`} className="mt-2 block border-t border-line pt-3 text-[14px] font-bold text-fg underline">
-                      ↗ いつもより伸びた投稿が {winners.winners.length} 本あります。この形で自動で回す →
-                    </Link>
+                    <div className="mt-2 flex flex-col items-start gap-2 border-t border-line pt-3">
+                      <p className="text-sm">いつもより伸びた投稿が {winners.winners.length} 本あります。伸びた投稿の書き方を、次の投稿にも使えます。</p>
+                      <ButtonLink variant="secondary" size="sm" href={`/projects/${project.id}/auto/winners`}>
+                        伸びた投稿からフォーマットをつくる →
+                      </ButtonLink>
+                    </div>
                   )}
                 </>
               ) : (
-                <p className="text-sm text-muted">
-                  Threads・Instagram・Facebook・X を数字の権限つきでつなぐと、送ってから 1・3・7・30 日目の閲覧数を取り込み、ここに並べます。
+                <div className="flex flex-col items-start gap-2">
+                  <p className="text-sm text-muted">
+                    Threads・Instagram・Facebook・X を数字の権限つきでつなぐと、送ってから 1・3・7・30 日目の閲覧数を取り込み、ここに並べます。
+                  </p>
                   {!hasAutoSns && (
-                    <Link href={projectSettingsHref(project.id, "sns")} className="ml-1 font-bold text-fg underline">
+                    <ButtonLink variant="secondary" size="sm" href={projectSettingsHref(project.id, "sns")}>
                       SNS をつなぐ
-                    </Link>
+                    </ButtonLink>
                   )}
-                </p>
+                </div>
               )}
             </Panel>
             <Panel title="クリックの多い投稿" aside="30 日">
@@ -479,8 +488,9 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
                     <li key={m.targetId} className="flex flex-col gap-2 border-t border-line py-3 first:border-t-0 first:pt-0">
                       <div className="flex flex-wrap items-center gap-x-3 text-sm">
                         <b>{SNS[m.sns].label}</b>
-                        <Link href={`${base}/posts/${m.postId}`} className="min-w-0 truncate text-fg hover:underline">
-                          {m.title}
+                        <Link href={`${base}/posts/${m.postId}`} className={`flex min-w-0 items-center gap-1 text-fg ${rowTitleLinkClass}`}>
+                          <span className="truncate">{m.title}</span>
+                          <RowChevron />
                         </Link>
                       </div>
                       <ManualMetricForm
@@ -529,7 +539,7 @@ function Notice({ children }: { children: ReactNode }) {
 }
 
 // 順位つきの投稿の一覧（よく見られた・クリックの多い）。同じ書き出しの投稿を見分けられるように、送った日と SNS の札を添える
-// grown: 伸びた投稿（いつもの何倍か。X の数字は使わない）。あれば「↗ 2.4 倍」を添える
+// grown: 伸びた投稿（いつもの何倍か。X の数字は使わない）。あれば「↑ 2.4 倍」を添える（↗ は外のページを開く印なので使わない）
 function Ranked({ projectId, rows, grown }: { projectId: string; rows: (PostMeta & { postId: string; value: string; playDl?: number; appleDl?: number })[]; grown?: Map<string, WinnerHit> }) {
   return (
     <ol>
@@ -550,7 +560,7 @@ function Ranked({ projectId, rows, grown }: { projectId: string; rows: (PostMeta
               <span className="num text-muted">{r.value}</span>
               {grown?.get(r.postId) && (
                 <span className="num text-xs font-bold text-fg" title={`${SNS[grown.get(r.postId)!.sns].label} で${hitText(grown.get(r.postId)!)}`}>
-                  ↗ {grown.get(r.postId)!.ratio} 倍
+                  ↑ {grown.get(r.postId)!.ratio} 倍
                 </span>
               )}
               {r.playDl ? <span className="num text-xs text-faint">DL {formatCount(r.playDl)}（Google Play が数えた）</span> : null}
@@ -593,19 +603,23 @@ function SnsClicksCompared({ rows, prevKnown }: { rows: ClicksBySns[]; prevKnown
 function PostEffectBox({ kind, effect, projectId, isApp, clickName }: { kind: "downloads" | "link_clicks" | null; effect: PostEffect | null; projectId: string; isApp: boolean; clickName: string }) {
   if (!kind || !effect) {
     return isApp ? (
-      <p className="text-sm text-muted">
-        ストアをつなぐか、短縮リンクを付けて投稿すると、投稿した日としなかった日の数を比べられます。
-        <Link href={`/projects/${projectId}/stores`} className="ml-1 font-bold text-fg underline">
+      <div className="flex flex-col items-start gap-2">
+        <p className="text-sm text-muted">
+          ストアをつなぐか、短縮リンクを付けて投稿すると、投稿した日としなかった日の数を比べられます。
+        </p>
+        <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/stores`}>
           ストアをつなぐ
-        </Link>
-      </p>
+        </ButtonLink>
+      </div>
     ) : (
-      <p className="text-sm text-muted">
-        短縮リンクを付けて投稿すると、投稿した日としなかった日の{clickName}を比べられます。
-        <Link href={`/projects/${projectId}/links`} className="ml-1 font-bold text-fg underline">
+      <div className="flex flex-col items-start gap-2">
+        <p className="text-sm text-muted">
+          短縮リンクを付けて投稿すると、投稿した日としなかった日の{clickName}を比べられます。
+        </p>
+        <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/links`}>
           短縮リンクを作る
-        </Link>
-      </p>
+        </ButtonLink>
+      </div>
     );
   }
   const name = kind === "downloads" ? "ダウンロード" : "クリック";
@@ -694,12 +708,14 @@ function AppleDownloadsBox({
 }) {
   if (!requested) {
     return (
-      <p className="text-sm text-muted">
-        App Store のページの閲覧数の依頼をすると、Apple が数えた、短縮リンクごとのはじめてのダウンロードも読めます。
-        <Link href={`/projects/${projectId}/stores`} className="ml-1 font-bold text-fg underline">
+      <div className="flex flex-col items-start gap-2">
+        <p className="text-sm text-muted">
+          App Store のページの閲覧数の依頼をすると、Apple が数えた、短縮リンクごとのはじめてのダウンロードも読めます。
+        </p>
+        <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/stores`}>
           ストアと課金をつなぐ
-        </Link>
-      </p>
+        </ButtonLink>
+      </div>
     );
   }
   if (unreadable && totals.total === 0) {

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
+import { rowTitleLinkClass } from "@/components/ui/row-link";
 import type { ReactNode } from "react";
 import { BarRow } from "@/components/ui/metric";
 import { SNS_COLOR, SnsMark, SnsTag } from "@/components/ui/marks";
@@ -100,9 +102,9 @@ export function ConnectedSnsLine({
         ))}
       </span>
       {broken.size > 0 && <span className="font-bold text-signal">● つなぎ直しが要る SNS があります</span>}
-      <Link href={projectSettingsHref(projectId, "sns")} className="text-muted underline hover:text-fg">
+      <ButtonLink variant="secondary" size="sm" href={projectSettingsHref(projectId, "sns")}>
         つなぐ・外す
-      </Link>
+      </ButtonLink>
     </div>
   );
 }
@@ -152,8 +154,8 @@ export function AttentionStrip({
                 const f = p.targets.find((t) => t.status === "failed" && !isByHand(t));
                 return (
                   <li key={p.id}>
-                    <Link href={`${base}/posts/${p.id}`} className="font-bold hover:underline">
-                      {postTitle(p.body, 30)}
+                    <Link href={`${base}/posts/${p.id}`} className={`font-bold ${rowTitleLinkClass}`}>
+                      {postTitle(p.body, 30)}{"\u00a0›"}
                     </Link>
                     {f && (
                       // SNS のエラーの文には、途中で切れない長い文字の列（URL や ID）が入ることがある。スマホで右にはみ出さないよう、どこでも折り返す（2026-11-28）
@@ -170,8 +172,8 @@ export function AttentionStrip({
             <Group title="予約時刻を過ぎても送られていない投稿" note="yabumi の側で送信が遅れています。動き出せば、自動で送られます。">
               {overdue.map((p) => (
                 <li key={p.id}>
-                  <Link href={`${base}/posts/${p.id}`} className="hover:underline">
-                    <span className="num text-muted">{p.planned_at ? formatShort(p.planned_at) : ""}</span> {postTitle(p.body, 30)}
+                  <Link href={`${base}/posts/${p.id}`} className={rowTitleLinkClass}>
+                    <span className="num text-muted">{p.planned_at ? formatShort(p.planned_at) : ""}</span> {postTitle(p.body, 30)}{"\u00a0›"}
                   </Link>
                 </li>
               ))}
@@ -181,8 +183,8 @@ export function AttentionStrip({
             <Group title="手動で投稿する番です" note="note・Substack は、自動では送られません。「手動で投稿する」を選んだ X・TikTok も同じです。投稿の画面で本文をコピーして投稿し、投稿したことを記録してください。">
               {manualDue.map((p) => (
                 <li key={p.id}>
-                  <Link href={`${base}/posts/${p.id}`} className="hover:underline">
-                    {postTitle(p.body, 30)}
+                  <Link href={`${base}/posts/${p.id}`} className={rowTitleLinkClass}>
+                    {postTitle(p.body, 30)}{"\u00a0›"}
                   </Link>
                   <span className="ml-2 text-muted">
                     {p.targets
@@ -197,15 +199,15 @@ export function AttentionStrip({
           {overdueTodos.length > 0 && (
             <Group title="予定日を過ぎたタスク" note="やらないことにしたら、ロードマップの「やらない」で消えます。">
               {overdueTodos.slice(0, 5).map((i) => (
-                <li key={i.id} className="flex flex-wrap items-baseline gap-x-2">
+                <li key={i.id} className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                   <span className="num text-xs font-bold">
                     {monthOf(i.plannedOn!)}/{dayOfMonth(i.plannedOn!)} {weekdayLabel(i.plannedOn!)}
                   </span>
                   <b>{i.title}</b>
                   {/* 予定日を過ぎたタスクは、投稿するタスクだけ（overdueItems。4.42） */}
-                  <Link href={todoAction(base, i, { aiEnabled: false }).href} className="text-sm underline">
+                  <ButtonLink variant="secondary" size="sm" href={todoAction(base, i, { aiEnabled: false }).href}>
                     この内容で投稿をつくる
-                  </Link>
+                  </ButtonLink>
                 </li>
               ))}
             </Group>

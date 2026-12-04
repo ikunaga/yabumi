@@ -94,9 +94,9 @@ export default async function AutoListPage(props: PageProps<"/projects/[id]/auto
             <span className="text-signal">● 確認待ち</span> <span className="num">{reviews.length}</span> 本
             {firstReview && <span className="ml-2 text-sm font-normal text-muted">{formatShort(firstReview.dueAt)} までに確認してください</span>}
           </p>
-          <Link href={`${base}/review`} className="text-sm font-bold">
+          <ButtonLink href={`${base}/review`} variant="secondary" size="sm">
             確認する →
-          </Link>
+          </ButtonLink>
         </div>
       )}
 
@@ -129,9 +129,9 @@ export default async function AutoListPage(props: PageProps<"/projects/[id]/auto
                       ))}
                     </p>
                   </div>
-                  <Link href={u.postId ? `/projects/${project.id}/posts/${u.postId}` : `${base}/${u.planId}`} className="text-sm font-bold">
+                  <ButtonLink href={u.postId ? `/projects/${project.id}/posts/${u.postId}` : `${base}/${u.planId}`} variant="secondary" size="sm">
                     {u.status === "held" && u.postStatus === "draft" ? "投稿を開く →" : "投稿を見る →"}
-                  </Link>
+                  </ButtonLink>
                 </li>
               ))}
             </ul>
@@ -185,11 +185,11 @@ export default async function AutoListPage(props: PageProps<"/projects/[id]/auto
         )}
       </section>
 
-      <p className="text-sm">
-        <Link href={`${base}/events`} className="font-bold">
+      <div>
+        <ButtonLink href={`${base}/events`} variant="secondary" size="sm">
           お知らせと季節の予定を登録する →
-        </Link>
-      </p>
+        </ButtonLink>
+      </div>
     </div>
   );
 }

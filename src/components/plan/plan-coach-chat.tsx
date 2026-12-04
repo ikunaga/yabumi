@@ -164,14 +164,16 @@ export function PlanCoachChat({
           />
           <div className="flex flex-wrap items-center gap-3">
             <VoiceInputButton target={inputRef} label="返事" onChange={setText} />
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
               disabled={locked}
               onClick={() => send({ kind: "start", focus: null }, { newThread: true })}
-              className="text-xs text-muted hover:text-fg hover:underline disabled:opacity-40"
             >
-              最初から相談する・決まったアカウントの方針は残ります
-            </button>
+              最初から相談する
+            </Button>
+            <span className="text-xs text-muted">決まったアカウントの方針は残ります。</span>
             <Button className="ml-auto" size="sm" disabled={locked || !text.trim()} onClick={submitText}>
               送る
             </Button>
@@ -338,11 +340,11 @@ function ProposalCard({
         </p>
       )}
       {adopted === null && (
-        <div className="flex flex-wrap gap-x-4 gap-y-1">
+        <div className="flex flex-wrap gap-2">
           {p.options.map((o) => (
-            <button key={o.title} type="button" disabled={disabled} onClick={() => onRevise(o.title)} className="text-sm font-semibold text-primary hover:underline disabled:opacity-40">
+            <Button key={o.title} type="button" variant="secondary" size="sm" disabled={disabled} onClick={() => onRevise(o.title)} className="max-w-full max-sm:h-auto max-sm:min-h-8 max-sm:py-1.5 max-sm:whitespace-normal">
               「{o.title}」を変えたい
-            </button>
+            </Button>
           ))}
         </div>
       )}

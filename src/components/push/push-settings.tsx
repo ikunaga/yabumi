@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Button, NotReadyButton } from "@/components/ui/button";
+import { Button, ButtonLink, NotReadyButton } from "@/components/ui/button";
 import { ErrorBanner, SuccessBanner } from "@/components/ui/feedback";
 import { type PushStatus, pushStatus, subscribeDevice, testPushDevice, unsubscribeDevice } from "@/lib/push/actions";
 import { DisclosureBox } from "@/components/ui/disclosure";
@@ -305,9 +304,9 @@ export function PushSettings() {
       {/* iPhone・iPad のブラウザで開いているときは、上に同じ手順が出ているので、案内のページへのリンクは出さない（2026-11-23） */}
       {env.kind !== "ios-browser" && (
         <p>
-          <Link href="/settings/add-to-home" className="font-semibold text-primary hover:underline">
-            スマホのホーム画面に追加する手順を見る →
-          </Link>
+          <ButtonLink variant="secondary" size="sm" href="/settings/add-to-home" className="max-sm:h-auto max-sm:min-h-8 max-sm:py-1 max-sm:whitespace-normal">
+            スマホのホーム画面に追加する手順を、別のページで見る →
+          </ButtonLink>
         </p>
       )}
     </div>

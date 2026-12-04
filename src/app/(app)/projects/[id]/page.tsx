@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import { RowChevron, rowLinkClass } from "@/components/ui/row-link";
 import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
 import { ConsultClosedBanner } from "@/components/ai/consult-closed-banner";
 import { notFound } from "next/navigation";
 import { ChartEmpty, DailyBars } from "@/components/overview/daily-chart";
@@ -141,15 +143,15 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
       <p>
         {numbers.hasLinks ? "まだクリックがありません。" : isApp ? "ストアをつなぐか、短縮リンクを付けて投稿すると、日ごとの数がここに並びます。" : "短縮リンクを付けて投稿すると、リンク先に来た人の数がここに並びます。"}
       </p>
-      <span className="flex flex-wrap justify-center gap-x-4 gap-y-1 font-bold">
+      <span className="flex flex-wrap justify-center gap-2">
         {isApp && (
-          <Link href={`${base}/stores`} className="text-fg underline">
+          <ButtonLink variant="secondary" size="sm" href={`${base}/stores`}>
             ストアをつなぐ
-          </Link>
+          </ButtonLink>
         )}
-        <Link href={`${base}/links`} className="text-fg underline">
+        <ButtonLink variant="secondary" size="sm" href={`${base}/links`}>
           短縮リンクを付けて投稿する
-        </Link>
+        </ButtonLink>
       </span>
     </>
   );
@@ -238,19 +240,22 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
               {numbers.clicksBySns.length ? (
                 <SnsClicks rows={numbers.clicksBySns} />
               ) : (
-                <p className="text-sm text-muted">
-                  {numbers.hasLinks ? "直近 30 日のクリックはまだありません。" : "SNS ごとに別の短縮リンクを付けると、どの SNS から来たかがわかります。"}
-                  <Link href={`${base}/links`} className="ml-1 font-bold text-fg underline">
+                <div className="flex flex-col items-start gap-2">
+                  <p className="text-sm text-muted">
+                    {numbers.hasLinks ? "直近 30 日のクリックはまだありません。" : "SNS ごとに別の短縮リンクを付けると、どの SNS から来たかがわかります。"}
+                  </p>
+                  <ButtonLink variant="secondary" size="sm" href={`${base}/links`}>
                     短縮リンクをつくる
-                  </Link>
-                </p>
+                  </ButtonLink>
+                </div>
               )}
             </Panel>
 
             {numbers.topPost && (
               <Panel title="いちばんクリックされた投稿" aside="30 日" className="sm:hidden">
-                <Link href={`${base}/posts/${numbers.topPost.postId}`} className="block truncate font-bold text-fg">
-                  {numbers.topPost.title}
+                <Link href={`${base}/posts/${numbers.topPost.postId}`} className={`flex min-w-0 items-center gap-1 font-bold text-fg ${rowLinkClass}`}>
+                  <span className="truncate">{numbers.topPost.title}</span>
+                  <RowChevron />
                 </Link>
                 <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted">
                   {numbers.topPost.sentAt && <span className="num">{shortDay(toYmd(new Date(numbers.topPost.sentAt)))}</span>}
@@ -265,20 +270,20 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
             <Panel
               title="次の予約"
               aside={
-                <Link href={`${base}/calendar`} className="text-faint hover:text-fg">
+                <ButtonLink href={`${base}/calendar`} variant="secondary" size="sm">
                   カレンダー
-                </Link>
+                </ButtonLink>
               }
             >
               {scheduled.length ? (
                 <NextScheduled projectId={project.id} posts={scheduled} now={now} />
               ) : (
-                <p className="text-sm text-muted">
-                  予約した投稿はまだありません。
-                  <Link href={`${base}/compose`} className="ml-1 font-bold text-fg underline">
+                <div className="flex flex-col items-start gap-2">
+                  <p className="text-sm text-muted">予約した投稿はまだありません。</p>
+                  <ButtonLink variant="secondary" size="sm" href={`${base}/compose`}>
                     投稿をつくる
-                  </Link>
-                </p>
+                  </ButtonLink>
+                </div>
               )}
             </Panel>
           </>

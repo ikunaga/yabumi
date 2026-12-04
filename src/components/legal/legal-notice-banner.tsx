@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
 import { docsLabel } from "@/lib/legal/notice-mail";
 import { LEGAL_NOTICE_COOKIE } from "@/lib/legal/notice-cookie";
 import { formatLegalDate, legalBannerChange } from "@/lib/legal/version";
@@ -15,15 +15,17 @@ export async function LegalNoticeBanner({ now = new Date() }: { now?: Date }) {
   return (
     <div role="region" aria-label="規約の変更のお知らせ" className="border-b border-line bg-primary-soft">
       <div className="flex items-start gap-3 px-6 py-2.5 text-[14px] leading-[1.7] max-sm:px-4">
-        <p className="flex-1">
-          <b>
-            {docsLabel(change)}が{formatLegalDate(change.version)}に変わります。
-          </b>{" "}
-          <span className="text-muted max-sm:hidden">{change.summary[0]}</span>{" "}
-          <Link href={`/${doc}#legal-notice`} className="font-semibold whitespace-nowrap text-primary hover:underline">
+        <div className="flex flex-1 flex-col items-start gap-2">
+          <p>
+            <b>
+              {docsLabel(change)}が{formatLegalDate(change.version)}に変わります。
+            </b>{" "}
+            <span className="text-muted max-sm:hidden">{change.summary[0]}</span>
+          </p>
+          <ButtonLink variant="secondary" size="sm" href={`/${doc}#legal-notice`}>
             変更のお知らせを見る
-          </Link>
-        </p>
+          </ButtonLink>
+        </div>
         <LegalNoticeDismiss version={change.version} />
       </div>
     </div>

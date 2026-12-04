@@ -1,7 +1,6 @@
 import { isAppProject } from "@/lib/projects/product-types";
 import { destinationCandidates, listDestinations } from "@/lib/projects/destinations";
 import type { Metadata } from "next";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { LinkDomainCard } from "@/components/links/link-domain-card";
@@ -24,6 +23,8 @@ import { getProject } from "@/lib/projects/queries";
 import { createClient } from "@/lib/supabase/server";
 import { SNS, type SnsKey } from "@/lib/sns";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { ButtonLink } from "@/components/ui/button";
+import { InlineLink } from "@/components/ui/inline-link";
 
 export const metadata: Metadata = { title: "短縮リンク" };
 
@@ -67,12 +68,12 @@ function LinkLine({ projectId, link }: { projectId: string; link: LinkRow }) {
         {link.label && <span>{link.label}</span>}
         <span className="min-w-0 break-all">→ {link.destination}</span>
         {link.postId && (
-          <Link href={`/projects/${projectId}/posts/${link.postId}`} className="text-primary hover:underline">
+          <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/posts/${link.postId}`}>
             投稿を見る
-          </Link>
+          </ButtonLink>
         )}
         <form action={setLinkDisabled.bind(null, projectId, link.id, !link.disabled)} className="ml-auto">
-          <SubmitButton pendingText={link.disabled ? "使い直しています…" : "止めています…"} className="text-muted hover:text-fg hover:underline">
+          <SubmitButton pendingText={link.disabled ? "使い直しています…" : "止めています…"} variant="secondary" size="sm">
             {link.disabled ? "使い直す" : "止める"}
           </SubmitButton>
         </form>
@@ -149,7 +150,7 @@ export default async function LinksPage(props: PageProps<"/projects/[id]/links">
                 <EmptyState
                   description={
                     <>
-                      先に、プロジェクトの設定で{isAppProject(project) ? "ストアの URL かリンク先の URL" : "リンク先の URL（サイト・予約・お店のページなど）"}を入れてください（<Link href={`/projects/${project.id}/edit`} className="text-primary hover:underline">プロジェクトの設定</Link>）。ほかの URL へのリンクは、下の「自由に作るリンク」で作れます。
+                      先に、プロジェクトの設定で{isAppProject(project) ? "ストアの URL かリンク先の URL" : "リンク先の URL（サイト・予約・お店のページなど）"}を入れてください（<InlineLink href={`/projects/${project.id}/edit`} className="text-primary">プロジェクトの設定</InlineLink>）。ほかの URL へのリンクは、下の「自由に作るリンク」で作れます。
                     </>
                   }
                 />
@@ -177,10 +178,10 @@ export default async function LinksPage(props: PageProps<"/projects/[id]/links">
                           ) : null}
                         </div>
                         {link ? (
-                          <div className="flex flex-wrap items-center gap-x-3 text-xs text-muted">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                             <span className="min-w-0 break-all">→ {link.destination}</span>
                             <form action={setLinkDisabled.bind(null, project.id, link.id, true)} className="ml-auto">
-                              <SubmitButton pendingText="止めています…" className="hover:text-fg hover:underline">
+                              <SubmitButton pendingText="止めています…" variant="secondary" size="sm">
                                 止める
                               </SubmitButton>
                             </form>

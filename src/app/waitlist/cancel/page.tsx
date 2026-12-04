@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PublicCard, PublicFrame } from "@/components/public/public-frame";
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
+import { InlineLink } from "@/components/ui/inline-link";
 import { cancelAction } from "@/lib/waitlist/actions";
 import { SubmitButton } from "@/components/ui/submit-button";
 
@@ -12,9 +13,9 @@ export default async function WaitlistCancelPage(props: PageProps<"/waitlist/can
   const sp = await props.searchParams;
   const token = typeof sp.t === "string" ? sp.t : "";
   const top = (
-    <Link href="/" className="text-[14px] text-muted underline hover:text-fg">
+    <ButtonLink variant="secondary" size="sm" href="/">
      yabumi のトップへ
-    </Link>
+    </ButtonLink>
   );
   return (
     <PublicFrame>
@@ -26,9 +27,9 @@ export default async function WaitlistCancelPage(props: PageProps<"/waitlist/can
         <PublicCard title="リンクが正しくないか、すでに取り消し済み・招待済みです" actions={top}>
           <p>
             わからないことがあれば、
-            <Link href="/privacy" className="font-semibold text-fg underline">
+            <InlineLink href="/privacy" className="font-semibold text-fg">
               プライバシーポリシー
-            </Link>
+            </InlineLink>
             の問い合わせ先にご連絡ください。
           </p>
         </PublicCard>

@@ -8,6 +8,7 @@ import { DESIRED_ACTION_DEFS, DESIRED_ACTIONS, PRODUCT_TYPE_DEFS, RECOMMENDED_AC
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Button, buttonClass, NotReadyButton } from "@/components/ui/button";
+import { InlineLink } from "@/components/ui/inline-link";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Badge, chipClass } from "@/components/ui/chip";
 import { ErrorBanner } from "@/components/ui/feedback";
@@ -649,12 +650,10 @@ function ConceptFields({ v, audience, ex, onEditAudience }: { v: PlanData["conce
           {row("Who（誰の）", audience.who)}
           {row("What（悩み）", audience.pain)}
         </dl>
-        <p className="text-xs text-muted">
-          届けたい相手のセクションの値です。
-          <button type="button" onClick={onEditAudience} className="font-semibold text-primary hover:underline">
-            届けたい相手を編集
-          </button>
-        </p>
+        <p className="text-xs text-muted">届けたい相手のセクションの値です。</p>
+        <Button type="button" variant="secondary" size="sm" onClick={onEditAudience} className="self-start">
+          届けたい相手を編集
+        </Button>
       </div>
       <Field label="How（どうやって解決するか）" htmlFor="concept-how" hint="あなたの商品・サービスならではのやり方">
         <Textarea id="concept-how" name="how" defaultValue={v.how} maxLength={500} rows={2} placeholder={`例: ${ex.concept.how}`} />
@@ -771,9 +770,9 @@ function PillarsFields({ v, ex: examples, inUse }: { v: PlanData["pillars"]; ex:
                   );
                 })}
                 {!allSns && options.length < SNS_KEYS.length && (
-                  <button type="button" onClick={() => setAllSns(true)} className="text-xs font-semibold text-primary hover:underline">
+                  <Button type="button" variant="secondary" size="sm" onClick={() => setAllSns(true)}>
                     ほかの SNS
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
@@ -847,9 +846,9 @@ function HashtagsFields({ v, ex: examples }: { v: PlanData["hashtags"]; ex: Plan
         );
       })}
       {rows < MAX_HASHTAGS && (
-        <button type="button" onClick={() => setRows((n) => n + 1)} className="self-start text-sm font-semibold text-primary hover:underline">
+        <Button type="button" variant="secondary" size="sm" onClick={() => setRows((n) => n + 1)} className="self-start">
           ＋ 候補を追加
-        </button>
+        </Button>
       )}
       <p className="text-xs text-muted">タグの欄を空にして保存すると、その候補は消えます。</p>
     </fieldset>
@@ -923,9 +922,9 @@ function FirstMonthFields({ v, projectId, cycle, mainSns }: { v: PlanData["first
       </fieldset>
       <p className="text-xs leading-[1.7] text-muted">
         3 か月の目標（<Term k="kgi" />）と、途中で追いかける数字（<Term k="kpi" />）は、
-        <Link href={`/projects/${projectId}/roadmap`} className="font-bold text-primary underline">
+        <InlineLink href={`/projects/${projectId}/roadmap`} className="font-bold text-primary">
           ロードマップ
-        </Link>
+        </InlineLink>
         で決めます。
       </p>
     </>

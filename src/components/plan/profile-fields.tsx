@@ -2,11 +2,11 @@
 
 import { PLAN_EXAMPLES } from "@/lib/ai/product-guide";
 import type { ProductType } from "@/lib/projects/product-types";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { CopyButton } from "@/components/links/link-forms";
 import { Button } from "@/components/ui/button";
+import { InlineLink } from "@/components/ui/inline-link";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { Term } from "@/components/ui/term";
 import { createLink } from "@/lib/links/actions";
@@ -342,9 +342,9 @@ function ShortLink({ sns, ctx, current, onUse }: { sns: SnsKey; ctx: ProfileCont
         <b className="break-all">{url.replace(/^https:\/\//, "")}</b>
         <CopyButton text={url} />
         {current !== url && (
-          <button type="button" onClick={() => onUse(url)} className="shrink-0 text-sm font-semibold text-primary hover:underline">
+          <Button type="button" variant="secondary" size="sm" onClick={() => onUse(url)} className="shrink-0">
             リンク先に入れる
-          </button>
+          </Button>
         )}
       </div>
     );
@@ -352,7 +352,7 @@ function ShortLink({ sns, ctx, current, onUse }: { sns: SnsKey; ctx: ProfileCont
   if (!ctx.destination) {
     return (
       <p className="text-xs leading-[1.7] text-muted">
-        この SNS から何人来たかを数えるには、<Link href={`/projects/${ctx.projectId}/links`} className="text-primary hover:underline">短縮リンク</Link>
+        この SNS から何人来たかを数えるには、<InlineLink href={`/projects/${ctx.projectId}/links`} className="text-primary">短縮リンク</InlineLink>
         をリンク先にします（先にプロジェクトの設定で{ctx.productType && ctx.productType !== "app" ? "リンク先の URL（サイト・予約・お店のページなど）" : "ストアの URL かリンク先の URL"}を入れます）。
       </p>
     );

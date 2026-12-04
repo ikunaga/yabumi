@@ -427,9 +427,9 @@ export function ImageMaker({ projectId, projectName, aiEnabled, text, targets, o
                         <div className="flex items-center gap-2 text-xs font-bold">
                           {diagramStyle === "compare" ? (i === 0 ? "前" : "後") : `${i + 1} つ目`}
                           {diagramStyle !== "compare" && items.length > 1 && (
-                            <button type="button" className="ml-auto font-normal text-muted hover:text-fg hover:underline" onClick={() => setItems((xs) => xs.filter((_, j) => j !== i))}>
+                            <Button type="button" variant="secondary" size="sm" className="ml-auto" onClick={() => setItems((xs) => xs.filter((_, j) => j !== i))}>
                               削除
-                            </button>
+                            </Button>
                           )}
                         </div>
                         <Input aria-label={`${i + 1} つ目の名前`} placeholder="項目の名前・14 字まで" value={it.title} maxLength={24} onChange={(e) => setItems((xs) => xs.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} className="py-2" />

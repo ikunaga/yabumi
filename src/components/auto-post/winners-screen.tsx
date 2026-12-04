@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useTransition } from "react";
 import { FormatEditor } from "@/components/formats/format-manager";
 import { AiThinking } from "@/components/ui/ai-thinking";
@@ -123,17 +122,21 @@ export function WinnersScreen({
                   <p className="ml-7 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
                     <span className="text-muted">フォーマット「{w.formatName}」で書いた投稿です</span>
                     {w.autoPlanId ? (
-                      <Link href={`${base}/auto/${w.autoPlanId}/edit`} className="font-bold underline">
-                        回す回数を見直す →
-                      </Link>
+                      <ButtonLink variant="secondary" size="sm" href={`${base}/auto/${w.autoPlanId}/edit`}>
+                        自動投稿の設定を編集 →
+                      </ButtonLink>
                     ) : w.formatSeries && !held ? (
-                      <Link href={`${base}/auto/new?format=${w.formatId}&post=${w.postId}`} className="font-bold underline">
-                        このフォーマットで自動で回す →
-                      </Link>
+                      <ButtonLink variant="secondary" size="sm" href={`${base}/auto/new?format=${w.formatId}&post=${w.postId}`}>
+                        このフォーマットで自動投稿を設定する →
+                      </ButtonLink>
                     ) : !w.formatSeries ? (
-                      <Link href={`${base}/formats`} className="font-bold underline">
-                        AI が考える変数を決めると、自動で回せます →
-                      </Link>
+                      // 文とボタンに分ける（ボタンにしたら説明の文に見えた。2026-12-04 ja-copy-reviewer の指摘）
+                      <>
+                        <span className="text-muted">このフォーマットを自動投稿に使うには、変数を「毎回 AI が考える」にします。</span>
+                        <ButtonLink variant="secondary" size="sm" href={`${base}/formats`}>
+                          フォーマットの一覧を開く →
+                        </ButtonLink>
+                      </>
                     ) : null}
                   </p>
                 )}
@@ -231,15 +234,20 @@ export function WinnersScreen({
             <span>フォーマット「{saved.name}」を保存しました。</span>
             {saved.series && !held ? (
               <span className="flex flex-col gap-2">
-                <span>この型で自動投稿を始めると、{lead ? `伸びた ${lead.hits.map((h) => SNS[h.sns].label).join("・")} と時間帯を` : "SNS と時間帯を"}選んだ状態で開きます。始めるのは、中身を確認したあとです。</span>
+                <span>
+                  下のボタンで、自動投稿の設定の画面を開きます。{lead ? `伸びた ${lead.hits.map((h) => SNS[h.sns].label).join("・")} と時間帯は` : "SNS と時間帯は"}、選んだ状態で開きます。自動投稿が始まるのは、中身を確認したあとです。
+                </span>
                 <ButtonLink href={`${base}/auto/new?format=${saved.id}${lead ? `&post=${lead.postId}` : ""}`} className="self-start max-sm:w-full">
-                  この型で自動で回す
+                  このフォーマットで自動投稿を設定する →
                 </ButtonLink>
               </span>
             ) : (
-              <Link href={`${base}/compose`} className="font-bold underline">
-                投稿をつくるの「フォーマットから」で使う →
-              </Link>
+              <span className="flex flex-col items-start gap-1.5">
+                <span>「投稿をつくる」の「フォーマットから」で使えます。</span>
+                <ButtonLink variant="secondary" size="sm" href={`${base}/compose`}>
+                  投稿をつくる →
+                </ButtonLink>
+              </span>
             )}
           </span>
         </SuccessBanner>
@@ -275,9 +283,9 @@ function NoWinners({ view, base }: { view: WinnersView; base: string }) {
         </ul>
       )}
       {waiting.length > 0 && (
-        <Link href={`${base}/compose`} className="text-[14px] font-bold underline">
+        <ButtonLink variant="secondary" size="sm" href={`${base}/compose`} className="self-start">
           投稿をつくる →
-        </Link>
+        </ButtonLink>
       )}
     </Card>
   );

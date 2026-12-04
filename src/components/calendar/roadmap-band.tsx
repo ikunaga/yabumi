@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { createPortal } from "react-dom";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink, buttonClass } from "@/components/ui/button";
 import type { CalendarTodo, WeekBand, WeekGoal } from "@/lib/calendar/roadmap-view";
 import type { PaceStatus } from "@/lib/coach/pace";
 import { setItemPlannedOn, setItemStatus } from "@/lib/roadmap/actions";
@@ -195,7 +195,7 @@ function TodoDetail({ todo, base, titleId, onClose }: { todo: CalendarTodo; base
             完了にする
           </Button>
         )}
-        <a href={`${base}/roadmap#item-${todo.id}`} className="ml-auto text-sm font-semibold text-primary hover:underline">
+        <a href={`${base}/roadmap#item-${todo.id}`} className={buttonClass({ variant: "secondary", size: "sm", className: "ml-auto" })}>
           ロードマップで見る
         </a>
       </div>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
 import { WithdrawForm } from "@/components/account/withdraw-form";
 import { TopBar } from "@/components/nav/top-bar";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -50,9 +51,9 @@ export default async function SettingsPage() {
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                     <dt className="w-32 text-muted">パスワード</dt>
                     <dd>
-                      <Link href="/reset-password" className="font-semibold text-primary hover:underline">
+                      <ButtonLink variant="secondary" size="sm" href="/reset-password">
                         パスワードを変える
-                      </Link>
+                      </ButtonLink>
                     </dd>
                   </div>
                 </dl>
@@ -62,9 +63,9 @@ export default async function SettingsPage() {
                 <CardHeader title="お知らせ" />
                 <p className="flex flex-wrap items-center gap-x-4 gap-y-1 px-6 pt-1 pb-5 text-[14px] leading-7">
                   <span>投稿のペースのお知らせ。メールとスマホの通知を選べます</span>
-                  <Link href="/settings/notifications" className="font-semibold text-primary hover:underline">
+                  <ButtonLink variant="secondary" size="sm" href="/settings/notifications">
                     お知らせの設定
-                  </Link>
+                  </ButtonLink>
                 </p>
               </Card>
 
@@ -72,9 +73,9 @@ export default async function SettingsPage() {
                 <CardHeader title="スマホのホーム画面" />
                 <p className="flex flex-wrap items-center gap-x-4 gap-y-1 px-6 pt-1 pb-5 text-[14px] leading-7">
                   <span>アプリのように開けるようにします</span>
-                  <Link href="/settings/add-to-home" className="font-semibold text-primary hover:underline">
+                  <ButtonLink variant="secondary" size="sm" href="/settings/add-to-home">
                     スマホのホーム画面に追加する
-                  </Link>
+                  </ButtonLink>
                 </p>
               </Card>
             </>

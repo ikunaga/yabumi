@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ReviewCard } from "@/components/auto-post/review-card";
 import { ButtonLink } from "@/components/ui/button";
@@ -33,9 +32,9 @@ export default async function AutoReviewPage(props: PageProps<"/projects/[id]/au
 
   return (
     <div className="flex flex-col gap-5 max-sm:gap-4">
-      <Link href={base} className="text-sm text-muted underline">
+      <ButtonLink variant="secondary" size="sm" href={base} className="self-start">
         ← 自動投稿
-      </Link>
+      </ButtonLink>
       <PageHeader
         title="確認待ち"
         sub={items.length > 0 ? `${items.length} 本` : undefined}
@@ -91,9 +90,9 @@ function OpenedRun({ projectId, opened }: { projectId: string; opened: NonNullab
         <p className="text-muted">この投稿は、送らないことにしています。</p>
       )}
       {opened.postId && (
-        <Link href={`/projects/${projectId}/posts/${opened.postId}`} className="self-start text-sm font-bold underline">
+        <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/posts/${opened.postId}`} className="mt-2 self-start">
           投稿を開く
-        </Link>
+        </ButtonLink>
       )}
     </Card>
   );

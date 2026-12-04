@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { ErrorBanner } from "@/components/ui/feedback";
 import { callAction } from "@/lib/client-errors";
 import type { XPostPick } from "@/lib/ideas/x-post";
@@ -111,18 +111,14 @@ function XBuzzItem({ post, picked, onPick }: { post: XBuzzPost; picked: boolean;
       </a>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <p className="flex flex-wrap items-baseline gap-x-1.5 text-sm">
-          <a href={post.author.profileUrl} {...ext} className="font-bold text-fg">
-            {post.author.name}
-          </a>
-          <a href={post.author.profileUrl} {...ext} className="text-muted">
-            @{post.author.username}
-          </a>
+          <span className="font-bold text-fg">{post.author.name}</span>
+          <span className="text-muted">@{post.author.username}</span>
           <span className="text-faint" aria-hidden>
             ·
           </span>
-          <a href={post.url} {...ext} className="text-muted">
-            <time dateTime={post.createdAt}>{formatShort(post.createdAt)}</time>
-          </a>
+          <time dateTime={post.createdAt} className="text-muted">
+            {formatShort(post.createdAt)}
+          </time>
         </p>
         <p className="whitespace-pre-wrap break-words text-[15px] text-fg">{post.text}</p>
         <p className="flex flex-wrap gap-x-3 text-sm text-muted">
@@ -135,8 +131,8 @@ function XBuzzItem({ post, picked, onPick }: { post: XBuzzPost; picked: boolean;
           <Button type="button" size="sm" variant="secondary" onClick={onPick} aria-pressed={picked}>
             {picked ? "元にしました" : "この投稿を元にする"}
           </Button>
-          <a href={post.url} {...ext} className="text-sm text-muted underline">
-            X で見る
+          <a href={post.url} {...ext} className={buttonClass({ variant: "secondary", size: "sm" })}>
+            X で見る ↗
           </a>
         </div>
       </div>

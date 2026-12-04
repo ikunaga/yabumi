@@ -226,9 +226,9 @@ function VideoRow({ video, postId, disabled, onRemove }: { video: AttachedVideo;
             {formatDuration(video.durationMs)}・{formatBytes(video.sizeBytes)}
           </span>
           <span className="ml-auto">
-            <button type="button" disabled={disabled} onClick={onRemove} className="text-muted hover:text-fg hover:underline">
+            <Button type="button" variant="secondary" size="sm" disabled={disabled} onClick={onRemove}>
               削除
-            </button>
+            </Button>
           </span>
         </div>
       </div>

@@ -7,7 +7,8 @@ import { setItemStatus } from "@/lib/roadmap/actions";
 // 概要の「今週のタスク」から、数字で数えないタスク（プロフィールに置く・振り返るなど、yabumi の外で済ませるもの）を完了にする。
 // 押すと帯は次のタスクを先頭にする（setItemStatus が概要を作り直す）。取り消しはロードマップの画面のチェックで。
 // 2026-11-12 PMO の通しテスト: 帯から済みにする手段がなく、ロードマップのチェックに気づかないと「済んでいるのに反映されない」になった
-export function MarkDoneButton({ projectId, itemId, title, variant = "button" }: { projectId: string; itemId: string; title: string; variant?: "button" | "link" }) {
+// variant: 前は "link" で下線の文字だけにしていた。押すものは枠のボタンにする（2026-12-04 オーナーの指示）ので、どちらも同じ見た目
+export function MarkDoneButton({ projectId, itemId, title }: { projectId: string; itemId: string; title: string; variant?: "button" | "link" }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const run = () =>
@@ -18,15 +19,9 @@ export function MarkDoneButton({ projectId, itemId, title, variant = "button" }:
     });
   return (
     <>
-      {variant === "button" ? (
-        <Button type="button" variant="secondary" size="sm" disabled={pending} onClick={run} aria-label={`「${title}」を完了にする`}>
-          完了にする
-        </Button>
-      ) : (
-        <button type="button" disabled={pending} onClick={run} aria-label={`「${title}」を完了にする`} className="text-xs text-muted underline hover:text-fg disabled:opacity-50">
-          完了にする
-        </button>
-      )}
+      <Button type="button" variant="secondary" size="sm" disabled={pending} onClick={run} aria-label={`「${title}」を完了にする`}>
+        完了にする
+      </Button>
       {error && (
         <span role="alert" className="text-xs text-danger">
           {error}

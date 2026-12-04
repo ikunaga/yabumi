@@ -1,8 +1,7 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { SkipPlanForm } from "@/components/projects/skip-plan-form";
 import { ActionBar } from "@/components/ui/action-bar";
-import { ButtonLink, NotReadyButton } from "@/components/ui/button";
+import { Button, ButtonLink, NotReadyButton } from "@/components/ui/button";
 import { HelpTip } from "@/components/ui/help";
 import { DisclosureBox } from "@/components/ui/disclosure";
 import { dismissGithubPrompt } from "@/lib/github/actions";
@@ -45,11 +44,11 @@ function PaceLine({ projectId, coach }: { projectId: string; coach: CoachView | 
       {coach ? (
         <PaceChip projectId={projectId} view={coach} />
       ) : (
-        // 押せるものは下線つき（前は灰色の地の文に見え、押せるとわからなかった。2026-11-12 PMO のローカルでの確かめ）
+        // 押せるものは枠つきのボタン（前は灰色の地の文に見え、押せるとわからなかった。2026-11-12 PMO のローカルでの確かめ。下線は 2026-12-04 にやめた）
         <span>
-          <Link href={`/projects/${projectId}/plan?open=first_month`} className="font-bold text-fg underline">
+          <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/plan?open=first_month`}>
             週に何本投稿するか決める
-          </Link>
+          </ButtonLink>
         </span>
       )}
     </div>
@@ -63,14 +62,14 @@ function GoalRiskLine({ projectId, risk, metric, aiEnabled }: { projectId: strin
       <p>
         <b className="text-signal">● 要確認</b> {RISK_TITLE[risk.level]}。{paceText(metric, risk)}
       </p>
-      <p className="flex flex-wrap gap-x-4 gap-y-1">
-      <Link href={`/projects/${projectId}/roadmap?revise=1#goal-risk`} className="font-bold text-fg underline">
+      <p className="flex flex-wrap items-center gap-2">
+      <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/roadmap?revise=1#goal-risk`}>
         目標を見直す
-      </Link>
+      </ButtonLink>
       {aiEnabled ? (
-        <Link href={`/projects/${projectId}/consult/new?start=goal_rescue`} className="font-bold text-fg underline">
+        <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/consult/new?start=goal_rescue`}>
           届く方法を AI と考える
-        </Link>
+        </ButtonLink>
       ) : (
         <NotReadyButton variant="text" size="sm">
           届く方法を AI と考える
@@ -90,18 +89,18 @@ function GithubLine({ projectId, configured }: { projectId: string; configured: 
         AI が、アプリや Web のサービスのリポジトリを読んで、紹介文を下書きします。紹介文は、アカウントの方針の相談と、投稿のネタのもとに使います。非公開のリポジトリもつなげます。
       </HelpTip>
       {configured ? (
-        <Link href={`/projects/${projectId}/github`} className="font-bold text-fg underline">
+        <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/github`}>
           つなぐ
-        </Link>
+        </ButtonLink>
       ) : (
         <NotReadyButton variant="text" size="sm">
           つなぐ
         </NotReadyButton>
       )}
       <form action={dismissGithubPrompt.bind(null, projectId)}>
-        <button type="submit" className="text-sm text-muted underline hover:text-fg">
+        <Button type="submit" variant="secondary" size="sm">
           今はしない
-        </button>
+        </Button>
       </form>
     </div>
   );
@@ -258,26 +257,26 @@ function MainBand({
         }
       />
       {carriedCount > 0 && (
-        <p className="text-[14px] text-muted">
-          このうち {carriedCount} 件は、前の週のタスクです。{" "}
-          <Link href={roadmapHref} className="underline hover:text-fg">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-muted">
+          <p>このうち {carriedCount} 件は、前の週のタスクです。</p>
+          <ButtonLink variant="secondary" size="sm" href={roadmapHref}>
             前の週のタスクを見る →
-          </Link>
-        </p>
+          </ButtonLink>
+        </div>
       )}
       {others.length > 0 && (
         <DisclosureBox label="今週のタスクの残りを表示" count={others.length} bodyClassName="mt-2 text-[14px] leading-[1.75] text-muted">
           <ul className="flex flex-col gap-1">
             {others.map((t) => (
-              <li key={t.id} className="flex flex-wrap items-baseline gap-x-3">
-                {/* 題名は地の文（押せるものは右の下線つきのリンクだけ）。行き先と「完了にする」は同じ見た目の小さなリンクにそろえる。
+              <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                {/* 題名は地の文（押せるものは右の枠のボタンだけ。2026-12-04 下線のリンクからボタンに）。行き先と「完了にする」は同じ見た目の小さなリンクにそろえる。
                     前は題名が太字のリンク（押せるように見えない）で、リンク先の名前は押せない灰色の文字だった。下の「ロードマップを見る」は
                     行の「ロードマップで見る」とかぶるのでなくした（ロードマップはメニューからも開ける）（2026-11-12 PM の指摘） */}
                 <span className="font-bold text-fg">{t.title}</span>
                 <TodoText item={t} progress={progress[t.id]} only="progress" />
-                <Link href={actionOf(t).href} className="text-xs text-muted underline hover:text-fg">
+                <ButtonLink href={actionOf(t).href} variant="secondary" size="sm">
                   {actionOf(t).label}
-                </Link>
+                </ButtonLink>
                 {!progress[t.id] && <MarkDoneButton projectId={projectId} itemId={t.id} title={t.title} variant="link" />}
               </li>
             ))}
@@ -357,13 +356,13 @@ function PaceChip({ projectId, view }: { projectId: string; view: CoachView }) {
         </ul>
         {streak > 0 && <p className="mt-1">続けた週: {streak} 週</p>}
         <p className="mt-2 text-xs opacity-80">送信済みの投稿と予約した投稿を数えます。週は月曜から数えます。遅れそうなときと毎週月曜に、メールでもお知らせします。</p>
-        <p className="mt-2 flex gap-4 text-xs">
-          <Link href={`/projects/${projectId}/plan?open=first_month`} className="font-bold text-on-pop underline">
+        <p className="mt-2 flex flex-wrap gap-2">
+          <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/plan?open=first_month`}>
             週の回数を変える
-          </Link>
-          <Link href="/settings/notifications" className="text-on-pop underline">
+          </ButtonLink>
+          <ButtonLink variant="secondary" size="sm" href="/settings/notifications">
             お知らせの設定
-          </Link>
+          </ButtonLink>
         </p>
       </div>
     </DismissableDetails>

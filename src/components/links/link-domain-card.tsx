@@ -149,9 +149,9 @@ function DomainForm({ projectId }: { projectId: string }) {
         <ErrorBanner>
           {state.error}
           {state.suggestion && (
-            <button type="button" onClick={() => setValue(state.suggestion!)} className="ml-1 font-bold text-primary hover:underline">
+            <Button type="button" variant="secondary" size="sm" onClick={() => setValue(state.suggestion!)} className="ml-2">
               {state.suggestion} にする
-            </button>
+            </Button>
           )}
         </ErrorBanner>
       )}
@@ -483,9 +483,9 @@ function RemoveDomain({ projectId, domain, defaultHost }: { projectId: string; d
       {state.error && <ErrorBanner>{state.error}</ErrorBanner>}
       {!confirming ? (
         <div>
-          <button type="button" onClick={() => setConfirming(true)} className="text-sm text-muted hover:text-fg hover:underline">
+          <Button type="button" variant="secondary" size="sm" onClick={() => setConfirming(true)}>
             このドメインを使うのをやめる
-          </button>
+          </Button>
         </div>
       ) : (
         <form action={action} className="flex flex-col gap-2 rounded-md border border-danger px-4 py-3 text-sm leading-[1.7]">

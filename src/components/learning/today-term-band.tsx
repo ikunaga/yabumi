@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
 import { glossaryHref } from "@/lib/glossary/terms";
 import { useState, useTransition } from "react";
 import { BandCloseButton } from "@/components/ui/band-close";
@@ -19,13 +19,11 @@ export function TodayTermBand({ projectId, term }: { projectId: string; term: To
       <p className="min-w-0 flex-1 truncate leading-[1.7] max-sm:order-last max-sm:basis-full max-sm:whitespace-normal">
         <b>{term.label}</b>
         <span className="text-muted">：{term.summary}</span>
-        <Link href={glossaryHref(term.key)} className="ml-1 font-semibold whitespace-nowrap text-primary hover:underline sm:hidden">
-          くわしく →
-        </Link>
       </p>
-      <Link href={glossaryHref(term.key)} className="shrink-0 font-semibold whitespace-nowrap text-primary hover:underline max-sm:hidden">
+      {/* スマホは説明の下の行に出す（説明と同じく order-last。並びは説明が先） */}
+      <ButtonLink variant="secondary" size="sm" href={glossaryHref(term.key)} className="shrink-0 max-sm:order-last">
         くわしく →
-      </Link>
+      </ButtonLink>
       <BandCloseButton
         label="今日の用語を閉じる。今日はもう出しません"
         className="max-sm:ml-auto"

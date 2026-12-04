@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
 import { SuccessBanner } from "@/components/ui/feedback";
 import { CONSULT_CLOSED_DONE, consultClosedText, type GoalNotice, type ReviewedNotice } from "@/lib/ai/consult-closed";
 import { createClient } from "@/lib/supabase/server";
@@ -32,9 +32,9 @@ export async function ConsultClosedBanner({
       {notice === "many" && roadmapLink && (
         <>
           {" "}
-          <Link href={`/projects/${projectId}/roadmap`} className="underline">
+          <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/roadmap`}>
             ロードマップを開く
-          </Link>
+          </ButtonLink>
         </>
       )}
     </SuccessBanner>

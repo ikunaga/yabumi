@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { AiThinking } from "@/components/ui/ai-thinking";
-import { Button, NotReadyButton } from "@/components/ui/button";
+import { Button, ButtonLink, NotReadyButton } from "@/components/ui/button";
 import { Badge } from "@/components/ui/chip";
 import { draftFormatRound } from "@/lib/ai/post-format-actions";
 import type { RoundProposal } from "@/lib/ai/format-round-ai";
@@ -146,16 +145,16 @@ export function PostFormatPicker({
           {formats?.some((f) => isSeries(f.series)) && <HelpTip label="シリーズとは">「シリーズ」の札が付いたフォーマットは、変数の言葉を毎回 AI が考えます。前の投稿と同じ言葉にならないので、クイズのように続けて出せます。</HelpTip>}
         </p>
         {/* 書きかけは控え（tab-drafts）に残るので、戻ると続きから書ける */}
-        <Link href={formatsHref} className="text-[14px] font-bold text-fg underline">
+        <ButtonLink variant="secondary" size="sm" href={formatsHref}>
           フォーマットを作る・編集 →
-        </Link>
+        </ButtonLink>
       </div>
       {formats.length === 0 ? (
-        <p className="flex flex-wrap gap-x-3 text-[14px] text-muted">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-muted">
           まだありません。
-          <Link href={formatsHref} className="font-bold text-fg underline">
+          <ButtonLink variant="secondary" size="sm" href={formatsHref}>
             フォーマットを作る →
-          </Link>
+          </ButtonLink>
         </p>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2 max-sm:grid-cols-1" role="radiogroup" aria-label="フォーマット">
@@ -195,11 +194,11 @@ export function PostFormatPicker({
           )}
           {!isSeries(selected.series) && formatSlots(selected.body).length > 0 && (
             // AI に変数を考えさせる設定がどこにあるかわからなかった（パワポの 1・8）
-            <p className="text-xs text-muted">
+            <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted">
               変数の言葉を毎回 AI に考えてもらうには →{" "}
-              <Link href={formatsHref} className="font-bold text-fg underline">
+              <ButtonLink variant="secondary" size="sm" href={formatsHref}>
                 「フォーマットの設定」
-              </Link>
+              </ButtonLink>
             </p>
           )}
           {isSeries(selected.series) && (

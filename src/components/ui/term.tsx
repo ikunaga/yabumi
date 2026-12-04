@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { glossary, glossaryHref, termTitle, type GlossaryKey, type GlossaryTerm } from "@/lib/glossary/terms";
@@ -118,12 +118,9 @@ function TermBody({ k, term, popoverId }: { k: GlossaryKey; term: GlossaryTerm; 
         </button>
       </span>
       <span className="text-sm leading-[1.8] max-sm:text-base">{body}</span>
-      <Link
-        href={glossaryHref(k)}
-        className="text-xs text-pop-link hover:underline max-sm:mt-1 max-sm:flex max-sm:h-12 max-sm:items-center max-sm:justify-center max-sm:rounded-md max-sm:border max-sm:border-primary max-sm:text-base max-sm:font-semibold max-sm:text-primary max-sm:hover:no-underline"
-      >
+      <ButtonLink variant="secondary" size="sm" href={glossaryHref(k)} className="self-start max-sm:mt-1 max-sm:h-12 max-sm:w-full max-sm:text-base">
         用語集でくわしく見る<span className="max-sm:hidden"> →</span>
-      </Link>
+      </ButtonLink>
     </div>
   );
 }

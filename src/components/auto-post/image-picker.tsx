@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { ErrorBanner } from "@/components/ui/feedback";
@@ -86,18 +85,18 @@ export function ImagePicker(p: {
             画像{p.formatHasHeadline ? "と、画像に重ねる文字" : ""}は、フォーマット「{p.formatName}」で決めたとおりにつくります。
           </p>
           {p.formatImageSpec && <p className="num text-sm text-muted">{p.formatImageSpec}</p>}
-          <Link href={p.formatsHref} className="self-start text-sm underline">
+          <ButtonLink variant="secondary" size="sm" href={p.formatsHref} className="self-start">
             フォーマットを編集 →
-          </Link>
+          </ButtonLink>
         </div>
       )}
       {p.kind === "series" && !p.formatHasImage && (
-        <p className="text-sm text-muted">
-          フォーマットでは、画像を決めていません。下から選んでください。{" "}
-          <Link href={p.formatsHref} className="whitespace-nowrap underline">
+        <div className="flex flex-col items-start gap-2">
+          <p className="text-sm text-muted">フォーマットでは、画像を決めていません。下から選んでください。</p>
+          <ButtonLink variant="secondary" size="sm" href={p.formatsHref}>
             フォーマットで画像を決める →
-          </Link>
-        </p>
+          </ButtonLink>
+        </div>
       )}
       {!byFormat && (
       <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="画像">

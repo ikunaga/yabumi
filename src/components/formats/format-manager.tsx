@@ -15,8 +15,8 @@ import {
   updatePostFormat,
   type FormatsResult,
 } from "@/lib/post-formats/actions";
-import { EMPTY_SERIES, MAX_FORMAT_VARS, MAX_PASTE_ROUNDS, MAX_ROUNDS, cleanSeries, isSeries, pasteVar, roundTitle, seriesProblem, type FormatRound, type FormatSeries } from "@/lib/post-formats/series";
-import { VarChips, VariablesFields, insertAt } from "./variables-fields";
+import { EMPTY_SERIES, MAX_FORMAT_VARS, MAX_PASTE_ROUNDS, MAX_ROUNDS, addRename, cleanSeries, isSeries, pasteVar, renamePairs, renameToken, roundTitle, seriesProblem, varNames, type FormatRound, type FormatSeries, type VarRenames } from "@/lib/post-formats/series";
+import { VarChips, VariablesFields, insertAt, pendingVarNames, type VarDraft, type VarNameEdits } from "./variables-fields";
 import {
   MAX_FORMAT_BODY,
   MAX_FORMAT_EXAMPLE,
@@ -159,7 +159,7 @@ export function FormatManager({
             connected={connected}
             pending={pending}
             onCancel={() => go({ kind: "list" })}
-            onSave={(v) => (setSaved(null), run(() => updatePostFormat(projectId, f.id, v), (r) => afterSave(r, f)))}
+            onSave={(v, renames) => (setSaved(null), run(() => updatePostFormat(projectId, f.id, v, renames), (r) => afterSave(r, f)))}
           />
         </section>
         {isSeries(f.series) && (
@@ -385,7 +385,7 @@ export function FormatEditor({
   planHashtags: string[];
   connected: SnsKey[];
   pending: boolean;
-  onSave: (v: PostFormatInput) => void;
+  onSave: (v: PostFormatInput, renames: { from: string; to: string }[]) => void;
   onCancel: () => void;
 }) {
   const [v, setV] = useState<PostFormatInput>(initial ?? { name: "", purpose: "", body: "", example: "", pillar: "", hashtags: {} });
@@ -402,7 +402,27 @@ export function FormatEditor({
   const [problem, setProblem] = useState<string | null>(null);
   const set = (k: Exclude<keyof PostFormatInput, "hashtags" | "series">, x: string) => (setV((o) => ({ ...o, [k]: x })), setProblem(null));
   const setTag = (k: FormatHashtagKey, x: string) => (setTags((o) => ({ ...o, [k]: x })), setProblem(null));
-  const series = cleanSeries(rawSeries, { body: v.body, image: image.prompt.trim() ? image : null });
+  // 編集の画面では、どこにも書いていない「自分で入れる」変数も見せる（追加したばかりのカードが消えないように。保存のときに捨てる）
+  const series = cleanSeries(rawSeries, { body: v.body, image: image.prompt.trim() ? image : null }, { keepUnplaced: true });
+  // 名前を決めていない新しいカードと、書き換えている途中の名前（docs/design/format-series.md の 1.4）
+  const [drafts, setDrafts] = useState<VarDraft[]>([]);
+  const [nameEdits, setNameEdits] = useState<VarNameEdits>({});
+  const [showVarErrors, setShowVarErrors] = useState(false);
+  // 名前を変えた組（開いたときの名前 → いまの名前）。保存のときに送り、記録と回し方のキーを付け替える。保存できたら空にする
+  const [renames, setRenames] = useState<VarRenames>({});
+  const [savedInitial, setSavedInitial] = useState(initial);
+  if (savedInitial !== initial) {
+    setSavedInitial(initial);
+    setRenames({});
+  }
+  // 名前を変える: 本文・画像の設定・ほかの変数の指示の {古い名前} も置き換える
+  function renameVar(from: string, to: string) {
+    setV((o) => ({ ...o, body: renameToken(o.body, from, to) }));
+    setImage((i) => ({ ...i, prompt: renameToken(i.prompt, from, to), headline: i.headline === null ? null : renameToken(i.headline, from, to), label: i.label === null ? null : renameToken(i.label, from, to) }));
+    setSeries({ vars: series.vars.map((x) => ({ ...x, name: x.name === from ? to : x.name, instruction: renameToken(x.instruction, from, to) })) });
+    setRenames((r) => addRename(r, from, to));
+    setProblem(null);
+  }
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   function insertIntoBody(token: string) {
     const { next, caret } = insertAt(bodyRef.current, v.body, token);
@@ -446,7 +466,17 @@ export function FormatEditor({
       </div>
       {/* 変数は本文のすぐ下（PC は右の列）に出す（前はいちばん下に畳まれていて見つからなかった。パワポの 1・3・8） */}
       <div className="self-start [grid-area:vars]">
-        <VariablesFields series={series} texts={{ body: v.body, image: image.prompt.trim() ? image : null }} setSeries={(x) => (setSeries(x), setProblem(null))} />
+        <VariablesFields
+          series={series}
+          texts={{ body: v.body, image: image.prompt.trim() ? image : null }}
+          setSeries={(x) => (setSeries(x), setProblem(null))}
+          drafts={drafts}
+          setDrafts={(f) => (setDrafts(f), setProblem(null))}
+          edits={nameEdits}
+          setEdits={(f) => (setNameEdits(f), setProblem(null))}
+          showErrors={showVarErrors}
+          onRename={renameVar}
+        />
       </div>
       <div className="flex flex-col gap-2.5 [grid-area:rest]">
       <label className="flex flex-col gap-1">
@@ -484,6 +514,12 @@ export function FormatEditor({
           size="sm"
           disabled={pending || !v.name.trim() || !v.body.trim()}
           onClick={() => {
+            // 名前を決めていない変数のカードがあれば、そのカードで知らせる
+            if (pendingVarNames(series, drafts, nameEdits)) {
+              setShowVarErrors(true);
+              requestAnimationFrame(() => document.querySelector("[data-var-error]")?.scrollIntoView({ block: "center", behavior: "smooth" }));
+              return setProblem("名前に問題がある変数があります。赤い枠の欄を編集してください。");
+            }
             const p = formatInputSchema.safeParse({ ...v, pillar: pillars.includes(v.pillar) ? v.pillar : "", hashtags: tags, series, sns });
             if (!p.success) return setProblem(p.error.issues[0]?.message ?? "保存できませんでした。入れた内容を見直してください。");
             const sp = seriesProblem(series);
@@ -491,7 +527,10 @@ export function FormatEditor({
             // 画像の変数の決まりも画面で先に確かめる（正はサーバー）
             const img = cleanFormatImage(image, series);
             if (img.problem) return setProblem(img.problem);
-            onSave({ ...p.data, image: img.image });
+            // 開いたときの変数と、保存したあとに残る変数（どこにも書いていない「自分で入れる」変数は保存で捨てる）
+            const before = varNames(cleanSeries(initial?.series, { body: initial?.body ?? "", image: initial?.image ?? null }));
+            const after = varNames(cleanSeries(series, { body: v.body, image: image.prompt.trim() ? image : null }));
+            onSave({ ...p.data, image: img.image }, renamePairs(renames, { before, after }));
           }}
         >
           {pending ? "保存しています…" : "保存する"}

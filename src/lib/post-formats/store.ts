@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { cleanFormatImage, readFormatImage, type FormatImage } from "./image";
-import { cleanSeries, seriesProblem, type FormatSeries } from "./series";
+import { z } from "zod";
+import { cleanSeries, okVarName, seriesProblem, MAX_FORMAT_VARS, type FormatSeries } from "./series";
 import { MAX_POST_FORMATS, MAX_POST_FORMATS_PER_USER, formatInputSchema, readFormatHashtags, readFormatSns, type PostFormat, type PostFormatInput } from "./schema";
 
 // 投稿のフォーマットの読み書き（利用者の権限のクライアントで。RLS で本人のものだけ。20261110120000_post_formats）
@@ -76,6 +77,26 @@ export async function updateFormat(db: Db, projectId: string, id: string, input:
   const { data, error } = await db.from("post_formats").update(v).eq("project_id", projectId).eq("id", id).select("id");
   if (error) throw new FormatError(FAILED);
   if (!data?.length) throw new FormatError(NOT_FOUND);
+}
+
+// 変数の名前を変えた組（開いたときの名前 → いまの名前）。12 組まで。DB の rename_format_vars でも同じことを確かめる
+const renamesSchema = z
+  .array(z.object({ from: z.string().refine((n) => okVarName(n) && n.trim() === n), to: z.string().refine((n) => okVarName(n) && n.trim() === n) }).refine((r) => r.from !== r.to))
+  .max(MAX_FORMAT_VARS)
+  .refine((rs) => new Set(rs.map((r) => r.from)).size === rs.length && new Set(rs.map((r) => r.to)).size === rs.length);
+export const RENAME_FAILED = "フォーマットは保存しました。前の投稿で使った言葉に、新しい名前を反映できませんでした。もう一度「保存する」を押してください。";
+
+// 名前を変えた変数の、記録の言葉と自動投稿の回し方の決め方を付け替える（フォーマットを保存したあとに呼ぶ。
+// 20261204110000_rename_format_vars。持ち主の確かめと付け替えは DB の関数が 1 つのトランザクションで行う）
+export async function renameFormatVars(db: Db, id: string, renames: unknown): Promise<void> {
+  const p = renamesSchema.safeParse(renames ?? []);
+  if (!p.success) throw new FormatError("入力の形式が正しくありません。");
+  if (!p.data.length) return;
+  const { error } = await db.rpc("rename_format_vars", { p_format_id: id, p_renames: p.data });
+  if (error) {
+    console.error("[post-formats] rename_format_vars", error.code, error.message);
+    throw new FormatError(RENAME_FAILED);
+  }
 }
 
 export async function deleteFormat(db: Db, projectId: string, id: string): Promise<void> {

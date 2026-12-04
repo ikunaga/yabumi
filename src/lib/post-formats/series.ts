@@ -69,7 +69,8 @@ function fromLegacy(r: { answer?: unknown; slots?: unknown }): unknown[] {
 
 // DB から読んだ値・画面から来た値を、決まった形にそろえる。名前の合わないもの・同じ名前は捨て、12 個・AI 8 個までにする。
 // texts を渡すと、本文・画像の設定に書いてあるのに一覧にない名前を「自分で入れる」変数として足す（{名前} と書いただけで変数になる）
-export function cleanSeries(raw: unknown, texts?: VarTexts): FormatSeries {
+// keepUnplaced: 編集の画面では、どこにも書いていない「自分で入れる」変数も残して見せる（追加したばかりのカードが消えないように。保存のときに捨てる）
+export function cleanSeries(raw: unknown, texts?: VarTexts, opts?: { keepUnplaced?: boolean }): FormatSeries {
   const r = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as { vars?: unknown; answer?: unknown; slots?: unknown }) : {};
   const items = Array.isArray(r.vars) ? r.vars : fromLegacy(r);
   const vars: FormatVar[] = [];
@@ -86,7 +87,7 @@ export function cleanSeries(raw: unknown, texts?: VarTexts): FormatSeries {
   if (texts) {
     // 「自分で入れる」変数は、本文・画像の設定のどこにも書いていなければ使い道がないので持たない
     const placed = new Set(namesInTexts(texts));
-    for (let i = vars.length - 1; i >= 0; i--) if (vars[i].mode === "hand" && !placed.has(vars[i].name)) vars.splice(i, 1);
+    if (!opts?.keepUnplaced) for (let i = vars.length - 1; i >= 0; i--) if (vars[i].mode === "hand" && !placed.has(vars[i].name)) vars.splice(i, 1);
     for (const name of namesInTexts(texts)) {
       if (vars.length >= MAX_FORMAT_VARS) break;
       if (okVarName(name) && !vars.some((o) => o.name === name)) vars.push({ name, mode: "hand", instruction: "", unique: false });
@@ -127,17 +128,66 @@ export function aiVarOrder(s: FormatSeries | null | undefined): { order: string[
   return { order, cycle };
 }
 
+// 変数ごとの、AI への指示の問題（そのカードの指示の欄の下に出す）。合っていれば null
+export function varProblem(s: FormatSeries, name: string): string | null {
+  const v = s.vars.find((o) => o.name === name);
+  if (!v || v.mode !== "ai") return null;
+  const refs = varRefs(v.instruction);
+  if (refs.includes(v.name)) return `指示の中で、{${v.name}} 自身は使えません。指示から削除してください。`;
+  const missing = refs.find((n) => !s.vars.some((o) => o.name === n));
+  if (missing) return `{${missing}} という変数はありません。変数を追加するか、指示から削除してください。`;
+  const { cycle } = aiVarOrder(s);
+  if (cycle.includes(v.name)) return `${cycle.map((n) => `{${n}}`).join("と")}が、おたがいの指示に入っています。どちらを先に考えるか決められません。片方の指示から、相手の名前を削除してください。`;
+  return null;
+}
+
 // 保存できない設定（合っていれば null）。指示の中の {名前} は、一覧にあるほかの変数だけ。ぐるぐる回る使い方は断る
 export function seriesProblem(s: FormatSeries): string | null {
   for (const v of aiVars(s)) {
-    const refs = varRefs(v.instruction);
-    if (refs.includes(v.name)) return `{${v.name}} の指示の中で、{${v.name}} 自身は使えません。`;
-    const missing = refs.find((n) => !s.vars.some((o) => o.name === n));
-    if (missing) return `{${v.name}} の指示にある {${missing}} は、変数の一覧にありません。`;
+    const p = varProblem(s, v.name);
+    if (p) return `{${v.name}} の変数: ${p}`;
   }
-  const { cycle } = aiVarOrder(s);
-  if (cycle.length) return `${cycle.map((n) => `{${n}}`).join("と")}の指示に、おたがいの名前が入っています。どちらかの指示から削除してください。`;
   return null;
+}
+
+// 変数の名前の確かめ（カードの名前の欄）。others: ほかの変数の名前。合っていれば null
+export function varNameProblem(name: string, others: string[]): string | null {
+  const n = name.trim();
+  if (!n) return "変数の名前を入れてください。";
+  if (/[{}]/.test(n)) return "名前に { } は入れられません。";
+  if (!okVarName(n)) return `名前は ${MAX_SLOT_NAME} 字までです。`;
+  if (others.includes(n)) return "同じ名前の変数があります。";
+  return null;
+}
+
+// 文の中の {古い名前} を {新しい名前} に置き換える（{ 古い名前 } のように空白があっても）
+export function renameToken(text: string, from: string, to: string): string {
+  return text.replace(/\{([^{}\n]*)\}/g, (m, inner: string) => (inner.trim() === from ? `{${to}}` : m));
+}
+
+// 名前を変えた組をまとめる（開いたときの名前 → いまの名前）。a → b のあと b → c なら a → c。元に戻したら組を消す
+export type VarRenames = Record<string, string>;
+export function addRename(renames: VarRenames, from: string, to: string): VarRenames {
+  const next = { ...renames };
+  const orig = Object.keys(next).find((k) => next[k] === from) ?? from;
+  if (orig === to) delete next[orig];
+  else next[orig] = to;
+  return next;
+}
+// 保存のときに送る組。開いたときにあった変数（記録や回し方にキーがありうるもの）で、保存したあとも残る名前だけ
+// （この画面で足してから名前を変えた変数・名前を変えてから削除した変数は送らない。送ると DB の関数が断る）
+export function renamePairs(renames: VarRenames, opts?: { before: string[]; after: string[] }): { from: string; to: string }[] {
+  return Object.entries(renames)
+    .filter(([from, to]) => !opts || (opts.before.includes(from) && opts.after.includes(to)))
+    .map(([from, to]) => ({ from, to }));
+}
+
+// 記録の言葉のキーを付け替える（DB の rekey_format_var_object と同じ。テストと画面の見込みに使う）
+export function rekeyValues(values: Record<string, string>, renames: VarRenames): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(values)) if (!(k in renames) && !(k in out)) out[k] = v;
+  for (const [k, v] of Object.entries(values)) if (k in renames) out[renames[k]] = v;
+  return out;
 }
 
 // 本文が毎回同じシリーズ（本文に AI の変数がない。画像や、どこにも出ない変数だけが変わる）。

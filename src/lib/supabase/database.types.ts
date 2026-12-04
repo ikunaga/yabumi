@@ -3548,6 +3548,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      rekey_format_var_object: {
+        Args: { p_map: Json; p_obj: Json }
+        Returns: Json
+      }
+      rename_format_vars: {
+        Args: { p_format_id: string; p_renames: Json }
+        Returns: undefined
+      }
       requeue_failed_targets: {
         Args: { p_post_id: string; p_sns: string[] }
         Returns: number

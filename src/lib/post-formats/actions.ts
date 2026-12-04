@@ -4,7 +4,7 @@ import { z } from "zod";
 import { productTypeOf } from "@/lib/ai/product-guide";
 import { createClient } from "@/lib/supabase/server";
 import { FORMAT_EXAMPLES, FORMAT_KINDS, type PostFormat, type PostFormatInput } from "./schema";
-import { FormatError, addFormat, deleteFormat, listFormats, updateFormat } from "./store";
+import { FormatError, addFormat, deleteFormat, listFormats, renameFormatVars, updateFormat } from "./store";
 import { addRound, deleteRound, discardRounds, listRounds, pasteRounds } from "./rounds";
 import { isSeries, type FormatRound } from "./series";
 import { listSentPosts, type SentPost } from "./sent-posts";
@@ -57,9 +57,14 @@ export async function addPostFormat(projectId: string, input: unknown): Promise<
   return run(projectId, async (db) => void (await addFormat(db, projectId, input)));
 }
 
-export async function updatePostFormat(projectId: string, id: string, input: unknown): Promise<FormatsResult> {
+// renames: 変数の名前を変えた組。フォーマットを保存したあとに、記録と回し方のキーを付け替える。
+// 付け替えに失敗したら、フォーマットは保存されたまま、エラーを返す（画面は組を残し、もう一度保存すると付け替え直す）
+export async function updatePostFormat(projectId: string, id: string, input: unknown, renames?: unknown): Promise<FormatsResult> {
   if (!z.uuid().safeParse(id).success) return BAD;
-  return run(projectId, (db) => updateFormat(db, projectId, id, input));
+  return run(projectId, async (db) => {
+    await updateFormat(db, projectId, id, input);
+    await renameFormatVars(db, id, renames);
+  });
 }
 
 export async function deletePostFormat(projectId: string, id: string): Promise<FormatsResult> {

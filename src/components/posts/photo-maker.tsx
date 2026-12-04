@@ -444,11 +444,11 @@ export function PhotoMaker({
   );
 }
 
-// 前に使った絵の説明から選ぶ（このプロジェクトの投稿に添えた AI の画像の説明。新しい順に 5 件）。押すと、絵の説明の欄に入れる。
+// 過去に使用した説明（2026-12-04 オーナーの指示で「前に使った絵の説明から選ぶ」から変えた。このプロジェクトの投稿に添えた AI の画像の説明。新しい順に 5 件）。押すと、絵の説明の欄に入れる。
 // 絵の説明のフォーマット（photo_prompt_templates）の代わり（2026-11-21 オーナーの決定「機能やメニューが増えすぎて、使いこなせない」）
 function RecentScenes({ scenes, onPick }: { scenes: string[]; onPick: (scene: string) => void }) {
   return (
-    <DisclosureBox label="前に使った絵の説明から選ぶ" count={scenes.length} size="sm" bodyClassName="mt-2">
+    <DisclosureBox label="過去に使用した説明" count={scenes.length} size="sm" bodyClassName="mt-2">
       <p className="mb-2 text-xs text-muted">押すと、絵の説明の欄に入ります。</p>
       <ul className="flex flex-col gap-2">
         {scenes.map((s) => (

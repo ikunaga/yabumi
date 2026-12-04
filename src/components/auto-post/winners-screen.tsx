@@ -22,7 +22,7 @@ import { DisclosureBox } from "@/components/ui/disclosure";
 import { AiQuotaNote } from "@/components/ai/ai-quota-note";
 import { useAiQuota } from "@/components/ai/use-ai-quota";
 
-// 伸びた投稿 → 型の案（AI。押したときだけ）→ 選んで直して保存 → 自動の投稿を始める画面へ（docs/design/winning-posts.md の 5.）。
+// 伸びた投稿 → フォーマットの案（AI。押したときだけ）→ 選んで直して保存 → 自動の投稿を始める画面へ（docs/design/winning-posts.md の 5.）。
 // どの段も、利用者が押したときだけ進む。保存したあとも、自動の投稿は「始める」の画面で確かめて同意するまで作らない
 
 type Saved = { id: string; name: string; series: boolean };
@@ -96,7 +96,7 @@ export function WinnersScreen({
       <Card className="flex flex-col gap-3 px-5 py-4 max-sm:px-4">
         <div className="flex flex-col gap-1">
           <h2 className="text-[18px] font-bold">いつもより伸びた投稿</h2>
-          <p className="text-[14px] text-muted">型にしたい投稿を選びます（{MAX_SOURCE_POSTS} 本まで）。似た組み立ての投稿を一緒に選ぶと、型の案が確かになります。</p>
+          <p className="text-[14px] text-muted">フォーマットにしたい投稿を選びます。{MAX_SOURCE_POSTS} 本まで選べます。似た投稿を一緒に選ぶと、AI の案が合いやすくなります。</p>
         </div>
         <ul className="flex flex-col divide-y divide-line">
           {view.winners.map((w) => {
@@ -147,17 +147,17 @@ export function WinnersScreen({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {aiEnabled ? (
             <Button disabled={pending || !picked.length || quota.blocked !== null} onClick={ask} className="max-sm:w-full">
-              {pending ? "考えています…" : result ? "型の案を出し直す" : "型の案を作る"}
+              {pending ? "考えています…" : result ? "フォーマットの案を出し直す" : "AI にフォーマットの案を出してもらう"}
             </Button>
           ) : (
-            <NotReadyButton className="max-sm:w-full">型の案を作る</NotReadyButton>
+            <NotReadyButton className="max-sm:w-full">AI にフォーマットの案を出してもらう</NotReadyButton>
           )}
           {quota.blocked && (
             <div className="basis-full">
               <AiQuotaNote blocked={quota.blocked} />
             </div>
           )}
-          <span className="text-xs text-muted">AI を使います。1 回 10〜15 円ほど。「AI とつくる」と合わせて 1 日 {POST_FORMAT_DAILY_RUNS} 回まで</span>
+          <span className="text-xs text-muted">案を出すたびに 10〜15 円ほどかかります。「AI とつくる」と合わせて 1 日 {POST_FORMAT_DAILY_RUNS} 回までです。</span>
         </div>
         {pending && <AiThinking kind="brief" note="10〜20 秒ほどかかります" />}
         {error && <ErrorBanner>{error}</ErrorBanner>}
@@ -165,10 +165,10 @@ export function WinnersScreen({
 
       {result && !pending && (
         <Card className="flex flex-col gap-3 px-5 py-4 max-sm:px-4">
-          <h2 className="text-[18px] font-bold">型の案</h2>
+          <h2 className="text-[18px] font-bold">フォーマットの案</h2>
           {result.fit === "none" || !result.proposals.length ? (
             <p className="text-[14px] text-muted">
-              この投稿は、その時だけの話題なので、型にしにくいです。{result.fitReason && <>（{result.fitReason}）</>}ほかの投稿を選ぶと、型にできることがあります。
+              選んだ投稿は、その時だけの話題でした。くり返し使うフォーマットにはしにくいです。{result.fitReason}ほかの投稿を選ぶと、フォーマットにできることがあります。
             </p>
           ) : (
             <>
@@ -180,7 +180,7 @@ export function WinnersScreen({
                     <li key={p.name} className="flex flex-col gap-1.5 rounded-md border border-line px-3 py-2.5">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <span className="font-bold">{p.name}</span>
-                        <Badge>{auto ? "自動で回せる" : "自分で埋めて使う"}</Badge>
+                        <Badge>{auto ? "自動投稿で使える" : "自分で埋めて使う"}</Badge>
                         <Button size="sm" variant="secondary" className="ml-auto" onClick={() => (setEditing(p), setSaved(null))}>
                           これを使う
                         </Button>
@@ -193,7 +193,7 @@ export function WinnersScreen({
                       ) : (
                         <p className="text-xs leading-[1.7] text-muted">
                           {result.fit === "auto"
-                            ? "AI への指示がそろっていない変数があるので、投稿をつくるときに自分で入れる型にしました。保存したあと、フォーマットの画面で変数ごとに「毎回 AI が考える」を選べます。"
+                            ? "AI への指示がそろっていない変数があります。そのため、投稿をつくるときに自分で入れるフォーマットにしました。保存したあと、フォーマットの画面で変数ごとに「毎回 AI が考える」を選べます。"
                             : "変数の中身はあなたしか知らないこと（値段・日付など）なので、投稿をつくるときに自分で入れます。自動投稿では、設定で入れ方を選びます。"}
                         </p>
                       )}

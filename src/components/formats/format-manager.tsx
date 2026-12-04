@@ -209,7 +209,7 @@ export function FormatManager({
                 <NotReadyButton variant="secondary">AI とつくる</NotReadyButton>
               </li>
             )}
-            <NewWay title="過去の投稿から" note="送信済みの投稿を選んで、型にします" onClick={() => go({ kind: "new", how: "posts" })} />
+            <NewWay title="過去の投稿から" note="送信済みの投稿を選んで、フォーマットにします" onClick={() => go({ kind: "new", how: "posts" })} />
           </ul>
         )}
         {view.how === "example" && (

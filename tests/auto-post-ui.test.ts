@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { scheduleText } from "@/components/auto-post/format";
-import { choiceKey, kindCards } from "@/components/auto-post/kind-picker";
+import { choiceKey, formatsLink, kindCards } from "@/components/auto-post/kind-picker";
 import { projectNavItems, activeNavKey } from "@/components/nav/project-nav-items";
 import { isReviewOnlySns, REVIEW_ONLY_SNS, REVIEW_REASON_DETAIL, REVIEW_REASON_SHORT } from "@/lib/auto-post/labels";
 import { AUTO_SNS_STAGE_A, TARGET_MODES } from "@/lib/auto-post/types";
@@ -31,7 +31,7 @@ describe("メニューの「自動の投稿」", () => {
 
 // 始める画面の「1 何を」のカード（2026-11-18 オーナーの了承した見本）
 describe("「何を」のカード", () => {
-  const empty = { seriesFormats: [], destinations: [], events: 0, pillarNames: [], unusedNotes: 0, unusedPhotoNotes: 0 };
+  const empty = { seriesFormats: [], plainFormats: [], destinations: [], events: 0, pillarNames: [], unusedNotes: 0, unusedPhotoNotes: 0 };
   it("シリーズはフォーマットごとに 1 枚で、名前・投稿の例・これまでの回を出す", () => {
     const cards = kindCards(
       {
@@ -40,6 +40,7 @@ describe("「何を」のカード", () => {
           { id: "f1", name: "連想映画クイズ", example: "連想映画クイズ🎬\nデロリアン・雷\n\nこの映画は？", rounds: 3, hasImage: true, hasHeadline: true, imageSpec: "写真・縦 4:5・文字入り", fixedBody: false, series: { vars: [{ name: "キーワード", mode: "ai", instruction: "", unique: false }] }, bodyVars: ["キーワード"], body: "連想映画クイズ🎬\n{キーワード}", xTags: [] },
           { id: "f2", name: "今日の一枚", example: "", rounds: 0, hasImage: false, hasHeadline: false, imageSpec: null, fixedBody: false, series: { vars: [{ name: "一枚", mode: "ai", instruction: "", unique: false }] }, bodyVars: ["一枚"], body: "{一枚}", xTags: [] },
         ],
+        plainFormats: [],
       },
       "p1",
       "/projects/p1/formats",
@@ -58,7 +59,6 @@ describe("「何を」のカード", () => {
     const cards = kindCards(empty, "p1", "/projects/p1/formats");
     const off = Object.fromEntries(cards.map((c) => [c.key, c.off?.href ?? null]));
     expect(off).toEqual({
-      "series:": "/projects/p1/formats",
       notes: "/projects/p1/notes",
       pillars: "/projects/p1/plan",
       events: null,
@@ -68,6 +68,37 @@ describe("「何を」のカード", () => {
   it("メモの数には、使い切ったときの動きを添える", () => {
     const notes = kindCards({ ...empty, unusedNotes: 2, unusedPhotoNotes: 1 }, "p1", "/f").find((c) => c.key === "notes")!;
     expect(notes.count).toBe("まだ使っていないメモ 2 件（写真つき 1）・使い切ったら自動投稿は止まり、お知らせします");
+  });
+  it("フォーマットは「フォーマットから」にまとめる。自分で入れる形は選べて説明が変わり、変数のない形は選べず編集へ案内する（2026-12-04）", () => {
+    const f = (id: string, name: string, mode: "ai" | "hand") => ({
+      id,
+      name,
+      example: "",
+      rounds: 0,
+      hasImage: false,
+      hasHeadline: false,
+      imageSpec: null,
+      fixedBody: false,
+      series: { vars: [{ name: "店", mode, instruction: "", unique: false }] },
+      bodyVars: ["店"],
+      body: "{店}",
+      xTags: [],
+    });
+    const href = "/projects/p1/formats?back=auto-new";
+    const cards = kindCards({ ...empty, seriesFormats: [f("a", "AI の形", "ai"), f("h", "自分の形", "hand")], plainFormats: [{ id: "z", name: "毎回同じ" }] }, "p1", href);
+    const formats = cards.filter((c) => c.group === "format");
+    expect(formats.map((c) => [c.title, !!c.hand, c.off?.href ?? null])).toEqual([
+      ["AI の形", false, null],
+      ["自分の形", true, null],
+      ["毎回同じ", false, "/projects/p1/formats?back=auto-new&edit=z"],
+    ]);
+    expect(formats[1].description).not.toBe(formats[0].description);
+    expect(formats[2].off?.hrefLabel).toBe("編集して変数を追加する");
+    expect(cards.filter((c) => c.group === "other").map((c) => c.key)).toEqual(["notes", "pillars", "events", "product"]);
+    expect(formatsLink("/projects/p1/formats", "new", "choose")).toBe("/projects/p1/formats?new=choose");
+  });
+  it("フォーマットが 0 なら「フォーマットから」のカードはない（見出しの下の説明に作り方を足し、「新しいフォーマットをつくる」）", () => {
+    expect(kindCards(empty, "p1", "/f").filter((c) => c.group === "format")).toEqual([]);
   });
   it("選んだものの鍵は、シリーズだけフォーマットごとに分ける", () => {
     expect(choiceKey({ kind: "series", formatId: "f1" })).toBe("series:f1");

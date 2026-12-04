@@ -18,6 +18,7 @@ import { isAppProject } from "@/lib/projects/product-types";
 import { getProject } from "@/lib/projects/queries";
 import { toYmd } from "@/lib/time";
 import { resolveXLinkTarget } from "@/lib/auto-post/x-link";
+import { isSeries } from "@/lib/post-formats/series";
 
 // 始める・直す画面に渡すもの（材料の数・つないだ SNS・設計の役割と頻度・時間帯の傾向）。AI は呼ばない
 export async function wizardProps(projectId: string, plan: AutoPlan | null): Promise<ComponentProps<typeof PlanWizard>> {
@@ -42,7 +43,8 @@ export async function wizardProps(projectId: string, plan: AutoPlan | null): Pro
   const suggestMaterials = {
     unusedNotes: counts.unusedNotes,
     unusedPhotoNotes: counts.unusedPhotoNotes,
-    seriesFormats: counts.seriesFormats.length,
+    // おすすめに数えるのは AI が考える変数のあるフォーマットだけ（自分で入れる形は、選んでから入れ方を決める手間がある）
+    seriesFormats: counts.seriesFormats.filter((f) => isSeries(f.series)).length,
     destinations: counts.destinations.length,
   };
   return {
@@ -51,6 +53,7 @@ export async function wizardProps(projectId: string, plan: AutoPlan | null): Pro
     materials: {
       counts: suggestMaterials,
       seriesFormats: counts.seriesFormats,
+      plainFormats: counts.plainFormats,
       destinations: counts.destinations,
       events: counts.events,
       pillars: pillarNames.length,

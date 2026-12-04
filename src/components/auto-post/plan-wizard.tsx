@@ -42,7 +42,7 @@ import { X_FIXED_BODY, aiVars, handVars, seriesForPlan, type PlanVars } from "@/
 import { PlanVarsFields, planVarsReady } from "./plan-vars";
 import { SNS, isManualSns, type SnsKey } from "@/lib/sns";
 import { scheduleText } from "./format";
-import { choiceKey, kindCards, KindPicker, type KindChoice, type WinnersCard } from "./kind-picker";
+import { choiceKey, formatsLink, kindCards, KindPicker, type KindChoice, type WinnersCard } from "./kind-picker";
 import { ReviewFlow, ReviewReason, StageCSns } from "./review-why";
 import { fitImageToFormat } from "@/lib/auto-post/format-image";
 import { formatsBackHref } from "@/lib/post-formats/back";
@@ -56,6 +56,7 @@ import { USD_JPY, X_POST_ESTIMATE_USD, xPostYen } from "@/lib/sns/x/pricing";
 export type WizardMaterials = {
   counts: SuggestMaterials;
   seriesFormats: SeriesFormatCard[];
+  plainFormats: { id: string; name: string }[];
   destinations: { id: string; label: string }[];
   events: number;
   pillars: number;
@@ -119,9 +120,12 @@ export function PlanWizard(p: Props) {
   const router = useRouter();
   const editing = !!p.plan;
   const [step, setStep] = useState<Step>(editing ? "confirm" : "what");
+  // フォーマットの画面へ（作ったら・編集したら、この画面に戻るリンクが出る）
+  const formatsHref = formatsBackHref(p.projectId, p.plan ? { kind: "plan-edit", planId: p.plan.id } : { kind: "auto-new" });
   const cards = kindCards(
     {
       seriesFormats: p.materials.seriesFormats,
+      plainFormats: p.materials.plainFormats,
       destinations: p.materials.destinations,
       events: p.materials.events,
       pillarNames: p.materials.pillarNames,
@@ -129,11 +133,11 @@ export function PlanWizard(p: Props) {
       unusedPhotoNotes: p.materials.counts.unusedPhotoNotes,
     },
     p.projectId,
-    `/projects/${p.projectId}/formats`,
+    formatsHref,
   );
   // おすすめのカード（シリーズは最初のフォーマット）。直すときは出さない
   const presetCard = editing || !p.preset ? null : (cards.find((c) => c.choice.kind === "series" && c.choice.formatId === p.preset!.formatId && !c.off) ?? null);
-  const suggested = editing ? null : (presetCard ?? cards.find((c) => c.choice.kind === p.kindSuggestion.kind && !c.off) ?? null);
+  const suggested = editing ? null : (presetCard ?? cards.find((c) => c.choice.kind === p.kindSuggestion.kind && !c.off && !c.hand) ?? null);
   // 始めるときは、おすすめを初めから選んでおく
   const [kind, setKind] = useState<AutoKind | null>(p.plan?.kind ?? suggested?.choice.kind ?? null);
   const [materials, setMaterials] = useState<AutoMaterials>(p.plan?.materials ?? (suggested?.choice.formatId ? { format_id: suggested.choice.formatId } : {}));
@@ -274,6 +278,7 @@ export function PlanWizard(p: Props) {
             isApp={p.isApp}
             winners={editing ? null : p.winners}
             winnersHref={`/projects/${p.projectId}/auto/winners`}
+            newFormatHref={formatsLink(formatsHref, "new", "choose")}
             onChange={pick}
           />
 
@@ -404,7 +409,7 @@ export function PlanWizard(p: Props) {
               formatHasHeadline={formatHasHeadline}
               formatName={seriesFormat?.name}
               formatImageSpec={seriesFormat?.imageSpec}
-              formatsHref={formatsBackHref(p.projectId, p.plan ? { kind: "plan-edit", planId: p.plan.id } : { kind: "auto-new" })}
+              formatsHref={formatsHref}
               value={image}
               onChange={setImage}
               photo={{ enabled: p.photo.enabled, acknowledged: photoAck }}

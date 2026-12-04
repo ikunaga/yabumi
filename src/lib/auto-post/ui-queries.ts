@@ -81,6 +81,8 @@ export type SeriesFormatCard = {
   bodyVars: string[];
   body: string;
   xTags: string[];
+  // フォーマットに覚えた送り先（feat/format-targets の formatSns でつなぐ。空なら「どこに」は今までどおりの初めの値）
+  sns: SnsKey[];
 };
 
 // 始める画面の材料の数（suggest.ts の SuggestMaterials と、使い道のカードの「残り n 件」）
@@ -127,6 +129,7 @@ export async function loadMaterialCounts(projectId: string): Promise<AutoMateria
         bodyVars: formatSlots(f.body),
         body: f.body,
         xTags: tagsAfterFormat(readFormatHashtags(f.hashtags), defaults, "x"),
+        sns: [] as SnsKey[],
       })),
     plainFormats: withSeries.filter(({ series }) => series.vars.length === 0).map(({ f }) => ({ id: f.id, name: f.name })),
     destinations: destinations.data.map((d) => ({ id: d.id, label: d.label })),

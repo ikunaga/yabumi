@@ -4,6 +4,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { adoptSample, engineDeps, makeSample, makeSampleImage, NO_PLAN_ID } from "./engine";
+import type { SampleFailCode } from "./labels";
 import { MEDIA_BUCKET, PREVIEW_URL_SECONDS } from "@/lib/media/rules";
 import { photoConfigured } from "@/lib/ai/gemini-image";
 import { readFormatImage } from "@/lib/post-formats/image";
@@ -83,8 +84,8 @@ const NO_PLAN = "自動投稿が見つかりません。画面を読み込み直
 const NO_TARGET = "確認する投稿が見つかりません。画面を読み込み直してください。";
 
 // 作る・直す（保存のたびに同意が要る。直したら、まだ作っていない回は新しい設定で作り直す）。保存した id を返す。
-// 新しく作るときに sampleId があれば、その見本を最初の回にする（できなかったときは sampleNote に理由。回し方の保存はそのまま）
-export async function saveAutoPlan(projectId: string, input: AutoPlanInput): Promise<AutoResult<{ id: string; sampleNote?: string; firstDueAt?: string }>> {
+// 新しく作るときに sampleId があれば、その見本を最初の回にする（できなかったときは sampleFail に理由の種類。回し方の保存はそのまま）
+export async function saveAutoPlan(projectId: string, input: AutoPlanInput): Promise<AutoResult<{ id: string; sampleFail?: SampleFailCode; firstDueAt?: string }>> {
   if (!uuid.safeParse(projectId).success) return { ok: false, error: BAD };
   const p = autoPlanInputSchema.safeParse(input);
   if (!p.success) return { ok: false, error: issueText(p.error, "saveAutoPlan") };
@@ -99,7 +100,7 @@ export async function saveAutoPlan(projectId: string, input: AutoPlanInput): Pro
       const undecided = undecidedPlanVars(f.series, choices);
       if (undecided.length) return { ok: false, error: `${undecided.map((n) => `{${n}}`).join("・")} の決め方を選んでください。` };
       const { series } = seriesForPlan(f.series, choices);
-      if (!isSeries(series)) return { ok: false, error: "毎回同じ投稿になるので、このままでは送れません。どれか 1 つの変数を「自動投稿では AI に考えてもらう」にしてください。" };
+      if (!isSeries(series)) return { ok: false, error: "毎回同じ投稿になるので、このままでは送れません。どれか 1 つの変数を「毎回ちがう言葉を AI が考える」にしてください。" };
       // 本文が毎回同じシリーズは X に送れない（画面でも選べない。2026-11-20 PM の指示）
       if (v.targets.x && fixedBodySeries(f.body, series)) return { ok: false, error: `${X_FIXED_BODY}X を選ばずに保存してください。` };
       // X にリンクを付けると、フォーマットの文だけで字数をこえる（画面でも選べない。2026-11-30）
@@ -136,10 +137,10 @@ export async function saveAutoPlan(projectId: string, input: AutoPlanInput): Pro
   if (!userId) return { ok: true, data: { id } };
   try {
     const r = await adoptSample(createAdminClient(), { ownerId: userId, planId: id, sampleId: v.sampleId });
-    return r.ok ? { ok: true, data: { id, firstDueAt: r.dueAt } } : { ok: true, data: { id, sampleNote: `${r.detail}。1 回目の投稿は、いつもどおり送る前に作ってお知らせします。` } };
+    return r.ok ? { ok: true, data: { id, firstDueAt: r.dueAt } } : { ok: true, data: { id, sampleFail: r.code } };
   } catch (e) {
     console.error("[auto-post] 見本を最初の回にできませんでした", e instanceof Error ? e.message : e);
-    return { ok: true, data: { id, sampleNote: "テストでつくった投稿を 1 回目にできませんでした。1 回目は、いつもどおり送る前に作ってお知らせします。" } };
+    return { ok: true, data: { id, sampleFail: "other" } };
   }
 }
 

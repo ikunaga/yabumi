@@ -5,17 +5,17 @@ import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { Badge } from "@/components/ui/chip";
 import { KIND_DESCRIPTIONS, KIND_LABELS } from "@/lib/auto-post/labels";
-import { AUTO_KINDS, AUTO_KINDS_STAGE_A, type AutoKind } from "@/lib/auto-post/types";
+import type { AutoKind } from "@/lib/auto-post/types";
 import type { SeriesFormatCard } from "@/lib/auto-post/ui-queries";
 import { isSeries } from "@/lib/post-formats/series";
-import { DisclosureBox } from "@/components/ui/disclosure";
 import { Term } from "@/components/ui/term";
 
 // 自動の投稿の「1 何を」（docs/design/auto-post.md の 1.4。2026-11-18 オーナーの了承した見本 auto-post-step1-mock）。
-// 投稿のネタの出どころを 1 つ選ぶ（radio）。シリーズはフォーマットごとに 1 枚。おすすめは印だけで、初めから選んでおく。
-// 選べないカードは点線で薄くし、理由と直し方のボタンを出す。準備中は畳んで下にまとめる。
-// フォーマットは「フォーマットから」の見出しにまとめ、最後に「新しいフォーマットをつくる」を置く（2026-12-04 オーナーの依頼。
-// 変数を自分で入れる形も選べる（選ぶと入れ方を決める欄が出る）。変数のない形は毎回同じ投稿になるので、押せない状態で並べて編集へ案内する）
+// 投稿のネタの出どころを 1 つ選ぶ（radio）。おすすめは印だけで、初めから選んでおく。
+// 選べないカードは点線で薄くし、理由と直し方のボタンを出す。まだ作っていない使い道（段階 B）は画面に出さない（2026-12-04 オーナーの指示）。
+// フォーマットはカード「フォーマットから」1 枚にまとめ、選ぶとカードが横いっぱいに広がって、中でどのフォーマットかを選ぶ
+// （2026-12-04 オーナーの指示「フォーマットが増えるたびに画面の形が変わらないように」）。
+// 変数を自分で入れる形も選べる（選ぶと、その行の下に入れ方を決める欄が出る）。変数のない形は毎回同じ投稿になるので、押せない状態で並べて編集へ案内する
 
 export type KindChoice = { kind: AutoKind; formatId?: string };
 
@@ -33,16 +33,13 @@ export type PickerMaterials = {
 // text は「Threads でいつもの 2.4 倍見られた投稿が 2 本あります」、off は「あと 3 本送ると、伸びた投稿がわかります」
 export type WinnersCard = { text: string; off: boolean };
 
-export const choiceKey = (c: KindChoice | null) => (c ? (c.kind === "series" ? `series:${c.formatId ?? ""}` : c.kind) : "");
+// カードの鍵（フォーマットは 1 枚なので、どのフォーマットかは含めない）
+export const choiceKey = (c: KindChoice | null) => (c ? c.kind : "");
 
 export type Card = {
   key: string;
   choice: KindChoice;
   title: string;
-  // format: 「フォーマットから」に並べる / other: 「ほかのネタから」
-  group: "format" | "other";
-  // 変数を自分で入れる形のフォーマット（おすすめにしない）
-  hand?: boolean;
   description?: ReactNode;
   example?: string;
   count?: string;
@@ -64,48 +61,37 @@ function exampleLine(text: string): string | undefined {
 export const formatsLink = (formatsHref: string, key: "edit" | "new", value: string) =>
   `${formatsHref}${formatsHref.includes("?") ? "&" : "?"}${key}=${encodeURIComponent(value)}`;
 
-// 「変数」はこの画面で初めて出ることがあるので、用語の説明を付ける（ja-copy-reviewer の指摘。2026-12-04）
-const HAND_FORMAT_DESCRIPTION = (
-  <>
-    投稿のたびに、<Term k="variable">変数</Term>を自分で入れるフォーマットです。選ぶと、自動投稿で変数に何を入れるかを選べます。
-  </>
-);
+// カード「フォーマットから」の中の一覧の行。ai: AI が考える変数がある / hand: 変数を自分で入れるだけ / plain: 変数がない（選べない）
+export type FormatRow = { id: string; name: string; mode: "ai" | "hand" | "plain"; rounds: number; example?: string; editHref?: string };
+
+export function formatRows(m: Pick<PickerMaterials, "seriesFormats" | "plainFormats">, formatsHref: string): FormatRow[] {
+  return [
+    ...m.seriesFormats.map((f): FormatRow => ({ id: f.id, name: f.name, mode: isSeries(f.series) ? "ai" : "hand", rounds: f.rounds, example: exampleLine(f.example) })),
+    ...m.plainFormats.map((f): FormatRow => ({ id: f.id, name: f.name, mode: "plain", rounds: 0, editHref: formatsLink(formatsHref, "edit", f.id) })),
+  ];
+}
+
+// 「フォーマットから」を選んだときに、はじめから選んでおくフォーマット。
+// 選べるものが 1 つだけならそれ。おすすめで選ばれて始まるときは、AI が考える形の 1 つ目（2026-12-04 PM の決定）。ほかは選ばない
+export function defaultFormatId(m: Pick<PickerMaterials, "seriesFormats">, suggested: boolean): string | undefined {
+  if (m.seriesFormats.length === 1) return m.seriesFormats[0].id;
+  return suggested ? m.seriesFormats.find((f) => isSeries(f.series))?.id : undefined;
+}
 
 export function kindCards(m: PickerMaterials, projectId: string, formatsHref: string): Card[] {
   const base = `/projects/${projectId}`;
   const cards: Card[] = [];
-  for (const f of m.seriesFormats) {
-    const hand = !isSeries(f.series);
-    cards.push({
-      key: choiceKey({ kind: "series", formatId: f.id }),
-      choice: { kind: "series", formatId: f.id },
-      title: f.name,
-      group: "format",
-      hand,
-      description: hand ? HAND_FORMAT_DESCRIPTION : KIND_DESCRIPTIONS.series,
-      example: exampleLine(f.example),
-      count: `これまでの投稿 ${f.rounds} 本`,
-    });
-  }
-  for (const f of m.plainFormats)
-    cards.push({
-      key: choiceKey({ kind: "series", formatId: f.id }),
-      choice: { kind: "series", formatId: f.id },
-      title: f.name,
-      group: "format",
-      off: {
-        reason: (
-          <>
-            <Term k="variable">変数</Term>がないので、毎回まったく同じ投稿になります
-          </>
-        ),
-        href: formatsLink(formatsHref, "edit", f.id),
-        hrefLabel: "編集して変数を追加する",
-      },
-    });
+  const formats = m.seriesFormats.length + m.plainFormats.length;
+  cards.push({
+    key: "series",
+    choice: { kind: "series" },
+    title: "フォーマットから",
+    description: "ひな形を 1 つ選びます。毎回変わる部分を入れて送ります。",
+    count: formats ? `フォーマット ${formats} つ` : undefined,
+    off: formats ? undefined : { reason: "フォーマットがまだありません", href: formatsLink(formatsHref, "new", "choose"), hrefLabel: "フォーマットをつくる" },
+  });
   cards.push({
     key: "notes",
-    group: "other",
     choice: { kind: "notes" },
     title: KIND_LABELS.notes,
     description: KIND_DESCRIPTIONS.notes,
@@ -116,7 +102,6 @@ export function kindCards(m: PickerMaterials, projectId: string, formatsHref: st
   });
   cards.push({
     key: "pillars",
-    group: "other",
     choice: { kind: "pillars" },
     title: KIND_LABELS.pillars,
     description: (
@@ -130,7 +115,6 @@ export function kindCards(m: PickerMaterials, projectId: string, formatsHref: st
   });
   cards.push({
     key: "events",
-    group: "other",
     choice: { kind: "events" },
     title: KIND_LABELS.events,
     description: KIND_DESCRIPTIONS.events,
@@ -138,7 +122,6 @@ export function kindCards(m: PickerMaterials, projectId: string, formatsHref: st
   });
   cards.push({
     key: "product",
-    group: "other",
     choice: { kind: "product" },
     title: KIND_LABELS.product,
     description: KIND_DESCRIPTIONS.product,
@@ -148,113 +131,96 @@ export function kindCards(m: PickerMaterials, projectId: string, formatsHref: st
   return cards;
 }
 
+const MODE_TEXT: Record<FormatRow["mode"], string> = { ai: "変数は AI が考える", hand: "変数の入れ方を選ぶ", plain: "毎回同じ文" };
+
+// カード「フォーマットから」の中の一覧（どのフォーマットか）。選んだ行の下に例と、自分で入れる形なら入れ方の欄（detail）を出す
+function FormatList({ rows, value, detail, newFormatHref, onPick }: { rows: FormatRow[]; value?: string; detail?: ReactNode; newFormatHref: string; onPick: (id: string) => void }) {
+  return (
+    <div data-format-list className="mt-2 flex flex-col gap-3 border-t border-line pt-3">
+      <p className="text-[14px] font-bold">どのフォーマットで投稿する？</p>
+      <div className="flex flex-col gap-2" role="radiogroup" aria-label="フォーマット">
+        {rows.map((r) => {
+          const off = r.mode === "plain";
+          const on = !off && r.id === value;
+          return (
+            <div key={r.id} className={`flex flex-col gap-2 rounded-md px-3 py-2.5 ${off ? "border border-dashed border-border" : on ? "border-2 border-primary px-[11px] py-[9px]" : "border border-border"}`}>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={on}
+                disabled={off}
+                onClick={() => onPick(r.id)}
+                className="flex items-start gap-2.5 text-left disabled:cursor-default"
+              >
+                <span
+                  aria-hidden
+                  className={`mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-full border-[1.5px] text-[11px] ${
+                    on ? "border-primary bg-primary text-on-primary" : off ? "border-dashed border-faint opacity-50" : "border-faint"
+                  }`}
+                >
+                  {on ? "✓" : ""}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                  <span className={`text-[15px] font-bold ${off ? "text-faint" : ""}`}>{r.name}</span>
+                  <span className="num text-[13px] text-faint">{off ? MODE_TEXT.plain : `${MODE_TEXT[r.mode]}・これまで ${r.rounds} 本`}</span>
+                </span>
+              </button>
+              {on && r.example && (
+                <p className="ml-7 rounded-md bg-subtle max-sm:ml-0 px-2.5 py-2 text-[13px] text-fg">
+                  <span className="text-faint">例　</span>
+                  {r.example}
+                </p>
+              )}
+              {on && detail && <div className="ml-7 max-sm:ml-0">{detail}</div>}
+              {off && r.editHref && (
+                <div className="ml-7 flex flex-col items-start gap-2">
+                  <p className="text-[13px] text-fg">
+                    いまは選べません：<Term k="variable">変数</Term>がないので、毎回まったく同じ投稿になります
+                  </p>
+                  <ButtonLink href={r.editHref} variant="secondary" size="sm">
+                    編集して変数を追加する →
+                  </ButtonLink>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <ButtonLink href={newFormatHref} variant="secondary" size="sm" className="self-start">
+        新しいフォーマットをつくる →
+      </ButtonLink>
+    </div>
+  );
+}
+
 export function KindPicker({
   cards,
   value,
   suggestedKey,
-  isApp,
   winners,
   winnersHref,
+  formats,
+  formatId,
+  formatDetail,
   newFormatHref,
   onChange,
+  onPickFormat,
 }: {
   cards: Card[];
   value: string;
   suggestedKey: string | null;
-  isApp: boolean;
   winners?: WinnersCard | null;
   winnersHref?: string;
+  // カード「フォーマットから」の中の一覧と、選んだフォーマット・その下に出す欄（自分で入れる変数の決め方）
+  formats: FormatRow[];
+  formatId?: string;
+  formatDetail?: ReactNode;
   newFormatHref: string;
   onChange: (c: KindChoice) => void;
+  onPickFormat: (id: string) => void;
 }) {
-  // 見出しごとに、おすすめを先頭（横いっぱい）に、選べるもの、選べないものの順。
-  // 「フォーマットから」はいつも上（おすすめがほかのネタでも。フォーマットから選べることが伝わるように）
-  const order = (list: Card[]) => [...list.filter((c) => c.key === suggestedKey && !c.off), ...list.filter((c) => c.key !== suggestedKey && !c.off), ...list.filter((c) => c.off)];
-  const formats = order(cards.filter((c) => c.group === "format"));
-  const others = order(cards.filter((c) => c.group === "other"));
-  const soon = AUTO_KINDS.filter((k) => !AUTO_KINDS_STAGE_A.includes(k) && (k !== "commits" || isApp));
-
-  const card = (c: Card) => {
-    const on = !c.off && c.key === value;
-    const suggested = c.key === suggestedKey && !c.off;
-    return (
-      <div
-        key={c.key}
-        onClick={(e) => {
-          // 用語の説明（body に出るので、React の上では中から届く）・リンクを押したときは選ばない。丸と名前のボタン・カードの余白で選ぶ
-          const t = e.target as HTMLElement;
-          if (c.off || !e.currentTarget.contains(t)) return;
-          const control = t.closest("a, button");
-          if (control && control.getAttribute("role") !== "radio") return;
-          onChange(c.choice);
-        }}
-        className={`relative flex flex-col gap-1 rounded-lg px-4 py-3.5 pl-12 ${suggested ? "col-span-full" : ""} ${
-          c.off ? "border border-dashed border-border" : `cursor-pointer bg-surface hover:bg-subtle ${on ? "border-2 border-primary px-[15px] py-[13px] pl-[47px]" : "border border-border"}`
-        }`}
-      >
-        <button
-          type="button"
-          role="radio"
-          aria-checked={on}
-          disabled={!!c.off}
-          className="flex flex-wrap items-center gap-2 text-left text-[16px] font-bold disabled:cursor-default disabled:text-faint"
-        >
-          <span
-            aria-hidden
-            className={`absolute top-[18px] left-4 flex size-5 items-center justify-center rounded-full border-[1.5px] text-[12px] ${
-              on ? "border-primary bg-primary text-on-primary" : c.off ? "border-dashed border-faint opacity-50" : "border-faint"
-            }`}
-          >
-            {on ? "✓" : ""}
-          </span>
-          {c.title}
-          {suggested && <Badge>おすすめ</Badge>}
-        </button>
-        {c.description && <p className={`text-[14px] ${c.off ? "text-faint" : "text-muted"}`}>{c.description}</p>}
-        {!c.off && c.example && (
-          <p className="mt-1 rounded-md bg-subtle px-2.5 py-2 text-[13px] text-fg">
-            <span className="text-faint">例　</span>
-            {c.example}
-          </p>
-        )}
-        {!c.off && c.count && <p className="num mt-0.5 text-[13px] text-faint">{c.count}</p>}
-        {c.off && (
-          <div className="mt-0.5 flex flex-col items-start gap-2">
-            <p className="text-[13px] text-fg">いまは選べません：{c.off.reason}</p>
-            <ButtonLink href={c.off.href} variant="secondary" size="sm">
-              {c.off.hrefLabel} →
-            </ButtonLink>
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  const formatSection = (
-    <section className="flex flex-col gap-3" aria-labelledby="kind-formats">
-      <div className="flex flex-col gap-1">
-        <h3 id="kind-formats" className="text-[15px] font-bold">
-          フォーマットから
-        </h3>
-        <p className="text-[14px] text-muted">
-          フォーマットは、くり返し使う投稿のひな形です。{formats.length === 0 && "つくってここで選ぶと、毎回中身の違う投稿を送れます。"}
-        </p>
-      </div>
-      {formats.length > 0 && <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">{formats.map(card)}</div>}
-      <ButtonLink href={newFormatHref} variant="secondary" size="sm" className="self-start">
-        新しいフォーマットをつくる →
-      </ButtonLink>
-    </section>
-  );
-  const otherSection = (
-    <section className="flex flex-col gap-3" aria-labelledby="kind-others">
-      <h3 id="kind-others" className="text-[15px] font-bold">
-        ほかのネタから
-      </h3>
-      <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">{others.map(card)}</div>
-    </section>
-  );
-
+  // おすすめを先頭（横いっぱい）に、選べるもの、選べないものの順
+  const ordered = [...cards.filter((c) => c.key === suggestedKey && !c.off), ...cards.filter((c) => c.key !== suggestedKey && !c.off), ...cards.filter((c) => c.off)];
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
@@ -276,21 +242,66 @@ export function KindPicker({
           <span className="num mt-0.5 text-[13px] text-faint">{winners.off ? `いまは選べません：${winners.text}` : winners.text}</span>
         </Link>
       )}
-      <div className="flex flex-col gap-6" role="radiogroup" aria-label="投稿のネタ">
-        {formatSection}
-        {otherSection}
+      {/* grid-flow-row-dense: 選んで横いっぱいになったカードの前に空いたマスへ、後ろのカードを詰める */}
+      <div className="grid grid-flow-row-dense grid-cols-2 gap-3 max-sm:grid-cols-1" role="radiogroup" aria-label="投稿のネタ">
+        {ordered.map((c) => {
+          const on = !c.off && c.key === value;
+          const suggested = c.key === suggestedKey && !c.off;
+          const formatList = on && c.choice.kind === "series";
+          return (
+            <div
+              key={c.key}
+              onClick={(e) => {
+                // 用語の説明（body に出るので、React の上では中から届く）・リンク・中のフォーマットの一覧を押したときは選ばない。丸と名前のボタン・カードの余白で選ぶ
+                const t = e.target as HTMLElement;
+                if (c.off || !e.currentTarget.contains(t) || t.closest("[data-format-list]")) return;
+                const control = t.closest("a, button");
+                if (control && control.getAttribute("role") !== "radio") return;
+                onChange(c.choice);
+              }}
+              className={`relative flex flex-col gap-1 rounded-lg px-4 py-3.5 pl-12 ${suggested || formatList ? "col-span-full" : ""} ${
+                c.off ? "border border-dashed border-border" : `${formatList ? "" : "cursor-pointer hover:bg-subtle"} bg-surface ${on ? "border-2 border-primary px-[15px] py-[13px] pl-[47px]" : "border border-border"}`
+              }`}
+            >
+              <button
+                type="button"
+                role="radio"
+                aria-checked={on}
+                disabled={!!c.off}
+                className="flex flex-wrap items-center gap-2 text-left text-[16px] font-bold disabled:cursor-default disabled:text-faint"
+              >
+                <span
+                  aria-hidden
+                  className={`absolute top-[18px] left-4 flex size-5 items-center justify-center rounded-full border-[1.5px] text-[12px] ${
+                    on ? "border-primary bg-primary text-on-primary" : c.off ? "border-dashed border-faint opacity-50" : "border-faint"
+                  }`}
+                >
+                  {on ? "✓" : ""}
+                </span>
+                {c.title}
+                {suggested && <Badge>おすすめ</Badge>}
+              </button>
+              {c.description && <p className={`text-[14px] ${c.off ? "text-faint" : "text-muted"}`}>{c.description}</p>}
+              {!c.off && c.example && (
+                <p className="mt-1 rounded-md bg-subtle px-2.5 py-2 text-[13px] text-fg">
+                  <span className="text-faint">例　</span>
+                  {c.example}
+                </p>
+              )}
+              {!c.off && c.count && <p className="num mt-0.5 text-[13px] text-faint">{c.count}</p>}
+              {c.off && (
+                <div className="mt-0.5 flex flex-col items-start gap-2">
+                  <p className="text-[13px] text-fg">いまは選べません：{c.off.reason}</p>
+                  <ButtonLink href={c.off.href} variant="secondary" size="sm">
+                    {c.off.hrefLabel} →
+                  </ButtonLink>
+                </div>
+              )}
+              {formatList && <FormatList rows={formats} value={formatId} detail={formatDetail} newFormatHref={newFormatHref} onPick={onPickFormat} />}
+            </div>
+          );
+        })}
       </div>
-      {soon.length > 0 && (
-        <DisclosureBox label="まだ選べないネタを表示" count={soon.length}>
-          <ul className="flex list-disc flex-col gap-0.5 pl-5 text-[14px] text-muted">
-            {soon.map((k) => (
-              <li key={k}>
-                {KIND_LABELS[k]}：{KIND_DESCRIPTIONS[k as Exclude<AutoKind, "pillars">]}
-              </li>
-            ))}
-          </ul>
-        </DisclosureBox>
-      )}
     </div>
   );
 }

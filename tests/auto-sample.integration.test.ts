@@ -227,6 +227,7 @@ describe("この見本を最初の回にする（adoptSample）", () => {
     const r = await adoptSample(admin, { ownerId: aliceId, planId: id, sampleId });
     expect(r.ok).toBe(false);
     expect(!r.ok && r.detail).toContain("設定を変えた");
+    expect(!r.ok && r.code).toBe("changed");
     expect((await admin.from("auto_runs").select("id").eq("plan_id", id)).data).toEqual([]);
     expect((await planOf(id)).firstReview).toBe(true);
   });

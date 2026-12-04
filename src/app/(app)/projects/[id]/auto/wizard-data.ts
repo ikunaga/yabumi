@@ -14,8 +14,6 @@ import { loadWinners } from "@/lib/metrics/winners-queries";
 import { SNS, type SnsKey } from "@/lib/sns";
 import { getAccountPlan } from "@/lib/plan/queries";
 import { connectedAccounts } from "@/lib/posts/queries";
-import { isAppProject } from "@/lib/projects/product-types";
-import { getProject } from "@/lib/projects/queries";
 import { toYmd } from "@/lib/time";
 import { resolveXLinkTarget } from "@/lib/auto-post/x-link";
 import { isSeries } from "@/lib/post-formats/series";
@@ -23,12 +21,11 @@ import { isSeries } from "@/lib/post-formats/series";
 // 始める・直す画面に渡すもの（材料の数・つないだ SNS・設計の役割と頻度・時間帯の傾向）。AI は呼ばない
 export async function wizardProps(projectId: string, plan: AutoPlan | null): Promise<ComponentProps<typeof PlanWizard>> {
   const db = await createClient();
-  const [counts, accounts, account, trends, project, winners, notice, made, xLinkTarget] = await Promise.all([
+  const [counts, accounts, account, trends, winners, notice, made, xLinkTarget] = await Promise.all([
     loadMaterialCounts(projectId),
     connectedAccounts(projectId),
     getAccountPlan(projectId),
     loadTimeTrends(projectId),
-    getProject(projectId),
     // 伸びた投稿は、始めるときだけ読む（決まりで判定するだけで、AI は呼ばない）
     plan ? Promise.resolve(null) : loadWinners(db, projectId),
     // AI の画像の注意を読んだか（本人の行だけ。RLS）
@@ -60,8 +57,6 @@ export async function wizardProps(projectId: string, plan: AutoPlan | null): Pro
       pillarNames,
     },
     kindSuggestion: suggestKind(suggestMaterials),
-    // 「開発の進み」は、宣伝するものがアプリのときだけ出す（CLAUDE.md）
-    isApp: project ? isAppProject(project) : false,
     connected: Object.keys(accounts) as SnsKey[],
     planRoles: roles,
     trends,

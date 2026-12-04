@@ -2,7 +2,7 @@
 
 import { Term } from "@/components/ui/term";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge, Chip } from "@/components/ui/chip";
@@ -42,11 +42,12 @@ import { X_FIXED_BODY, aiVars, handVars, seriesForPlan, type PlanVars } from "@/
 import { PlanVarsFields, planVarsReady } from "./plan-vars";
 import { SNS, isManualSns, type SnsKey } from "@/lib/sns";
 import { scheduleText } from "./format";
-import { choiceKey, formatsLink, kindCards, KindPicker, type KindChoice, type WinnersCard } from "./kind-picker";
+import { choiceKey, defaultFormatId, formatRows, formatsLink, kindCards, KindPicker, type KindChoice, type WinnersCard } from "./kind-picker";
 import { ReviewFlow, ReviewReason, StageCSns } from "./review-why";
 import { fitImageToFormat } from "@/lib/auto-post/format-image";
 import { formatsBackHref } from "@/lib/post-formats/back";
 import { ImagePicker } from "./image-picker";
+import { clearWizardSnapshot, readWizardSnapshot, writeWizardSnapshot } from "./wizard-snapshot";
 import { SampleCard } from "./sample-card";
 import { USD_JPY, X_POST_ESTIMATE_USD, xPostYen } from "@/lib/sns/x/pricing";
 
@@ -77,7 +78,6 @@ type Props = {
   trends: TimeTrends | null;
   planFrequency: string | null;
   today: string; // 日本時間の YYYY-MM-DD（数え始めの日）
-  isApp: boolean; // 宣伝するものがアプリか（「開発の進み」を出すか）
   // 伸びた投稿から来たとき（docs/design/winning-posts.md の 5.）。そのシリーズのフォーマット・伸びた SNS・時刻を選んでおく（始めるのは利用者）
   preset?: WizardPreset | null;
   // 「伸びた投稿から」のカード（始めるときだけ。docs/design/winning-posts.md の 3. の A）
@@ -116,6 +116,20 @@ const IMAGE_USD_PER_RUN = 0.05;
 // 「自分で入れる」変数を AI に考えてもらうと、1 つにつき 1 回 約 $0.003 ふえる（3 案ぶんの言葉の出力 150 トークンほど × Opus 5.5 の $20/M。2026-11-21）
 const AI_VAR_USD_PER_RUN = 0.003;
 
+type WizardSnapshot = {
+  step: Step;
+  kind: AutoKind | null;
+  materials: AutoMaterials;
+  targets: AutoTargets;
+  targetsTouched: boolean;
+  xLink: "never" | "always";
+  schedule: AutoSchedule | null;
+  custom: boolean;
+  instructions: string[];
+  image: AutoImage | null;
+  name: string;
+};
+
 export function PlanWizard(p: Props) {
   const router = useRouter();
   const editing = !!p.plan;
@@ -135,29 +149,53 @@ export function PlanWizard(p: Props) {
     p.projectId,
     formatsHref,
   );
-  // おすすめのカード（シリーズは最初のフォーマット）。直すときは出さない
-  const presetCard = editing || !p.preset ? null : (cards.find((c) => c.choice.kind === "series" && c.choice.formatId === p.preset!.formatId && !c.off) ?? null);
-  const suggested = editing ? null : (presetCard ?? cards.find((c) => c.choice.kind === p.kindSuggestion.kind && !c.off && !c.hand) ?? null);
-  // 始めるときは、おすすめを初めから選んでおく
+  const rows = formatRows(p.materials, formatsHref);
+  // 伸びた投稿の画面から来たときのフォーマット（おすすめはカード「フォーマットから」）。直すときは出さない
+  const presetFormat = editing || !p.preset ? null : (p.materials.seriesFormats.find((f) => f.id === p.preset!.formatId) ?? null);
+  const seriesCard = cards.find((c) => c.choice.kind === "series" && !c.off) ?? null;
+  const presetCard = presetFormat ? seriesCard : null;
+  const suggested = editing ? null : (presetCard ?? cards.find((c) => c.choice.kind === p.kindSuggestion.kind && !c.off) ?? null);
+  // 始めるときは、おすすめを初めから選んでおく（フォーマットは、伸びた投稿のもの → defaultFormatId）
+  const startFormatId = suggested?.choice.kind === "series" ? (presetFormat?.id ?? defaultFormatId(p.materials, true)) : undefined;
   const [kind, setKind] = useState<AutoKind | null>(p.plan?.kind ?? suggested?.choice.kind ?? null);
-  const [materials, setMaterials] = useState<AutoMaterials>(p.plan?.materials ?? (suggested?.choice.formatId ? { format_id: suggested.choice.formatId } : {}));
-  // 種類を選び直したら、前の種類の材料の設定は残さない（直すときに元の種類へ戻したら、元の設定に戻す）
-  const pick = (c: KindChoice) => {
-    if (choiceKey(c) === choiceKey(kind ? { kind, formatId: materials.format_id } : null)) return;
-    const original = p.plan && choiceKey({ kind: p.plan.kind, formatId: p.plan.materials.format_id }) === choiceKey(c);
+  const [materials, setMaterials] = useState<AutoMaterials>(p.plan?.materials ?? (startFormatId ? { format_id: startFormatId } : {}));
+  // 種類・フォーマットを選び直したら、前の材料の設定は残さない（直すときに元のものへ戻したら、元の設定に戻す）
+  const choose = (c: KindChoice) => {
+    const original = p.plan && p.plan.kind === c.kind && p.plan.materials.format_id === c.formatId;
+    // フォーマットに送り先があれば「どこに」の初めの値にする（自分で「どこに」を変えたあとは上書きしない。2026-12-04 オーナーの指示）
+    const fromFormat = c.formatId && !original && !targetsTouched ? formatTargets(c.formatId) : null;
+    if (fromFormat) setTargets(fromFormat);
     setKind(c.kind);
     setMaterials(original ? p.plan!.materials : c.formatId ? { format_id: c.formatId } : {});
-    // 種類を選び直したら、画像の設定も選び直してもらう（フォーマットの画像・商品の紹介の写真は、種類で選べるかが変わる）
+    // 選び直したら、画像の設定も選び直してもらう（フォーマットの画像・商品の紹介の写真は、選んだもので選べるかが変わる）
     setImage(original ? (p.plan!.image ?? null) : null);
     setSchedule(null);
   };
+  const pick = (c: KindChoice) => {
+    if (c.kind === kind) return;
+    // 「フォーマットから」は、選べるものが 1 つだけならそれを選んでおく（おすすめで始まるときの AI の形の 1 つ目は、始めるときだけ）
+    choose(c.kind === "series" ? { kind: "series", formatId: p.plan?.kind === "series" ? p.plan.materials.format_id : defaultFormatId(p.materials, false) } : c);
+  };
+  const pickFormat = (id: string) => {
+    if (kind === "series" && materials.format_id === id) return;
+    choose({ kind: "series", formatId: id });
+  };
   const autoSns = AUTO_SNS_STAGE_A.filter((s) => p.connected.includes(s));
+  // フォーマットに覚えた送り先のうち、自動で送れるもの（なければ null）
+  const formatTargets = (formatId: string): AutoTargets | null => {
+    const f = p.materials.seriesFormats.find((x) => x.id === formatId);
+    const sns = (f?.sns ?? []).filter((s) => autoSns.includes(s) && !(f?.fixedBody && s === "x"));
+    return sns.length ? Object.fromEntries(sns.map((s) => [s, TARGET_MODES[s][0]])) : null;
+  };
+  const [targetsTouched, setTargetsTouched] = useState(false);
   const [rawTargets, setTargets] = useState<AutoTargets>(() => {
     if (p.plan) return p.plan.targets;
+    const fromFormat = !presetCard && startFormatId ? formatTargets(startFormatId) : null;
+    if (fromFormat) return fromFormat;
     const fromPreset = presetCard ? autoSns.filter((s) => p.preset!.sns.includes(s)) : [];
     const preferred = fromPreset.length ? fromPreset : autoSns.filter((s) => p.planRoles.includes(s));
     const picked = preferred.length ? preferred : autoSns.filter((s) => s !== "note" && s !== "substack");
-    const fixed = suggested?.choice.kind === "series" && !!p.materials.seriesFormats.find((f) => f.id === suggested.choice.formatId)?.fixedBody;
+    const fixed = !!startFormatId && !!p.materials.seriesFormats.find((f) => f.id === startFormatId)?.fixedBody;
     return Object.fromEntries(picked.filter((s) => !(fixed && s === "x")).map((s) => [s, TARGET_MODES[s][0]]));
   });
   // 本文が毎回同じシリーズのフォーマット（X を選べない。X_FIXED_BODY）。直すときに前から X があっても、送り先から外して見せ・保存する。
@@ -191,6 +229,38 @@ export function PlanWizard(p: Props) {
   const [sample, setSample] = useState<AutoSample | null>(null);
   const [adopt, setAdopt] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 別の画面から戻ったときに、同じ段・同じ選択に戻す（wizard-snapshot.ts）。描いたあとに読む（サーバーの描画と食い違わないように）
+  const planId = p.plan?.id ?? null;
+  // 戻し終わるまでは書かない（開いた直後の初めの値で、保存しておいた選択を上書きしないように）
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const snap = readWizardSnapshot<WizardSnapshot>(p.projectId, planId);
+    if (snap) {
+      // 消えたフォーマットを選んでいたら、フォーマットは選び直してもらう
+      const formatGone = snap.kind === "series" && !!snap.materials.format_id && !p.materials.seriesFormats.some((f) => f.id === snap.materials.format_id);
+      /* eslint-disable react-hooks/set-state-in-effect -- 保存しておいた選択を、描いたあとに 1 回だけ戻す */
+      setStep(formatGone ? "what" : snap.step);
+      setKind(snap.kind);
+      setMaterials(formatGone ? {} : snap.materials);
+      setTargets(snap.targets);
+      setTargetsTouched(snap.targetsTouched);
+      setXLink(snap.xLink);
+      setSchedule(snap.schedule);
+      setCustom(snap.custom);
+      setInstructions(snap.instructions);
+      setImage(snap.image);
+      setName(snap.name);
+    }
+    setReady(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+    // 開いたときに 1 回だけ
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    const snap: WizardSnapshot = { step, kind, materials, targets: rawTargets, targetsTouched, xLink, schedule, custom, instructions, image: picked, name };
+    writeWizardSnapshot(p.projectId, planId, snap);
+  }, [ready, p.projectId, planId, step, kind, materials, rawTargets, targetsTouched, xLink, schedule, custom, instructions, picked, name]);
   const [pending, start] = useTransition();
 
   const snsList = Object.keys(targets) as SnsKey[];
@@ -256,6 +326,16 @@ export function PlanWizard(p: Props) {
   // 画像は 1 枚 約 $0.035、場面を Claude が書くと 約 $0.05（docs/design/auto-sample-image.md の 4.）。多めの $0.05 で数える
   const imageYen = image ? Math.round(monthly * IMAGE_USD_PER_RUN * YEN) : 0;
   const xYen = targets.x ? Math.round(monthly * X_USD[xLink] * YEN) : 0;
+  // 1 本あたり（月の目安の下に小さく出す。10 円より小さいときは小数 1 桁。docs/architecture.md 4.75 の「2.3 円・31 円」とそろう）
+  const perPost = (usd: number) => {
+    const yen = usd * YEN;
+    return yen < 10 ? String(Math.round(yen * 10) / 10) : String(Math.round(yen));
+  };
+  const perPostText = [
+    `AI 約 ${perPost(AI_USD_PER_RUN + aiVarCount * AI_VAR_USD_PER_RUN)} 円`,
+    ...(image ? [`画像 約 ${perPost(IMAGE_USD_PER_RUN)} 円`] : []),
+    ...(targets.x ? [`X 約 ${perPost(X_USD[xLink])} 円`] : []),
+  ].join("・");
 
   return (
     <div className="flex flex-col gap-5 max-sm:gap-4">
@@ -273,35 +353,50 @@ export function PlanWizard(p: Props) {
         <>
           <KindPicker
             cards={cards}
-            value={kind ? choiceKey({ kind, formatId: materials.format_id }) : ""}
+            value={choiceKey(kind ? { kind } : null)}
             suggestedKey={suggested?.key ?? null}
-            isApp={p.isApp}
             winners={editing ? null : p.winners}
             winnersHref={`/projects/${p.projectId}/auto/winners`}
+            formats={rows}
+            formatId={kind === "series" ? materials.format_id : undefined}
             newFormatHref={formatsLink(formatsHref, "new", "choose")}
+            onPickFormat={pickFormat}
+            // 自分で入れる変数の決め方は、選んだフォーマットの行のすぐ下に出す（ページの下に出すと、選んでも何も起きないように見える。2026-12-04 PM）
+            formatDetail={
+              formatCard && handVars(formatCard.series).length > 0 ? (
+                <div className="flex flex-col gap-2">
+                  <PlanVarsFields
+                    series={formatCard.series}
+                    bodyVars={formatCard.bodyVars}
+                    value={(materials.format_vars ?? {}) as PlanVars}
+                    onChange={(v) => setMaterials({ ...materials, format_vars: v })}
+                  />
+                  {planSeries && aiVars(planSeries).length === 0 && planVarsReady(formatCard.series, materials.format_vars as PlanVars | undefined) && (
+                    <p className="text-xs font-semibold text-danger">毎回同じ投稿になるので、このままでは送れません。どれか 1 つの変数を「毎回ちがう言葉を AI が考える」にしてください。</p>
+                  )}
+                </div>
+              ) : null
+            }
             onChange={pick}
           />
 
           {kind && <KindDetail kind={kind} materials={materials} setMaterials={setMaterials} m={p.materials} projectId={p.projectId} />}
-          {formatCard && (
-            <PlanVarsFields
-              series={formatCard.series}
-              bodyVars={formatCard.bodyVars}
-              value={(materials.format_vars ?? {}) as PlanVars}
-              onChange={(v) => setMaterials({ ...materials, format_vars: v })}
-            />
-          )}
-          {formatCard && planSeries && aiVars(planSeries).length === 0 && planVarsReady(formatCard.series, materials.format_vars as PlanVars | undefined) && (
-            <p className="text-xs font-semibold text-danger">毎回同じ投稿になるので、このままでは送れません。どれか 1 つの変数を「自動投稿では AI に考えてもらう」にしてください。</p>
-          )}
 
           <Nav
             back={
-              <ButtonLink href={editing ? `/projects/${p.projectId}/auto/${p.plan!.id}` : `/projects/${p.projectId}/auto`} variant="text">
+              <ButtonLink href={editing ? `/projects/${p.projectId}/auto/${p.plan!.id}` : `/projects/${p.projectId}/auto`} variant="text" onClick={() => clearWizardSnapshot(p.projectId, planId)}>
                 キャンセル
               </ButtonLink>
             }
-            note={!kind ? "ネタを 1 つ選んでください" : null}
+            note={
+              !kind
+                ? "ネタを 1 つ選んでください"
+                : kind === "series" && !materials.format_id
+                  ? "フォーマットを 1 つ選んでください"
+                  : formatCard && !planVarsReady(formatCard.series, materials.format_vars as PlanVars | undefined)
+                    ? "変数ごとに、入れ方を選んでください"
+                    : null
+            }
             next={
               <Button type="button" disabled={!whatOk} onClick={() => go("where")}>
                 次へ: どこに
@@ -341,6 +436,7 @@ export function PlanWizard(p: Props) {
                           if (e.target.checked) next[s] = TARGET_MODES[s][0];
                           else delete next[s];
                           setTargets(next);
+                          setTargetsTouched(true);
                           setSchedule(null);
                         }}
                       />
@@ -351,7 +447,10 @@ export function PlanWizard(p: Props) {
                         つなぐ
                       </ButtonLink>
                     ) : (
-                      <ModePicker sns={s} value={targets[s] ?? TARGET_MODES[s][0]} disabled={!on} onChange={(m) => setTargets({ ...targets, [s]: m })} />
+                      <ModePicker sns={s} value={targets[s] ?? TARGET_MODES[s][0]} disabled={!on} onChange={(m) => {
+                          setTargets({ ...targets, [s]: m });
+                          setTargetsTouched(true);
+                        }} />
                     )}
                     {manual && <p className="w-full text-xs text-muted">{manualSnsNote(SNS[s].label)}</p>}
                     {s === "instagram" && on && (
@@ -410,6 +509,7 @@ export function PlanWizard(p: Props) {
               formatName={seriesFormat?.name}
               formatImageSpec={seriesFormat?.imageSpec}
               formatsHref={formatsHref}
+              formatEditHref={seriesFormat ? formatsLink(formatsHref, "edit", seriesFormat.id) : undefined}
               value={image}
               onChange={setImage}
               photo={{ enabled: p.photo.enabled, acknowledged: photoAck }}
@@ -541,11 +641,17 @@ export function PlanWizard(p: Props) {
           />
 
           <Card className="flex flex-col gap-4 px-6 py-5 max-sm:px-4 max-sm:py-4">
-            <div className="flex flex-wrap gap-x-8 gap-y-2">
-              <Estimate label="1 か月に送る投稿" value={`約 ${monthly}`} unit="本" />
-              <Estimate label="AI の料金" value={`約 ${aiYen}`} unit="円" />
-              {image && <Estimate label="画像の料金" value={`約 ${imageYen}`} unit="円" />}
-              {targets.x && <Estimate label="X の料金" value={`約 ${xYen}`} unit="円" />}
+            {/* 料金は 1 か月の合計（2026-12-04 オーナーの指摘「月額なのか 1 回なのかわからない」）。1 本あたりは下に小さく */}
+            <div className="flex flex-col gap-1.5">
+              <p className="text-sm font-bold">1 か月の目安</p>
+              <div className="flex flex-wrap gap-x-8 gap-y-2">
+                <Estimate label="投稿" value={`約 ${monthly}`} unit="本" />
+                <Estimate label="AI の料金" value={`約 ${aiYen}`} unit="円" />
+                {image && <Estimate label="画像をつくる料金" value={`約 ${imageYen}`} unit="円" />}
+                {targets.x && <Estimate label="X に送る料金" value={`約 ${xYen}`} unit="円" />}
+              </div>
+              <p className="num text-xs text-muted">1 本あたり {perPostText}</p>
+              {targets.x && <p className="text-xs text-muted">X に送るたびに、X の料金がかかります。</p>}
             </div>
             {/* 規約（/terms の自動投稿の項）と同じ中身を、1 行ずつ短く（2026-11-21 PM の指摘）。箇条書きは label に入れられないので、説明として結ぶ */}
             <div className="flex items-start gap-2.5 text-[15px] leading-[1.7]">
@@ -603,12 +709,13 @@ export function PlanWizard(p: Props) {
                       setError(r.error);
                       return;
                     }
+                    clearWizardSnapshot(p.projectId, planId);
                     // 見本を最初の回にできなかったときは、回し方の画面で理由を 1 回だけ出す
-                    const note = r.data.sampleNote ? "&sample=failed" : r.data.firstDueAt ? "&sample=used" : "";
+                    const note = r.data.sampleFail ? `&sample=${r.data.sampleFail}` : r.data.firstDueAt ? "&sample=used" : "";
                     router.push(
                       editing
                         ? `/projects/${p.projectId}/auto/${r.data.id}?saved=1${firstNew ? `&from=${encodeURIComponent(firstNew.toISOString())}` : ""}`
-                        : `/projects/${p.projectId}/auto?started=1${note}`,
+                        : `/projects/${p.projectId}/auto?started=1&plan=${r.data.id}${note}`,
                     );
                   });
   }
@@ -726,7 +833,7 @@ function KindDetail({ kind, materials, setMaterials, m, projectId }: { kind: Aut
         <p className="text-[14px] font-bold">紹介するリンク先</p>
         <div className="flex flex-wrap gap-2">
           <Chip on={picked.length === 0} onClick={() => setMaterials({ ...materials, destination_ids: undefined })}>
-            おまかせ（順に回す）
+            登録したリンク先を順番に使う
           </Chip>
           {m.destinations.map((d) => {
             const on = picked.includes(d.id);

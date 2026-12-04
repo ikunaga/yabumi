@@ -119,6 +119,12 @@ export function FormatManager({
       ← {label}
     </Button>
   );
+  // 自動投稿のウィザードから来たとき（?back=）は、編集・新しく作るの画面の戻るも、ウィザードに戻す（ウィザードは同じ段・同じ選択に戻る。2026-12-04 オーナーの指摘）
+  const backToWizard = back ? (
+    <ButtonLink variant="secondary" size="sm" href={back.href} className="self-start">
+      ← {back.label}
+    </ButtonLink>
+  ) : null;
 
   // ===== 編集の画面 =====
   if (view.kind === "edit") {
@@ -133,7 +139,7 @@ export function FormatManager({
     }
     return (
       <div className="flex flex-col gap-4">
-        {backLink("フォーマットの一覧", { kind: "list" })}
+        {backToWizard ?? backLink("フォーマットの一覧", { kind: "list" })}
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-[24px] leading-tight font-bold">{f.name}</h1>
           {isSeries(f.series) && <SeriesTag />}
@@ -198,7 +204,7 @@ export function FormatManager({
     const choose = { kind: "new", how: "choose" } as const;
     return (
       <div className="flex flex-col gap-4">
-        {backLink(view.how === "choose" ? "フォーマットの一覧" : "作り方を選び直す", view.how === "choose" ? { kind: "list" } : choose)}
+        {view.how === "choose" && backToWizard ? backToWizard : backLink(view.how === "choose" ? "フォーマットの一覧" : "作り方を選び直す", view.how === "choose" ? { kind: "list" } : choose)}
         <h1 className="text-[24px] leading-tight font-bold">新しいフォーマット</h1>
         {view.how === "choose" && (
           <ul className="flex flex-col gap-3">

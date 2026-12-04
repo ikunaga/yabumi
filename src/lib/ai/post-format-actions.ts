@@ -44,18 +44,21 @@ export async function draftFormatRound(projectId: string, formatId: string, wish
 
 // 伸びた投稿からフォーマットの案（docs/design/winning-posts.md の 4.1）。案は保存しない（選んで直して「保存する」）。
 // 送る投稿は、サーバーで判定し直した伸びた投稿のうち、選んだ id のものだけ
+// source: "sent" は「新しいフォーマット」の「過去の投稿から」。判定はせず、本人のそのプロジェクトの送信済みの投稿だけを送る（倍率は送らない）
 export async function draftFormatsFromPosts(
   projectId: string,
   postIds: unknown,
+  source: unknown = "winners",
 ): Promise<{ error?: string; fit?: FromPostsFit; fitReason?: string; proposals?: FromPostsProposal[] }> {
-  if (!z.uuid().safeParse(projectId).success) return { error: "入力の形式が正しくありません。" };
+  const from = z.enum(["winners", "sent"]).safeParse(source);
+  if (!z.uuid().safeParse(projectId).success || !from.success) return { error: "入力の形式が正しくありません。" };
   if (!aiConfigured()) return { error: "AI は、まだ使えません。" };
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
   if (!userId) return { error: "ログインし直してください。" };
   try {
-    const r = await runFormatFromPosts(supabase, createAdminClient(), { callFormatFromPosts }, { userId, projectId, postIds });
+    const r = await runFormatFromPosts(supabase, createAdminClient(), { callFormatFromPosts }, { userId, projectId, postIds, source: from.data });
     return r.ok ? { fit: r.fit, fitReason: r.fitReason, proposals: r.proposals } : { error: r.message };
   } catch (e) {
     console.error("[draftFormatsFromPosts]", e instanceof Error ? e.message : e);

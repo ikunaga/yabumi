@@ -47,15 +47,16 @@ import { DisclosureBox } from "@/components/ui/disclosure";
 import { AiQuotaNote } from "@/components/ai/ai-quota-note";
 import { useAiQuota } from "@/components/ai/use-ai-quota";
 import { FORMAT_AI_BLOCKED_WORDS } from "@/lib/ai/budget-status-text";
+import { FormatFromSent } from "./format-from-sent";
 
 // フォーマットの画面（/projects/[id]/formats。2026-11-18 オーナーの了承で、投稿をつくるの中の畳んだ「フォーマットを管理」から移した）。
 // 2026-11-21 オーナーの指摘「どこが一覧なのか分かりづらすぎる」で、一覧・編集・新しく作るの 3 つの画面に分けた（?edit=id・?new=…）:
 // - 一覧: 見出しに件数と「＋ 新しいフォーマット」。1 件ずつカード（名前・シリーズの札・本文の 1 行目・小さな要約）。押すと編集の画面
 // - 編集: 編集の欄・これまでの投稿（シリーズ）・削除（確認つき）
-// - 新しく作る: 「白紙から」「例から選ぶ」「AI とつくる」を選ぶ
+// - 新しく作る: 「白紙から」「例から選ぶ」「AI とつくる」「過去の投稿から」（2026-12-04 オーナーの依頼。format-from-sent.tsx）を選ぶ
 // 一覧の正はサーバー（操作のたびに返った一覧に入れ替える）。シリーズにして保存したとき（AI が考える変数が 0 → 1 以上）は、
 // 編集の画面で「これまでの投稿を貼る」を開いて出す（docs/design/format-series.md の 2）
-export type FormatsView = { kind: "list" } | { kind: "edit"; id: string } | { kind: "new"; how: "choose" | "blank" | "example" | "ai" };
+export type FormatsView = { kind: "list" } | { kind: "edit"; id: string } | { kind: "new"; how: "choose" | "blank" | "example" | "ai" | "posts" };
 
 export function FormatManager({
   projectId,
@@ -89,6 +90,8 @@ export function FormatManager({
   const [pending, start] = useTransition();
   // AI の案から始めるときの中身
   const [draft, setDraft] = useState<PostFormatInput | null>(null);
+  // 「過去の投稿から」でそのまま貼ったとき（編集の画面の上に、変数の決め方を 1 行出す）
+  const [pasted, setPasted] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   // シリーズにしたばかりのフォーマット（これまでの投稿を貼る案内を出す）と、保存したばかりのフォーマット（「保存しました」を出す）
   const [justSeries, setJustSeries] = useState<string | null>(null);
@@ -197,7 +200,7 @@ export function FormatManager({
         <h1 className="text-[24px] leading-tight font-bold">新しいフォーマット</h1>
         {view.how === "choose" && (
           <ul className="flex flex-col gap-3">
-            <NewWay title="白紙から" note="名前と本文を自分で書きます" onClick={() => (setDraft(null), go({ kind: "new", how: "blank" }))} />
+            <NewWay title="白紙から" note="名前と本文を自分で書きます" onClick={() => (setDraft(null), setPasted(false), go({ kind: "new", how: "blank" }))} />
             {addable.length > 0 && <NewWay title="例から選ぶ" note="よく使う形から選んで、編集します" onClick={() => go({ kind: "new", how: "example" })} />}
             {aiEnabled ? (
               <NewWay title="AI とつくる" note="何の投稿かを選ぶと、AI が案を出します" onClick={() => go({ kind: "new", how: "ai" })} />
@@ -206,6 +209,7 @@ export function FormatManager({
                 <NotReadyButton variant="secondary">AI とつくる</NotReadyButton>
               </li>
             )}
+            <NewWay title="過去の投稿から" note="送信済みの投稿を選んで、型にします" onClick={() => go({ kind: "new", how: "posts" })} />
           </ul>
         )}
         {view.how === "example" && (
@@ -228,9 +232,15 @@ export function FormatManager({
         )}
         {view.how === "ai" && (
           <section className="rounded-lg border border-border bg-surface px-6 py-5 max-sm:px-4 max-sm:py-4">
-            <FormatAiMaker projectId={projectId} kinds={[...pillars, ...kinds.filter((k) => !pillars.includes(k))]} onPick={(p) => (setDraft(p), go({ kind: "new", how: "blank" }))} onCancel={() => go(choose)} />
+            <FormatAiMaker projectId={projectId} kinds={[...pillars, ...kinds.filter((k) => !pillars.includes(k))]} onPick={(p) => (setDraft(p), setPasted(false), go({ kind: "new", how: "blank" }))} onCancel={() => go(choose)} />
           </section>
         )}
+        {view.how === "posts" && (
+          <section className="rounded-lg border border-border bg-surface px-6 py-5 max-sm:px-4 max-sm:py-4">
+            <FormatFromSent projectId={projectId} aiEnabled={aiEnabled} onPick={({ pasted: p, ...d }) => (setDraft(d), setPasted(Boolean(p)), go({ kind: "new", how: "blank" }))} />
+          </section>
+        )}
+        {view.how === "blank" && pasted && draft && <p className="rounded-md bg-subtle px-3 py-2 text-[13px] font-bold">本文で毎回変わる言葉を、{"{商品}"} のような名前に書き換えてください。</p>}
         {view.how === "blank" && (
           <section className="rounded-lg border border-border bg-surface px-6 py-5 max-sm:px-4 max-sm:py-4">
             <FormatEditor
@@ -241,8 +251,8 @@ export function FormatManager({
               planHashtags={planHashtags}
               connected={connected}
               pending={pending}
-              onCancel={() => (setDraft(null), go({ kind: "list" }))}
-              onSave={(v) => run(() => addPostFormat(projectId, v), (r) => (setDraft(null), afterSave(r, undefined)))}
+              onCancel={() => (setDraft(null), setPasted(false), go({ kind: "list" }))}
+              onSave={(v) => run(() => addPostFormat(projectId, v), (r) => (setDraft(null), setPasted(false), afterSave(r, undefined)))}
             />
           </section>
         )}

@@ -65,7 +65,7 @@ export function ReviewCard({ projectId, item, dueLabel, deadlineLabel, highlight
           <p className="text-[15px] leading-[1.8] break-words whitespace-pre-wrap">{t.body}</p>
           <TargetMedia sns={t.sns} media={item.media} />
           {!first && (
-            <div className="flex flex-wrap justify-end gap-2 max-sm:grid max-sm:grid-cols-3">
+            <div className="flex flex-wrap justify-end gap-2 max-sm:justify-start">
               <Button type="button" size="sm" disabled={pending} onClick={() => run(() => approveAutoTarget(t.targetId, t.fingerprint))}>
                 送る
               </Button>

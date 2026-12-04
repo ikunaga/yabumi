@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { consultTopicMeta } from "@/lib/ai/consult-topics";
+import { ButtonLink } from "@/components/ui/button";
 import { ROADMAP_STEPS, type RoadmapStepState } from "@/lib/ai/consult-schema";
 import { PageHeader } from "@/components/ui/page-header";
 import { ThreadMenu } from "./thread-menu";
@@ -27,13 +27,13 @@ export function ConsultHeader({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <Link href={back.href} className="text-[15px] text-muted hover:text-fg hover:no-underline">
+        <ButtonLink href={back.href} variant="secondary" size="sm">
           ← {back.label}
-        </Link>
+        </ButtonLink>
         {entry && (
-          <Link href={`${base}/consult`} className="text-[14px] text-muted hover:text-fg hover:no-underline">
+          <ButtonLink href={`${base}/consult`} variant="secondary" size="sm">
             相談の一覧
-          </Link>
+          </ButtonLink>
         )}
       </div>
       <PageHeader

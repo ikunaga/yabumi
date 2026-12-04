@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
 import { notFound } from "next/navigation";
 import { CategoryNav } from "@/components/glossary/category-nav";
 import { GlossaryFrame } from "@/components/glossary/frame";
@@ -66,9 +67,9 @@ export default async function GlossaryCategoryPage(props: PageProps<"/glossary/c
           ))}
         </ul>
 
-        <Link href="/glossary" className="text-[15px] text-muted hover:text-fg hover:no-underline">
+        <ButtonLink href="/glossary" variant="secondary" size="sm" className="self-start">
           ← 用語集の入口へ戻る
-        </Link>
+        </ButtonLink>
       </div>
     </GlossaryFrame>
   );

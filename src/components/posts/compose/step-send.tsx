@@ -170,7 +170,7 @@ export function ComposeStepSend({ c, steps = false, previewBelow = false }: { c:
               <>
                 {" "}
                 <Button type="button" variant="secondary" size="sm" onClick={() => goStep(fixAt)}>
-                  「{fixAt} {COMPOSE_STEPS[fixAt - 1].label}」を編集 →
+                  「{fixAt} {COMPOSE_STEPS[fixAt - 1].label}」を編集
                 </Button>
               </>
             )}

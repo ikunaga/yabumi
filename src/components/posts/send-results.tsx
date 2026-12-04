@@ -121,7 +121,7 @@ function ResultRow({ sns, r, projectId, postId, video }: { sns: SnsKey; r: Targe
             </span>
             {r.externalUrl && (
               <a href={r.externalUrl} target="_blank" rel="noopener noreferrer" className={buttonClass({ variant: "secondary", size: "sm" })}>
-                {label} で見る
+                {label} で見る ↗
               </a>
             )}
             {r.postedByHand ? (
@@ -134,7 +134,7 @@ function ResultRow({ sns, r, projectId, postId, video }: { sns: SnsKey; r: Targe
             ) : sns === "youtube" ? (
               // YouTube は yabumi から取り消さない（youtube.upload では消せない。2026-11-15 オーナーの決定 Y5）
               <span className="ml-auto flex flex-wrap items-center gap-2">
-                <span className="text-xs text-muted">取り消すときは、YouTube Studio で削除します。</span>
+                <span className="text-xs text-muted">この動画を取り消すときは、YouTube Studio で削除してください。</span>
                 <a href="https://studio.youtube.com/" target="_blank" rel="noopener noreferrer" className={buttonClass({ variant: "secondary", size: "sm" })}>
                   YouTube Studio を開く ↗
                 </a>
@@ -303,7 +303,7 @@ function ManualRow({ sns, r, projectId, postId }: { sns: SnsKey; r: TargetResult
         {r.publishedAt && <span className="text-muted">{formatShort(r.publishedAt)} に記録</span>}
         {r.externalUrl && (
           <a href={r.externalUrl} target="_blank" rel="noopener noreferrer" className={buttonClass({ variant: "secondary", size: "sm" })}>
-            {label} で見る
+            {label} で見る ↗
           </a>
         )}
       </li>
@@ -415,7 +415,7 @@ function ManualSteps({
             <span className="text-muted">{n(2)}.</span>
             {m.composeUrl ? (
               <a href={m.composeUrl} target="_blank" rel="noopener noreferrer" className={buttonClass({ variant: "secondary", size: "sm" })}>
-                {youtube ? "YouTube Studio を開く" : `${label} の投稿の画面を開く`}
+                {youtube ? "YouTube Studio を開く ↗" : `${label} の投稿の画面を開く ↗`}
               </a>
             ) : (
               <span className="text-muted">{label} を開いて、新しい記事を作る</span>

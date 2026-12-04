@@ -103,7 +103,7 @@ export default async function ProjectsPage(props: PageProps<"/projects">) {
                     <span className="shrink-0 rounded-full bg-subtle px-2.5 py-0.5 text-xs font-bold text-muted">いまのタスク</span>
                     <b className="line-clamp-2 min-w-0 break-words [word-break:auto-phrase]">{next.label}</b>
                     <span aria-hidden className="ml-auto text-faint">
-                      →
+                      ›
                     </span>
                   </Link>
                 </li>

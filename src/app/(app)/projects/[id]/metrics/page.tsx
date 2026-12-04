@@ -445,7 +445,7 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
                   <Ranked projectId={project.id} grown={grown} rows={overview.topViewed.map((p) => ({ ...p, value: `${formatCount(p.views)} 回表示`, playDl: playDlOf(p.postId), appleDl: appleDlOf(p.postId) }))} />
                   {winners.winners.length > 0 && (
                     <div className="mt-2 flex flex-col items-start gap-2 border-t border-line pt-3">
-                      <p className="text-sm">いつもより伸びた投稿が {winners.winners.length} 本あります。</p>
+                      <p className="text-sm">いつもより伸びた投稿が {winners.winners.length} 本あります。伸びた投稿の書き方を、次の投稿にも使えます。</p>
                       <ButtonLink variant="secondary" size="sm" href={`/projects/${project.id}/auto/winners`}>
                         伸びた投稿からフォーマットをつくる →
                       </ButtonLink>
@@ -539,7 +539,7 @@ function Notice({ children }: { children: ReactNode }) {
 }
 
 // 順位つきの投稿の一覧（よく見られた・クリックの多い）。同じ書き出しの投稿を見分けられるように、送った日と SNS の札を添える
-// grown: 伸びた投稿（いつもの何倍か。X の数字は使わない）。あれば「↗ 2.4 倍」を添える
+// grown: 伸びた投稿（いつもの何倍か。X の数字は使わない）。あれば「↑ 2.4 倍」を添える（↗ は外のページを開く印なので使わない）
 function Ranked({ projectId, rows, grown }: { projectId: string; rows: (PostMeta & { postId: string; value: string; playDl?: number; appleDl?: number })[]; grown?: Map<string, WinnerHit> }) {
   return (
     <ol>
@@ -560,7 +560,7 @@ function Ranked({ projectId, rows, grown }: { projectId: string; rows: (PostMeta
               <span className="num text-muted">{r.value}</span>
               {grown?.get(r.postId) && (
                 <span className="num text-xs font-bold text-fg" title={`${SNS[grown.get(r.postId)!.sns].label} で${hitText(grown.get(r.postId)!)}`}>
-                  ↗ {grown.get(r.postId)!.ratio} 倍
+                  ↑ {grown.get(r.postId)!.ratio} 倍
                 </span>
               )}
               {r.playDl ? <span className="num text-xs text-faint">DL {formatCount(r.playDl)}（Google Play が数えた）</span> : null}

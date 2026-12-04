@@ -270,9 +270,9 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
             <Panel
               title="次の予約"
               aside={
-                <Link href={`${base}/calendar`} className="text-faint hover:text-fg">
+                <ButtonLink href={`${base}/calendar`} variant="secondary" size="sm">
                   カレンダー
-                </Link>
+                </ButtonLink>
               }
             >
               {scheduled.length ? (

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
 import { CategoryCard } from "@/components/glossary/category-card";
 import { GlossaryFrame } from "@/components/glossary/frame";
 import { LegacyGlossaryHash } from "@/components/glossary/legacy-hash";
@@ -32,9 +32,9 @@ export default async function GlossaryPage() {
           ))}
         </ul>
 
-        <Link href="/projects" className="text-[15px] text-muted hover:text-fg hover:no-underline">
+        <ButtonLink href="/projects" variant="secondary" size="sm" className="self-start">
           ← プロジェクトへ戻る
-        </Link>
+        </ButtonLink>
       </div>
     </GlossaryFrame>
   );

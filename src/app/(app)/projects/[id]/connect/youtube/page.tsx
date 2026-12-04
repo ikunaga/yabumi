@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { buttonClass, NotReadyButton } from "@/components/ui/button";
+import { buttonClass, NotReadyButton, ButtonLink } from "@/components/ui/button";
 import { InlineExternalLink } from "@/components/ui/inline-link";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Columns } from "@/components/ui/columns";
@@ -87,9 +86,9 @@ export default async function ConnectYouTubePage(props: PageProps<"/projects/[id
               ) : (
                 <NotReadyButton>YouTube をつなぐ</NotReadyButton>
               )}
-              <Link href={`/projects/${id}/edit#sns`} className="text-[15px] text-muted hover:text-fg hover:no-underline">
+              <ButtonLink href={`/projects/${id}/edit#sns`} variant="secondary" size="sm">
                 あとにする
-              </Link>
+              </ButtonLink>
             </div>
           </Card>
         }

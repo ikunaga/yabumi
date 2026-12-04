@@ -23,7 +23,7 @@ export function DestinationInsert({
   if (destinations.length === 0) {
     return (
       <Link href={`${projectSettingsHref(projectId)}#destinations`} className={`${linkClass} max-sm:h-auto max-sm:min-h-8 max-sm:py-1 max-sm:whitespace-normal`}>
-        よく使うリンク先を「プロジェクトの設定」に登録する
+        よく使うリンク先を登録する →
       </Link>
     );
   }

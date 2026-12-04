@@ -214,18 +214,18 @@ export function TidyDraftPanel({ projectId, aiEnabled, current, sns, onReplace, 
             aria-expanded={directionOpen}
             aria-controls="tidy-direction"
             onClick={() => setDirectionOpen((o) => !o)}
-            className="h-auto! min-h-8 py-1 text-left whitespace-normal!"
           >
-            {summary ? `整え方: ${summary}` : "整え方を選ぶ"}
+            整え方を選ぶ
             <span aria-hidden className={`ml-1 inline-block text-[10px] text-muted transition-transform ${directionOpen ? "rotate-180" : ""}`}>
               ▼
             </span>
           </Button>
         )}
+        {aiEnabled && summary && <span className="text-xs text-muted">選んだ整え方: {summary}</span>}
         <span className="text-xs text-muted">{!hasText ? (format ? "本文を書くか、フォーマットの変数に言葉を入れると押せます" : "本文を話すか書くと押せます") : !hasSns ? "送り先の SNS を選ぶと押せます。note と Substack では使えません" : format ? "フォーマットに沿って・1 回 5〜15 円ほど" : "1 回 5〜15 円ほど"}</span>
         {hasText && !hasSns && onPickSns && (
           <Button type="button" variant="secondary" size="sm" onClick={onPickSns}>
-            送り先を選ぶ →
+            送り先を選ぶ
           </Button>
         )}
         <HelpTip label="AI で投稿に整える">

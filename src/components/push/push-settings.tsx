@@ -305,7 +305,7 @@ export function PushSettings() {
       {env.kind !== "ios-browser" && (
         <p>
           <ButtonLink variant="secondary" size="sm" href="/settings/add-to-home" className="max-sm:h-auto max-sm:min-h-8 max-sm:py-1 max-sm:whitespace-normal">
-            スマホのホーム画面に追加する手順を見る →
+            スマホのホーム画面に追加する手順を、別のページで見る →
           </ButtonLink>
         </p>
       )}

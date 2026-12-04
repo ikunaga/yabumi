@@ -38,7 +38,8 @@ describe("2026-11-09 の版", () => {
     const privacy = read("src/app/privacy/page.tsx");
     expect(privacy).not.toContain("絵の説明のフォーマット");
     expect(privacy).toContain("画像をつくるときの絵の説明は保存しません");
-    expect(privacy).toContain("「前に使った絵の説明」として本人にだけ出します");
+    // 画面の名前は 2026-12-04 に「過去に使用した説明」に変えた（オーナーの指示。① として扱った。docs/legal.md）
+    expect(privacy).toContain("「過去に使用した説明」として本人にだけ出します");
     expect(read("supabase/migrations/20261121170000_drop_photo_prompt_templates.sql")).toContain("drop table public.photo_prompt_templates;");
   });
 });

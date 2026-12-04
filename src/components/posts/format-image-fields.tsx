@@ -43,7 +43,7 @@ export function FormatImageFields({
   }
   const unit = photoUnitYen(photoModel({}));
 
-  // 「前に使った絵の説明から選ぶ」の一覧（開いたときに 1 回読む）
+  // 「過去に使用した説明」の一覧（2026-12-04 オーナーの指示で「前に使った絵の説明から選ぶ」から変えた）（開いたときに 1 回読む）
   useEffect(() => {
     let alive = true;
     void listRecentScenes(projectId).then((r) => {
@@ -95,15 +95,16 @@ export function FormatImageFields({
           />
           {recent.length > 0 && (
             <select
-              aria-label="前に使った絵の説明から選ぶ"
+              aria-label="過去に使用した説明"
               value=""
               onChange={(e) => {
                 const s = recent[Number(e.target.value)];
                 if (s) setPrompt([...s].slice(0, MAX_IMAGE_PROMPT).join(""));
               }}
-              className="self-start rounded-md border border-input bg-surface px-2.5 py-1.5 text-sm max-sm:text-[16px]"
+              // max-w-full: 選択肢（40 字まで）の幅で、スマホの画面より広がらないように
+              className="max-w-full self-start rounded-md border border-input bg-surface px-2.5 py-1.5 text-sm max-sm:text-[16px]"
             >
-              <option value="">前に使った絵の説明から選ぶ</option>
+              <option value="">過去に使用した説明</option>
               {recent.map((s, i) => (
                 <option key={s} value={i}>
                   {[...s].length > 40 ? `${[...s].slice(0, 40).join("")}…` : s}

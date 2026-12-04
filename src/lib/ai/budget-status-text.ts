@@ -11,7 +11,7 @@ export const IDEAS_BLOCKED_WORDS: AiBlockedWords = { can: "AI とネタを出せ
 // 投稿をつくるの中の AI のボタン（整える・AI っぽさ・画像の文字・絵の説明）
 export const COMPOSE_BLOCKED_WORDS: AiBlockedWords = { can: "AI を使えます", still: "自分で書いた文は、このまま投稿できます。" };
 // フォーマットを AI とつくる
-export const FORMAT_AI_BLOCKED_WORDS: AiBlockedWords = { can: "AI を使えます", still: "「やめる」を押して「新しいフォーマットを自分で書く」から、自分でつくれます。" };
+export const FORMAT_AI_BLOCKED_WORDS: AiBlockedWords = { can: "AI を使えます", still: "「キャンセル」を押して「白紙から」を選ぶと、自分で書けます。" };
 // アカウントの方針の「AI と考える」
 export const PLAN_COACH_BLOCKED_WORDS: AiBlockedWords = { can: "AI と考えられます", still: "「決まった中身を見る」から、自分で編集できます。" };
 

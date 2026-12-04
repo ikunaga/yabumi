@@ -28,6 +28,8 @@ export const UI_WORD_RULES: UiWordRule[] = [
   { id: "mihon1", pattern: /見本の ?[1１] ?回/ },
   // 画像を「右に 90° 回す」・「言い回し」・「1 回しか」は使ってよい
   { id: "mawasu", pattern: /(?<!° ?|言い)回(す|し(?!か)|さ)/ },
+  // ボタンの「やめる」（2026-12-04 オーナーの指示。ボタンは「キャンセル」）。文の中の「〜をやめる」は確認役が見る
+  { id: "yameru", pattern: /^(やめる|やめています…)$/ },
   { id: "zairyo", pattern: /材料/ },
   { id: "bamen", pattern: /場面/ },
   { id: "machi", pattern: /確かめ待ち/ },

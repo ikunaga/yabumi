@@ -167,12 +167,12 @@ function ReviseChoices({
           <Input id="revise-statement" value={text} maxLength={120} onChange={(e) => setText(e.target.value)} />
         </Field>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex justify-end flex-wrap gap-2">
+        <Button type="button" size="sm" variant="text" disabled={pending} onClick={onClose}>
+          キャンセル
+        </Button>
         <Button type="button" size="sm" disabled={pending || (pick !== "keep" && !text.trim())} onClick={submit}>
           {pending ? "見直しています…" : pick === "keep" ? "このまま続ける" : "見直す"}
-        </Button>
-        <Button type="button" size="sm" variant="text" disabled={pending} onClick={onClose}>
-          やめる
         </Button>
       </div>
     </div>

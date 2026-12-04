@@ -203,7 +203,7 @@ function QuoteTag({ id, onRemove }: { id: string; onRemove: () => void }) {
       <span className="num min-w-0 break-all">x.com/i/web/status/{id}</span>
       <OpenButton href={url} />
       <Button type="button" variant="text" size="sm" onClick={onRemove} className="ml-auto">
-        引用をやめる
+        引用を解除
       </Button>
     </div>
   );

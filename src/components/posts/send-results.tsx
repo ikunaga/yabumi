@@ -145,7 +145,10 @@ function ResultRow({ sns, r, projectId, postId, video }: { sns: SnsKey; r: Targe
             ) : (
             <span className="ml-auto">
               {confirm ? (
-                <span className="flex flex-wrap gap-2">
+                <span className="flex justify-end flex-wrap gap-2">
+                  <Button type="button" variant="text" size="sm" disabled={pending} onClick={() => setConfirm(false)}>
+                    キャンセル
+                  </Button>
                   <Button
                     type="button"
                     variant="danger"
@@ -163,9 +166,6 @@ function ResultRow({ sns, r, projectId, postId, video }: { sns: SnsKey; r: Targe
                     }
                   >
                     本当に {label} から取り消す
-                  </Button>
-                  <Button type="button" variant="text" size="sm" disabled={pending} onClick={() => setConfirm(false)}>
-                    やめる
                   </Button>
                 </span>
               ) : (
@@ -261,7 +261,10 @@ function RemovedOnSns({ label, onConfirm }: { label: string; onConfirm: () => Pr
   return (
     <div className="flex flex-col gap-1.5 text-xs text-muted">
       <p>{label} で消した投稿は、yabumi の記録からもリンクを消します（{label} には何もしません）。</p>
-      <span className="flex gap-2">
+      <span className="flex justify-end gap-2">
+        <Button type="button" variant="text" size="sm" onClick={() => setOpen(false)}>
+          キャンセル
+        </Button>
         <Button
           type="button"
           variant="secondary"
@@ -276,9 +279,6 @@ function RemovedOnSns({ label, onConfirm }: { label: string; onConfirm: () => Pr
           }
         >
           {label} で消したと記録する
-        </Button>
-        <Button type="button" variant="text" size="sm" onClick={() => setOpen(false)}>
-          やめる
         </Button>
       </span>
       {error && (

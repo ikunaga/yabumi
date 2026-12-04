@@ -507,7 +507,7 @@ function TidyWaiting({ startedAt, cards, onCancel }: { startedAt: number | null;
     <div ref={box} className="flex flex-col gap-3">
       <AiThinking kind="tidy" startedAt={startedAt} note={`${TIDY_WAIT}かかります。待っている間も本文は書けます`} className="rounded-lg border border-primary bg-primary-soft px-4 py-3.5">
         <Button type="button" variant="secondary" size="sm" onClick={onCancel}>
-          やめる
+          キャンセル
         </Button>
       </AiThinking>
       <ul aria-hidden className="flex flex-col gap-3">

@@ -129,7 +129,7 @@ export function ImageAdjustEditor({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h3 className="text-[15px] font-bold">{index + 1} 枚目を調整する</h3>
         <Button type="button" variant="text" size="sm" className="ml-auto" onClick={onClose}>
-          やめる
+          キャンセル
         </Button>
       </div>
 
@@ -203,12 +203,12 @@ export function ImageAdjustEditor({
           {error}
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
+      <div className="flex justify-end flex-wrap items-center gap-3 border-t border-line pt-3">
+        <Button type="button" variant="text" onClick={onClose}>
+          キャンセル
+        </Button>
         <Button type="button" disabled={!bitmap || busy || sameAdjustments(adj, initial ?? NEUTRAL)} onClick={() => void apply()}>
           {busy ? "差し替えています…" : "この調整で差し替える"}
-        </Button>
-        <Button type="button" variant="text" onClick={onClose}>
-          やめる
         </Button>
       </div>
     </section>

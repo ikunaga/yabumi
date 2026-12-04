@@ -22,7 +22,10 @@ export function DeleteThreadButton({ projectId, threadId, backPath, keeps, noun 
       <p>
         この{noun}をすべて削除します。元に戻せません。<span className="text-muted">{keeps}</span>
       </p>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex justify-end flex-wrap gap-2">
+        <Button type="button" variant="secondary" size="sm" onClick={() => setConfirm(false)}>
+          キャンセル
+        </Button>
         <Button
           type="button"
           variant="danger"
@@ -36,9 +39,6 @@ export function DeleteThreadButton({ projectId, threadId, backPath, keeps, noun 
           }
         >
           削除する
-        </Button>
-        <Button type="button" variant="secondary" size="sm" onClick={() => setConfirm(false)}>
-          やめる
         </Button>
       </div>
       {error && (

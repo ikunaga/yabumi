@@ -351,13 +351,13 @@ export function ProjectForm({
             )}
           </fieldset>
 
-          <div className="flex gap-3 border-t border-line pt-6 max-sm:border-0 max-sm:pt-0">
+          <div className="flex justify-end gap-3 border-t border-line pt-6 max-sm:border-0 max-sm:pt-0">
+            <ButtonLink href={cancelHref} variant="text" className="max-sm:hidden">
+              キャンセル
+            </ButtonLink>
             <Button type="submit" disabled={pending} className="px-6 max-sm:h-13 max-sm:w-full">
               {pending ? pendingLabel : submitLabel}
             </Button>
-            <ButtonLink href={cancelHref} variant="text" className="max-sm:hidden">
-              やめる
-            </ButtonLink>
           </div>
         </form>
       </div>

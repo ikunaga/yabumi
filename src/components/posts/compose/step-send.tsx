@@ -136,11 +136,11 @@ export function ComposeStepSend({ c, steps = false, previewBelow = false }: { c:
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 {/* 押したときの X の上限の調べ直しが済むまで押せない（上限に当たったら、この確かめは閉じて知らせだけになる） */}
+                <Button type="button" variant="text" disabled={pending} onClick={() => setConfirmSend(false)}>
+                  キャンセル
+                </Button>
                 <Button type="button" disabled={pending || xChecking} onClick={() => submit("now")}>
                   {xChecking ? "上限を確認しています…" : `本当に${labels.now}`}
-                </Button>
-                <Button type="button" variant="text" disabled={pending} onClick={() => setConfirmSend(false)}>
-                  やめる
                 </Button>
               </div>
             </div>

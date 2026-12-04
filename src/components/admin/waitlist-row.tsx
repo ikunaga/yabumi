@@ -52,11 +52,11 @@ export function WaitlistRow({ entry, createdAt }: { entry: WaitlistEntry; create
       {confirm ? (
         <div className="flex flex-wrap items-center gap-3">
           <span>{confirm === "invite" ? "招待のメールを送り、申し込みを消します。" : "メールを送らずに、申し込みを消します。"}</span>
+          <Button type="button" size="sm" variant="text" disabled={pending} onClick={() => setConfirm(null)}>
+            キャンセル
+          </Button>
           <Button type="button" size="sm" variant={confirm === "invite" ? "primary" : "danger"} disabled={pending} onClick={() => run(confirm)}>
             {pending ? "しています…" : confirm === "invite" ? "招待する" : "お断りする"}
-          </Button>
-          <Button type="button" size="sm" variant="text" disabled={pending} onClick={() => setConfirm(null)}>
-            やめる
           </Button>
         </div>
       ) : (

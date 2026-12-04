@@ -164,12 +164,12 @@ export function FormatManager({
           {confirmDelete ? (
             <div className="flex flex-col gap-2">
               <p className="text-sm leading-[1.7]">「{f.name}」を削除します。これまでの投稿の記録も削除し、元に戻せません。SNS に出した投稿は消えません。</p>
-              <span className="flex flex-wrap gap-2">
+              <span className="flex justify-end flex-wrap gap-2">
+                <Button size="sm" variant="text" onClick={() => setConfirmDelete(false)}>
+                  キャンセル
+                </Button>
                 <Button size="sm" variant="danger" disabled={pending} onClick={() => run(() => deletePostFormat(projectId, f.id), () => (setConfirmDelete(false), go({ kind: "list" })))}>
                   {pending ? "削除しています…" : "このフォーマットを削除する"}
-                </Button>
-                <Button size="sm" variant="text" onClick={() => setConfirmDelete(false)}>
-                  やめる
                 </Button>
               </span>
             </div>
@@ -406,7 +406,7 @@ export function FormatEditor({
   // スマホは 名前〜本文 → 変数 → ほかの欄の順。PC は左に名前〜本文とほかの欄、右に変数（2026-11-21 オーナーが了承した案）
   return (
     // 列は grid-cols-1（minmax(0,1fr)）。列を決めないと auto になり、長い 1 行（AI への指示など）で列が画面より広がり、スマホで右にはみ出す（2026-11-24 オーナーが「こわれてる」）
-    <div className="grid grid-cols-1 gap-x-5 gap-y-2.5 [grid-template-areas:'top'_'vars'_'rest'] lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:[grid-template-areas:'top_vars'_'rest_vars']">
+    <div className="grid grid-cols-1 gap-x-5 gap-y-2.5 [grid-template-areas:'top'_'vars'_'rest'_'actions'] lg:grid-cols-2 lg:grid-rows-[auto_1fr_auto] lg:[grid-template-areas:'top_vars'_'rest_vars'_'actions_actions']">
       <div className="flex flex-col gap-2.5 [grid-area:top]">
       <label className="flex flex-col gap-1">
         <span className="text-xs font-bold">名前</span>
@@ -463,7 +463,12 @@ export function FormatEditor({
       <FormatTagsFields tags={tags} setTag={setTag} planHashtags={planHashtags} connected={connected} />
       <FormatImageFields projectId={projectId} body={v.body} series={series} image={image} setImage={(x) => (setImage(x), setProblem(null))} />
       {problem && <p className="text-sm font-semibold text-danger">{problem}</p>}
-      <div className="flex gap-2">
+      </div>
+      {/* 保存とキャンセルは、枠の右下（左の列の下ではなく、2 列にまたがる行の右。2026-12-04 オーナーの指示） */}
+      <div className="flex justify-end gap-2 [grid-area:actions]">
+        <Button size="sm" variant="text" onClick={onCancel}>
+          キャンセル
+        </Button>
         <Button
           size="sm"
           disabled={pending || !v.name.trim() || !v.body.trim()}
@@ -480,10 +485,6 @@ export function FormatEditor({
         >
           {pending ? "保存しています…" : "保存する"}
         </Button>
-        <Button size="sm" variant="text" onClick={onCancel}>
-          やめる
-        </Button>
-      </div>
       </div>
     </div>
   );
@@ -602,17 +603,17 @@ function FormatAiMaker({ projectId, kinds, onPick, onCancel }: { projectId: stri
         </span>
         <Input value={must} maxLength={MAX_FORMAT_MUST} onChange={(e) => setMust(e.target.value)} placeholder="例: 最後に予約の案内を入れたい" className="py-2 text-sm" />
       </label>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Button size="sm" disabled={pending || !chosen || quota.blocked !== null} onClick={() => ask(false)}>
-          {pending ? "考えています…" : proposals ? "案を出し直す" : "AI に案を出してもらう"}
-        </Button>
-        <span className="basis-full">
-          <AiQuotaNote blocked={quota.blocked} />
-        </span>
+      <div className="flex flex-col gap-2">
+        <AiQuotaNote blocked={quota.blocked} />
         <span className="text-xs text-muted">案を出すたびに 5〜10 円ほどかかります。1 日 {POST_FORMAT_DAILY_RUNS} 回までです。</span>
-        <Button size="sm" variant="text" onClick={onCancel}>
-          やめる
-        </Button>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button size="sm" variant="text" onClick={onCancel}>
+            キャンセル
+          </Button>
+          <Button size="sm" disabled={pending || !chosen || quota.blocked !== null} onClick={() => ask(false)}>
+            {pending ? "考えています…" : proposals ? "案を出し直す" : "AI に案を出してもらう"}
+          </Button>
+        </div>
       </div>
       {pending && <AiThinking kind="brief" note="10〜20 秒ほどかかります" />}
       {error && <ErrorBanner>{error}</ErrorBanner>}

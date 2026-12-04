@@ -65,7 +65,7 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
   );
 }
 
-// 外す・やめるのボタンと、押すとどうなるかの 1 行（かっこ書きにしない。2026-11-21）
+// 外す・止めるのボタンと、押すとどうなるかの 1 行（かっこ書きにしない。2026-11-21）
 function RemoveForm({ action, label, note }: { action: () => Promise<void>; label: string; note: string }) {
   return (
     <form action={action} className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -215,7 +215,7 @@ export default async function StoresPage(props: PageProps<"/projects/[id]/stores
                 <div className="flex flex-col gap-1 text-sm">
                   <p className="num text-faint">{views.last_imported_day ? `${views.last_imported_day} の分まで取り込みました` : "Apple がレポートを作り始めるまで 1〜2 日かかります"}</p>
                   {views.status === "error" && views.last_error && <p className="text-danger">{views.last_error}</p>}
-                  <RemoveForm action={removeAppStorePageViews.bind(null, project.id)} label="やめる" note="取り込んだ数字は残ります。" />
+                  <RemoveForm action={removeAppStorePageViews.bind(null, project.id)} label="見た人の数の取り込みを止める" note="取り込んだ数字は残ります。明日からの数は入りません。" />
                 </div>
               ) : (
                 <DisclosureBox label="ストアのページを見た人の数を取り込む手順を表示" bodyClassName="mt-2 text-[14px] leading-[1.75] text-muted">

@@ -22,6 +22,9 @@ export function LegalNoticeSend({ started, remaining }: { started: boolean; rema
       {confirm ? (
         <div className="flex flex-wrap items-center gap-3">
           <span>知らせのメールを送ります。取り消せません。</span>
+          <Button type="button" size="sm" variant="text" disabled={pending} onClick={() => setConfirm(false)}>
+            キャンセル
+          </Button>
           <Button
             type="button"
             size="sm"
@@ -34,9 +37,6 @@ export function LegalNoticeSend({ started, remaining }: { started: boolean; rema
             }
           >
             {pending ? "送っています…" : "送る"}
-          </Button>
-          <Button type="button" size="sm" variant="text" disabled={pending} onClick={() => setConfirm(false)}>
-            やめる
           </Button>
         </div>
       ) : (

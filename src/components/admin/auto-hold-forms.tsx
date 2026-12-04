@@ -70,11 +70,11 @@ function HoldForm({ onResult }: { onResult: (r: Result) => void }) {
       {confirm ? (
         <div className="flex flex-wrap items-center gap-3 text-[15px]">
           <span>この利用者の自動投稿を止めます。まだ送っていない投稿は取り消して、下書きに戻します。</span>
+          <Button type="button" size="sm" variant="text" disabled={pending} onClick={() => setConfirm(false)}>
+            キャンセル
+          </Button>
           <Button type="button" size="sm" variant="danger" disabled={pending} onClick={run}>
             {pending ? "止めています…" : "止める"}
-          </Button>
-          <Button type="button" size="sm" variant="text" disabled={pending} onClick={() => setConfirm(false)}>
-            やめる
           </Button>
         </div>
       ) : (
@@ -127,11 +127,11 @@ function HoldListRow({ hold, heldAt, onResult }: { hold: HoldRow; heldAt: string
           </Field>
           <div className="flex flex-wrap items-center gap-3">
             <span>解除すると、運用中の自動投稿は、1 回目の投稿を確認してから送ります。</span>
+            <Button type="button" size="sm" variant="text" disabled={pending} onClick={() => setConfirm(false)}>
+              キャンセル
+            </Button>
             <Button type="button" size="sm" disabled={pending || !reason.trim()} onClick={release}>
               {pending ? "解除しています…" : "解除する"}
-            </Button>
-            <Button type="button" size="sm" variant="text" disabled={pending} onClick={() => setConfirm(false)}>
-              やめる
             </Button>
           </div>
         </div>

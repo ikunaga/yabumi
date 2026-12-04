@@ -293,7 +293,7 @@ export function PlanWizard(p: Props) {
           <Nav
             back={
               <ButtonLink href={editing ? `/projects/${p.projectId}/auto/${p.plan!.id}` : `/projects/${p.projectId}/auto`} variant="text">
-                やめる
+                キャンセル
               </ButtonLink>
             }
             note={!kind ? "ネタを 1 つ選んでください" : null}

@@ -916,6 +916,9 @@ export function useComposer({
     return confirmDelete ? (
       <span className="ml-auto flex flex-wrap items-center justify-end gap-1">
         {sent && <span className="text-[13px] text-muted">SNS の投稿は消えません。</span>}
+        <Button type="button" variant="text" size="sm" disabled={pending} onClick={() => setConfirmDelete(false)}>
+          キャンセル
+        </Button>
         <Button
           type="button"
           variant="danger"
@@ -933,9 +936,6 @@ export function useComposer({
           }
         >
           本当に削除する
-        </Button>
-        <Button type="button" variant="text" size="sm" disabled={pending} onClick={() => setConfirmDelete(false)}>
-          やめる
         </Button>
       </span>
     ) : (

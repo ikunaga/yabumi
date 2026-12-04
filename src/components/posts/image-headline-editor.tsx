@@ -171,12 +171,12 @@ export function ImageHeadlineEditor({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
+      <div className="flex justify-end flex-wrap items-center gap-3 border-t border-line pt-3">
+        <Button type="button" variant="text" onClick={onClose}>
+          キャンセル
+        </Button>
         <Button type="button" disabled={Boolean(notReady) || busy || !bitmap || renderError} onClick={() => void apply()}>
           {busy ? "差し替えています…" : initial ? "画像の文字を編集して差し替える" : "画像の文字を付けて差し替える"}
-        </Button>
-        <Button type="button" variant="text" onClick={onClose}>
-          やめる
         </Button>
         {notReady && <span className="text-sm text-muted">{notReady}</span>}
       </div>

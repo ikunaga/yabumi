@@ -176,7 +176,7 @@ export function NotesBoard({ projectId, projectName, notes, aiEnabled }: { proje
                   )}
                   {picked.length > 0 && (
                     <Button type="button" variant="secondary" size="sm" onClick={() => setSelected([])}>
-                      選択を終える
+                      選択をすべて解除
                     </Button>
                   )}
                 </div>

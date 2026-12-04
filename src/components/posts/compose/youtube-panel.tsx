@@ -44,7 +44,7 @@ export function ComposeYouTube({ c }: { c: Composer }) {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] leading-[1.7]">
           <span className="text-muted">YouTube は手動で投稿します。yabumi からは送りません。ほかの SNS に送ったら、「送信の結果」を開きます。「YouTube に手動で投稿する」から投稿してください。</span>
           <Button type="button" variant="text" size="sm" onClick={() => setYouTubeByHand(false)}>
-            yabumi から送る
+            YouTube も yabumi から送る設定に戻す
           </Button>
         </div>
       ) : (

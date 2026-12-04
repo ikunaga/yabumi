@@ -52,7 +52,7 @@ const copy: Record<
     submit: "パスワードを変える",
     pending: "変更中…",
     switchText: "パスワードを変えないときは",
-    switchLink: "プロジェクトへ",
+    switchLink: "プロジェクトの一覧へ",
     switchHref: "/projects",
   },
 };

@@ -9,12 +9,14 @@ import { SNS, SNS_KEYS, countHashtags, INSTAGRAM_MAX_HASHTAGS, isManualSns, type
 import { HASHTAG_RULES, MAX_TARGET_HASHTAGS } from "@/lib/sns/hashtags";
 import { type Composer } from "./use-composer";
 import { XBudgetNotice } from "./x-budget-notice";
+import { snsNames } from "@/lib/post-formats/targets";
 
 // ② 送り先: SNS を選ぶ・送り先の注意・引用（compose-steps.md）
 export function ComposeStepTargets({ c }: { c: Composer }) {
-  const { connected, selected, overrides, quote, setQuote, checks, isLocked, chosen, learnFrom, quoting, clearFieldError, toggle, fe, connectHref, targetState, sentState, countText, warnings, mode } = c;
+  const { connected, selected, overrides, quote, setQuote, checks, isLocked, chosen, learnFrom, quoting, clearFieldError, toggle, fe, connectHref, targetState, sentState, countText, warnings, mode, formatTargets, chooseFormatTargets } = c;
   return (
     <>
+      <FormatTargetsNotice t={formatTargets} onUse={chooseFormatTargets} />
       {/* 送り先。PC は字数つきのチップ（見本 B）、スマホは行（見本 D） */}
       <fieldset className="flex flex-col gap-2">
         <legend className="sr-only">送り先の SNS</legend>
@@ -205,6 +207,29 @@ function QuoteTag({ id, onRemove }: { id: string; onRemove: () => void }) {
       <Button type="button" variant="text" size="sm" onClick={onRemove} className="ml-auto">
         引用を解除
       </Button>
+    </div>
+  );
+}
+
+// フォーマットの送り先（docs/design/post-formats.md の 12）。選んだ状態にしたときは 1 行、もう自分で選んでいたときは 1 行とボタン。
+// つないでいないので選ばなかった SNS があれば、そのことも 1 行
+function FormatTargetsNotice({ t, onUse }: { t: Composer["formatTargets"]; onUse: () => void }) {
+  if (!t) return null;
+  const same = t.applied;
+  return (
+    <div className="flex flex-col gap-1.5 rounded-md bg-subtle px-3 py-2 text-[13px]">
+      {same ? (
+        <p>フォーマット「{t.name}」で決めた送り先が選ばれています。ほかの SNS も選べます。</p>
+      ) : t.use.length > 0 ? (
+        <div className="flex flex-col gap-1.5">
+          <p>フォーマットの送り先: {snsNames(t.use)}</p>
+          <p className="text-muted">押すと、いま選んでいる SNS は選ばれなくなります。</p>
+          <Button size="sm" variant="secondary" onClick={onUse} className="self-start">
+            フォーマットの送り先に選び直す
+          </Button>
+        </div>
+      ) : null}
+      {t.dropped.length > 0 && <p className="text-muted">{snsNames(t.dropped)} はつないでいないので、送り先に選んでいません。</p>}
     </div>
   );
 }

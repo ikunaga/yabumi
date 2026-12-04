@@ -1723,6 +1723,7 @@ export type Database = {
           project_id: string
           purpose: string
           series: Json
+          sns: string[]
           updated_at: string
         }
         Insert: {
@@ -1739,6 +1740,7 @@ export type Database = {
           project_id: string
           purpose?: string
           series?: Json
+          sns?: string[]
           updated_at?: string
         }
         Update: {
@@ -1755,6 +1757,7 @@ export type Database = {
           project_id?: string
           purpose?: string
           series?: Json
+          sns?: string[]
           updated_at?: string
         }
         Relationships: [
@@ -3483,6 +3486,7 @@ export type Database = {
           sns: string
         }[]
       }
+      post_format_sns_valid: { Args: { p_sns: string[] }; Returns: boolean }
       post_target_approval_fingerprint: {
         Args: { p_target_id: string }
         Returns: string

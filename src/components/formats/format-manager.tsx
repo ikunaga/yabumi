@@ -48,6 +48,8 @@ import { AiQuotaNote } from "@/components/ai/ai-quota-note";
 import { useAiQuota } from "@/components/ai/use-ai-quota";
 import { FORMAT_AI_BLOCKED_WORDS } from "@/lib/ai/budget-status-text";
 import { FormatFromSent } from "./format-from-sent";
+import { FormatTargetsField } from "./format-targets-field";
+import { snsSummary } from "@/lib/post-formats/targets";
 
 // フォーマットの画面（/projects/[id]/formats。2026-11-18 オーナーの了承で、投稿をつくるの中の畳んだ「フォーマットを管理」から移した）。
 // 2026-11-21 オーナーの指摘「どこが一覧なのか分かりづらすぎる」で、一覧・編集・新しく作るの 3 つの画面に分けた（?edit=id・?new=…）:
@@ -332,10 +334,10 @@ export function FormatManager({
   );
 }
 
-// カードの小さな要約（「画像も AI でつくる・ハッシュタグ 4 個・これまでの投稿 4 本」。ja-copy-reviewer: 何の数かを書く）。ないものは書かない
+// カードの小さな要約（「送り先は Threads と Instagram・画像も AI でつくる・ハッシュタグ 4 個・これまでの投稿 4 本」。ja-copy-reviewer: 何の数かを書く）。ないものは書かない
 function cardSummary(f: PostFormat, rounds: number): string[] {
   const tags = new Set(Object.values(f.hashtags).flatMap((x) => x ?? [])).size;
-  const parts: string[] = [f.image ? "画像も AI でつくる" : null, tags ? `ハッシュタグ ${tags} 個` : null, isSeries(f.series) ? `これまでの投稿 ${rounds} 本` : null].filter((x): x is string => Boolean(x));
+  const parts: string[] = [f.sns.length ? snsSummary(f.sns) : null, f.image ? "画像も AI でつくる" : null, tags ? `ハッシュタグ ${tags} 個` : null, isSeries(f.series) ? `これまでの投稿 ${rounds} 本` : null].filter((x): x is string => Boolean(x));
   return parts;
 }
 
@@ -389,6 +391,8 @@ export function FormatEditor({
   const [rawSeries, setSeries] = useState<FormatSeries>(initial?.series ?? EMPTY_SERIES);
   // 画像（docs/design/format-image.md の 1.）。絵の説明が空なら画像なしで保存する
   const [image, setImage] = useState(initial?.image ?? EMPTY_IMAGE);
+  // 送り先（docs/design/post-formats.md の 12）。空は決めていない
+  const [sns, setSns] = useState<SnsKey[]>(initial?.sns ?? []);
   const [problem, setProblem] = useState<string | null>(null);
   const set = (k: Exclude<keyof PostFormatInput, "hashtags" | "series">, x: string) => (setV((o) => ({ ...o, [k]: x })), setProblem(null));
   const setTag = (k: FormatHashtagKey, x: string) => (setTags((o) => ({ ...o, [k]: x })), setProblem(null));
@@ -460,7 +464,8 @@ export function FormatEditor({
           </select>
         </label>
       )}
-      <FormatTagsFields tags={tags} setTag={setTag} planHashtags={planHashtags} connected={connected} />
+      <FormatTargetsField value={sns} connected={connected} onChange={(x) => (setSns(x), setProblem(null))} />
+      <FormatTagsFields tags={tags} setTag={setTag} planHashtags={planHashtags} connected={connected} targets={sns} />
       <FormatImageFields projectId={projectId} body={v.body} series={series} image={image} setImage={(x) => (setImage(x), setProblem(null))} />
       {problem && <p className="text-sm font-semibold text-danger">{problem}</p>}
       </div>
@@ -473,7 +478,7 @@ export function FormatEditor({
           size="sm"
           disabled={pending || !v.name.trim() || !v.body.trim()}
           onClick={() => {
-            const p = formatInputSchema.safeParse({ ...v, pillar: pillars.includes(v.pillar) ? v.pillar : "", hashtags: tags, series });
+            const p = formatInputSchema.safeParse({ ...v, pillar: pillars.includes(v.pillar) ? v.pillar : "", hashtags: tags, series, sns });
             if (!p.success) return setProblem(p.error.issues[0]?.message ?? "保存できませんでした。入れた内容を見直してください。");
             const sp = seriesProblem(series);
             if (sp) return setProblem(sp);
@@ -504,6 +509,7 @@ export function FormatTagsFields({
   setTag,
   planHashtags,
   connected,
+  targets = [],
   legend = "毎回付けるタグ",
   footnote = "本文の下に 1 行あけて付きます。投稿ごとに編集できます。",
 }: {
@@ -511,6 +517,8 @@ export function FormatTagsFields({
   setTag: (k: FormatHashtagKey, x: string) => void;
   planHashtags: string[];
   connected: SnsKey[];
+  // フォーマットの送り先（docs/design/post-formats.md の 12）。選んであれば、SNS ごとの欄はその SNS と、タグを書いてある SNS だけを出す
+  targets?: SnsKey[];
   legend?: string;
   footnote?: string;
 }) {
@@ -519,8 +527,13 @@ export function FormatTagsFields({
   // つないだ SNS を先に出し、つないでいない SNS は「そのほかの SNS」に畳む（PMO の確かめ。フォーマットはプロジェクトのものなので、あとでつなぐ SNS の分も持てる）。
   // 手動で投稿の SNS（note・Substack）は、つながなくても使うので上に出す（2026-11-24 オーナーの指示の横展開）。つないだ SNS がなければ、すべて出す
   const perSns = FORMAT_HASHTAG_KEYS.filter((k): k is SnsKey => k !== "all");
-  const shown = connected.length ? perSns.filter((k) => connected.includes(k) || isManualSns(k)) : perSns;
-  const rest = perSns.filter((k) => !shown.includes(k));
+  const written = (k: SnsKey) => (tags[k] ?? "").trim() !== "";
+  const shown = targets.length
+    ? perSns.filter((k) => targets.includes(k) || written(k))
+    : connected.length
+      ? perSns.filter((k) => connected.includes(k) || isManualSns(k))
+      : perSns;
+  const rest = targets.length ? [] : perSns.filter((k) => !shown.includes(k));
   const field = (k: SnsKey) => (
     <label key={k} className="flex min-w-0 flex-col gap-1">
       <span className="text-xs font-bold">{hashtagKeyLabel(k)}</span>

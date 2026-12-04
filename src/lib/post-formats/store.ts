@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { cleanFormatImage, readFormatImage, type FormatImage } from "./image";
 import { cleanSeries, seriesProblem, type FormatSeries } from "./series";
-import { MAX_POST_FORMATS, MAX_POST_FORMATS_PER_USER, formatInputSchema, readFormatHashtags, type PostFormat, type PostFormatInput } from "./schema";
+import { MAX_POST_FORMATS, MAX_POST_FORMATS_PER_USER, formatInputSchema, readFormatHashtags, readFormatSns, type PostFormat, type PostFormatInput } from "./schema";
 
 // 投稿のフォーマットの読み書き（利用者の権限のクライアントで。RLS で本人のものだけ。20261110120000_post_formats）
 
@@ -17,13 +17,13 @@ export class FormatError extends Error {
 
 const FAILED = "保存できませんでした。時間をおいてもう一度お試しください。";
 const NOT_FOUND = "フォーマットが見つかりません。画面を読み込み直してください。";
-const COLUMNS = "id, name, purpose, body, example, pillar, hashtags, series, image";
+const COLUMNS = "id, name, purpose, body, example, pillar, hashtags, series, image, sns";
 
-type Row = Omit<PostFormat, "hashtags" | "series" | "image"> & { hashtags: unknown; series: unknown; image: unknown };
+type Row = Omit<PostFormat, "hashtags" | "series" | "image" | "sns"> & { hashtags: unknown; series: unknown; image: unknown; sns: unknown };
 // 本文・画像の設定に書いてあるのに一覧にない名前は「自分で入れる」変数として足す（古い形の行・保存の前の行も同じに読む）
 const toFormat = (r: Row): PostFormat => {
   const image = readFormatImage(r.image);
-  return { ...r, hashtags: readFormatHashtags(r.hashtags), series: cleanSeries(r.series, { body: r.body, image }), image };
+  return { ...r, hashtags: readFormatHashtags(r.hashtags), series: cleanSeries(r.series, { body: r.body, image }), image, sns: readFormatSns(r.sns) };
 };
 
 // series は保存する形にそろえて必ず入れる。本文・画像の設定に書いた {名前} は、一覧になければ「自分で入れる」変数として足す（変数が 0 なら {}）。
@@ -70,7 +70,9 @@ export async function addFormat(db: Db, projectId: string, input: unknown): Prom
 }
 
 export async function updateFormat(db: Db, projectId: string, id: string, input: unknown): Promise<void> {
-  const v = checkFormat(input);
+  const { sns, ...rest } = checkFormat(input);
+  // 送り先の欄のない古い画面から来たときは、送り先を変えない（空で上書きしない）
+  const v = input && typeof input === "object" && "sns" in input ? { ...rest, sns } : rest;
   const { data, error } = await db.from("post_formats").update(v).eq("project_id", projectId).eq("id", id).select("id");
   if (error) throw new FormatError(FAILED);
   if (!data?.length) throw new FormatError(NOT_FOUND);

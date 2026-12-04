@@ -1,9 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { HelpTip } from "@/components/ui/help";
-import Link from "next/link";
 import { setItemPlannedOn, setItemStatus } from "@/lib/roadmap/actions";
 import type { RoadmapItem } from "@/lib/roadmap/load";
 import { effectiveStatus, formatValue, kpiLabel } from "@/lib/roadmap/schema";
@@ -88,9 +87,9 @@ export function RoadmapItemRow({
               </select>
             </label>
             {state === "todo" && action.kind !== "other" && (
-              <Link href={action.href} className="font-semibold text-primary hover:underline">
+              <ButtonLink variant="secondary" size="sm" href={action.href}>
                 {action.kind === "post" ? "この内容で投稿をつくる" : action.label}
-              </Link>
+              </ButtonLink>
             )}
           </span>
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { formatDuration } from "@/lib/media/video-rules";
 import { COMPOSE_STEPS, type StepNo } from "@/lib/posts/compose-steps";
 import { findUrls } from "@/lib/posts/profile-link";
@@ -69,9 +70,9 @@ export function ComposeSummary({ c }: { c: Composer }) {
                   </span>
                 ))}
               </span>
-              <button type="button" onClick={() => goStep(r.n)} className="shrink-0 pt-0.5 text-[13px] font-semibold text-primary hover:underline">
+              <Button type="button" variant="secondary" size="sm" onClick={() => goStep(r.n)} className="shrink-0">
                 編集
-              </button>
+              </Button>
             </li>
           );
         })}

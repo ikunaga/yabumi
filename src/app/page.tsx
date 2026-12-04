@@ -6,6 +6,7 @@ import { Brand } from "@/components/brand";
 import { Shot } from "@/components/lp/shot";
 import { WaitlistForm } from "@/components/lp/waitlist-form";
 import { buttonClass } from "@/components/ui/button";
+import { InlineLink } from "@/components/ui/inline-link";
 import { HelpTip } from "@/components/ui/help";
 import { DisclosureBox } from "@/components/ui/disclosure";
 import { SnsTag } from "@/components/ui/marks";
@@ -99,9 +100,9 @@ const faqs: { q: string; a: ReactNode }[] = [
     a: (
       <>
         AI（Anthropic の Claude）には、案や下書きをつくるのに要るものだけを送ります。たとえば、宣伝するものの説明、アカウント設計の内容、投稿の下書き、ネタ帳で選んだメモの本文です。パスワードや SNS の鍵は送りません。Anthropic は、送られた内容を既定ではモデルの学習に使いません。くわしくは
-        <Link href="/privacy" className="underline">
+        <InlineLink href="/privacy">
           プライバシーポリシー
-        </Link>
+        </InlineLink>
         に書いています。
       </>
     ),
@@ -159,7 +160,7 @@ export default async function Home(props: PageProps<"/">) {
           </nav>
           <div className="ml-auto flex items-center gap-4 max-sm:gap-3">
             <ThemeToggle />
-            <Link href="/login" className="text-[15px] font-bold text-fg hover:underline">
+            <Link href="/login" className={buttonClass({ variant: "secondary", size: "sm" })}>
               ログイン
             </Link>
             <a href="#apply" className={`${buttonClass({ size: "sm" })} max-sm:hidden`}>

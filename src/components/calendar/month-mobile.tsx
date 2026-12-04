@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
 import { useState } from "react";
 import { StatusMark } from "@/components/ui/marks";
 import type { WeekBand } from "@/lib/calendar/roadmap-view";
@@ -118,9 +119,9 @@ export function MonthMobile({ days, base, initial, bands, today }: { days: Month
           </Link>
         ))}
         {rest > 0 && (
-          <Link href={`${base}/calendar?view=week&week=${day.ymd}`} className="text-sm font-semibold text-primary">
+          <ButtonLink href={`${base}/calendar?view=week&week=${day.ymd}`} variant="secondary" size="sm" className="self-start">
             ほか {rest} 本を週の表示で見る
-          </Link>
+          </ButtonLink>
         )}
         <Link
           href={`${base}/compose?date=${day.ymd}`}

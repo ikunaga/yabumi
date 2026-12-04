@@ -1,11 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { callAction } from "@/lib/client-errors";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { isProcessing, RESULT_POLL_MAX, RESULT_POLL_MS } from "@/lib/posts/send-mode";
-import { Button, buttonClass } from "@/components/ui/button";
+import { Button, ButtonLink, buttonClass } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { deleteFromSns, markManualPosted, markRemovedOnSns } from "@/lib/posts/send-actions";
 import { SNS, SNS_KEYS, isManualSns, type SnsKey } from "@/lib/sns";
@@ -121,7 +120,7 @@ function ResultRow({ sns, r, projectId, postId, video }: { sns: SnsKey; r: Targe
                   : "送信済み"}
             </span>
             {r.externalUrl && (
-              <a href={r.externalUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline">
+              <a href={r.externalUrl} target="_blank" rel="noopener noreferrer" className={buttonClass({ variant: "secondary", size: "sm" })}>
                 {label} で見る
               </a>
             )}
@@ -134,9 +133,12 @@ function ResultRow({ sns, r, projectId, postId, video }: { sns: SnsKey; r: Targe
               </span>
             ) : sns === "youtube" ? (
               // YouTube は yabumi から取り消さない（youtube.upload では消せない。2026-11-15 オーナーの決定 Y5）
-              <a href="https://studio.youtube.com/" target="_blank" rel="noopener noreferrer" className="ml-auto text-xs text-muted underline hover:text-fg">
-                取り消すときは、YouTube Studio から
-              </a>
+              <span className="ml-auto flex flex-wrap items-center gap-2">
+                <span className="text-xs text-muted">取り消すときは、YouTube Studio で削除します。</span>
+                <a href="https://studio.youtube.com/" target="_blank" rel="noopener noreferrer" className={buttonClass({ variant: "secondary", size: "sm" })}>
+                  YouTube Studio を開く ↗
+                </a>
+              </span>
             ) : sns === "instagram" ? (
               // Instagram Login では、API で投稿を消せない（docs/architecture.md の 4.21）
               <span className="ml-auto text-xs text-muted">取り消すときは、Instagram のアプリで投稿の「…」→「削除」</span>
@@ -178,11 +180,11 @@ function ResultRow({ sns, r, projectId, postId, video }: { sns: SnsKey; r: Targe
         {r.status === "publishing" && <span className="text-muted">送信中です。しばらくしてから読み込み直してください。</span>}
         {r.status === "awaiting_approval" && (
           // 自動の投稿の「確かめて送る」SNS（X など）。確かめる画面で中身を見て承認すると送る（docs/design/auto-post.md の 1.6）
-          <span className="flex flex-wrap items-baseline gap-x-2">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="font-bold text-signal">確認待ち。確認すると送ります</span>
-            <Link href={`/projects/${projectId}/auto/review`} className="text-sm font-bold text-fg underline">
+            <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/auto/review`}>
               確認する →
-            </Link>
+            </ButtonLink>
           </span>
         )}
         {r.status === "preparing" &&
@@ -248,11 +250,11 @@ function RemovedOnSns({ label, onConfirm }: { label: string; onConfirm: () => Pr
   if (!open) {
     return (
       // 説明（いつ使うか）と、押すもの（記録する）を分けて、押せるものだとひと目でわかるようにする（2026-11-10 PM の指摘）
-      <p className="text-xs text-muted">
-        {label} の画面で消したときは{" "}
-        <button type="button" onClick={() => setOpen(true)} className="font-semibold text-fg underline underline-offset-2 hover:text-primary">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+        <span>{label} の画面で消したときは</span>
+        <Button type="button" variant="secondary" size="sm" onClick={() => setOpen(true)}>
           ここで記録する
-        </button>
+        </Button>
       </p>
     );
   }
@@ -300,7 +302,7 @@ function ManualRow({ sns, r, projectId, postId }: { sns: SnsKey; r: TargetResult
         <span className="font-bold text-success">✓ 送信済み</span>
         {r.publishedAt && <span className="text-muted">{formatShort(r.publishedAt)} に記録</span>}
         {r.externalUrl && (
-          <a href={r.externalUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline">
+          <a href={r.externalUrl} target="_blank" rel="noopener noreferrer" className={buttonClass({ variant: "secondary", size: "sm" })}>
             {label} で見る
           </a>
         )}
@@ -412,7 +414,7 @@ function ManualSteps({
           <li className="flex flex-wrap items-center gap-2">
             <span className="text-muted">{n(2)}.</span>
             {m.composeUrl ? (
-              <a href={m.composeUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline">
+              <a href={m.composeUrl} target="_blank" rel="noopener noreferrer" className={buttonClass({ variant: "secondary", size: "sm" })}>
                 {youtube ? "YouTube Studio を開く" : `${label} の投稿の画面を開く`}
               </a>
             ) : (

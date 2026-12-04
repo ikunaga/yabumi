@@ -457,11 +457,11 @@ function ProposalCard({
       )}
       {adopted === null && isLatest && !readOnly && (
         <>
-          <div className="flex flex-wrap gap-x-4 gap-y-1">
+          <div className="flex flex-wrap items-center gap-2">
             {p.options.map((o) => (
-              <button key={o.title} type="button" disabled={disabled} onClick={() => onRevise(o.title)} className="text-sm font-semibold text-primary hover:underline disabled:opacity-40">
+              <Button key={o.title} type="button" variant="secondary" size="sm" disabled={disabled} onClick={() => onRevise(o.title)}>
                 「{o.title}」を変えたい
-              </button>
+              </Button>
             ))}
           </div>
           <p className="text-xs text-muted">どれも合わなければ、下の欄に思っていることをそのまま書いてください。</p>

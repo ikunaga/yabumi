@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { InlineLink } from "@/components/ui/inline-link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { sharedText } from "@/lib/notes/rules";
@@ -143,9 +143,9 @@ export function ShareReceiver({ projects, fromServer }: { projects: { id: string
     return (
       <p className="text-[14px] leading-[1.8]">
         メモはプロジェクトごとに残します。先に{" "}
-        <Link href="/projects/new" className="font-semibold underline">
+        <InlineLink href="/projects/new" className="font-semibold">
           プロジェクトをつくる
-        </Link>
+        </InlineLink>
         と、ここから残せます。
       </p>
     );

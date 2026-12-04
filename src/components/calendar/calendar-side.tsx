@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RowChevron, rowLinkClass } from "@/components/ui/row-link";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { SNS_COLOR, SnsMark } from "@/components/ui/marks";
@@ -35,7 +36,8 @@ export function CalendarSide({ stats, period, upcoming, base, week }: { stats: C
           <ul className="px-6 pb-3">
             {upcoming.map((p) => (
               <li key={p.id} className="border-t border-line first:border-t-0">
-                <Link href={`${base}/posts/${p.id}`} className="flex flex-col gap-1 py-2.5 hover:no-underline">
+                <Link href={`${base}/posts/${p.id}`} className={`flex items-center gap-2 py-2.5 ${rowLinkClass}`}>
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="flex flex-wrap items-center gap-1.5">
                     <span className="num text-[13px] text-faint">{formatShort(p.planned_at!)}</span>
                     {/* 「X は手で投稿する」を選んだ X は、手で出すとわかる印にする（概要の次の予約と同じ。2026-11-13 PMO2 の確かめ x6） */}
@@ -43,7 +45,9 @@ export function CalendarSide({ stats, period, upcoming, base, week }: { stats: C
                       <SnsMark key={t.id} sns={t.sns} byHand={isByHand(t)} />
                     ))}
                   </span>
-                  <span className="truncate text-[15px] hover:underline">{postTitle(p.body, 24)}</span>
+                  <span className="truncate text-[15px]">{postTitle(p.body, 24)}</span>
+                  </span>
+                  <RowChevron />
                 </Link>
               </li>
             ))}

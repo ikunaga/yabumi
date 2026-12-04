@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { VideoBox } from "../video-attachment";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { ErrorBanner } from "@/components/ui/feedback";
 import { SnsTag } from "@/components/ui/marks";
 import { tabClass, tabListClass } from "@/components/ui/tabs";
@@ -86,9 +86,9 @@ export function ComposeScheduledView({ c }: { c: Composer }) {
               <SnsTag sns={s} />
               <span className={`text-[14px] ${st.tone}`}>{st.text}</span>
               {awaiting.includes(s) && (
-                <Link href={reviewHref} className="ml-auto text-sm font-bold underline">
+                <ButtonLink variant="secondary" size="sm" href={reviewHref} className="ml-auto">
                   確認する →
-                </Link>
+                </ButtonLink>
               )}
             </li>
           );

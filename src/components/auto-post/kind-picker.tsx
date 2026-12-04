@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ButtonLink } from "@/components/ui/button";
 import { Badge } from "@/components/ui/chip";
 import { KIND_DESCRIPTIONS, KIND_LABELS } from "@/lib/auto-post/labels";
 import { AUTO_KINDS, AUTO_KINDS_STAGE_A, type AutoKind } from "@/lib/auto-post/types";
@@ -203,12 +204,12 @@ export function KindPicker({
               )}
               {!c.off && c.count && <p className="num mt-0.5 text-[13px] text-faint">{c.count}</p>}
               {c.off && (
-                <p className="mt-0.5 flex flex-wrap gap-x-3 text-[13px] text-fg">
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-fg">
                   <span>いまは選べません：{c.off.reason}</span>
-                  <Link href={c.off.href} className="font-bold underline">
+                  <ButtonLink variant="secondary" size="sm" href={c.off.href}>
                     {c.off.hrefLabel} →
-                  </Link>
-                </p>
+                  </ButtonLink>
+                </div>
               )}
             </div>
           );

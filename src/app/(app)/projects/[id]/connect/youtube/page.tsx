@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { buttonClass, NotReadyButton } from "@/components/ui/button";
+import { InlineExternalLink } from "@/components/ui/inline-link";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Columns } from "@/components/ui/columns";
 import { SnsMark } from "@/components/ui/marks";
@@ -62,13 +63,13 @@ export default async function ConnectYouTubePage(props: PageProps<"/projects/[id
               </ul>
               <p className="text-muted">
                 YouTube に上げると、
-                <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer" className="underline">
+                <InlineExternalLink href="https://www.youtube.com/t/terms">
                   YouTube 利用規約
-                </a>
+                </InlineExternalLink>
                 に従うことになります。Google での情報の扱いは
-                <a href="https://www.google.com/policies/privacy" target="_blank" rel="noreferrer" className="underline">
+                <InlineExternalLink href="https://www.google.com/policies/privacy">
                   Google のプライバシーポリシー
-                </a>
+                </InlineExternalLink>
                 のとおりです。
               </p>
             </section>

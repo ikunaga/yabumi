@@ -118,8 +118,10 @@ export function ComposePreview({ c }: { c: Composer }) {
                   setOverrides((o) => ({ ...o, [focus]: v }));
                 }}
               />
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() =>
                   setOverrides((o) => {
                     const next = { ...o };
@@ -127,10 +129,10 @@ export function ComposePreview({ c }: { c: Composer }) {
                     return next;
                   })
                 }
-                className="self-start text-[13px] font-semibold text-muted underline hover:text-fg"
+                className="self-start"
               >
                 共通の文面に戻す
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="flex items-center gap-2 border-t border-line pt-3">

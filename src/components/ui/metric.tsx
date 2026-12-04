@@ -53,12 +53,12 @@ export function Metric({
           {note && <span>{note}</span>}
         </p>
       )}
-      {href && <p className="mt-1.5 text-sm font-bold text-fg underline">{linkLabel} →</p>}
+      {href && <p className="mt-1.5 text-sm font-bold text-fg">{linkLabel} ›</p>}
     </>
   );
   if (href) {
     return (
-      <Link href={href} className={`${box} block text-fg hover:border-input hover:no-underline`}>
+      <Link href={href} className={`${box} block text-fg transition-colors duration-[120ms] hover:border-input hover:bg-primary-soft`}>
         {body}
       </Link>
     );

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -88,9 +87,9 @@ export function ReviewCard({ projectId, item, dueLabel, deadlineLabel, highlight
             <SnsTag key={t.targetId} sns={t.sns} />
           ))}
           は、{waiting.map((t) => SNS[t.sns].label).join("・")} の確認とは関係なく、予約の日時に送ります。
-          <Link href={postHref} className="underline">
+          <ButtonLink variant="secondary" size="sm" href={postHref}>
             中身を見る
-          </Link>
+          </ButtonLink>
         </p>
       )}
 

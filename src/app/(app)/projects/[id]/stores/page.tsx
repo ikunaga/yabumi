@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { isAppProject, isProductType, PRODUCT_TYPE_DEFS } from "@/lib/projects/product-types";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { CopyButton } from "@/components/links/link-forms";
 import { AppStoreConnectForm, AppStoreViewsForm, GooglePlayForm, RevenueCatForm, StartGooglePlayButton } from "@/components/stores/store-forms";
-import { ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { InlineExternalLink } from "@/components/ui/inline-link";
 import { Badge } from "@/components/ui/chip";
 import { HelpTip } from "@/components/ui/help";
 import { DisclosureBox } from "@/components/ui/disclosure";
@@ -59,19 +59,19 @@ function Steps({ children }: { children: ReactNode }) {
 
 function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="font-bold text-fg underline">
+    <InlineExternalLink href={href} className="font-bold text-fg">
       {children}
-    </a>
+    </InlineExternalLink>
   );
 }
 
 // 外す・やめるのボタンと、押すとどうなるかの 1 行（かっこ書きにしない。2026-11-21）
 function RemoveForm({ action, label, note }: { action: () => Promise<void>; label: string; note: string }) {
   return (
-    <form action={action} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-      <button type="submit" className="text-xs text-muted hover:text-fg hover:underline">
+    <form action={action} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <Button type="submit" variant="secondary" size="sm">
         {label}
-      </button>
+      </Button>
       <span className="text-xs text-faint">{note}</span>
     </form>
   );
@@ -101,12 +101,14 @@ export default async function StoresPage(props: PageProps<"/projects/[id]/stores
     return (
       <div className="flex flex-col gap-4">
         <PageHeader title="ストアと課金をつなぐ" />
-        <p className="rounded-lg border border-border bg-surface px-5 py-4 text-sm leading-[1.8] text-muted">
-          App Store・Google Play・RevenueCat の数字の取り込みは、宣伝するものが「アプリ」のときに使えます。いまの種類は「{isProductType(project.product_type) ? PRODUCT_TYPE_DEFS[project.product_type].label : "そのほか"}」です。
-          <Link href={`/projects/${project.id}/edit`} className="ml-1 font-bold text-fg underline">
+        <div className="flex flex-col items-start gap-2 rounded-lg border border-border bg-surface px-5 py-4 text-sm leading-[1.8] text-muted">
+          <p>
+            App Store・Google Play・RevenueCat の数字の取り込みは、宣伝するものが「アプリ」のときに使えます。いまの種類は「{isProductType(project.product_type) ? PRODUCT_TYPE_DEFS[project.product_type].label : "そのほか"}」です。
+          </p>
+          <ButtonLink variant="secondary" size="sm" href={`/projects/${project.id}/edit`}>
             プロジェクトの設定で変える
-          </Link>
-        </p>
+          </ButtonLink>
+        </div>
       </div>
     );
   }

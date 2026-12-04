@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { ImageAttachments } from "../image-attachments";
 import { VideoAttachment } from "../video-attachment";
 import { SNS } from "@/lib/sns";
@@ -45,13 +44,15 @@ export function ComposeStepImages({ c }: { c: Composer }) {
   return (
     <>
       {images.length > 0 && needImageReconnect.some((s) => selected.has(s) && !isLocked(s)) && (
-        <p className="text-[13px] leading-[1.7]">
-          <span className="mr-1.5 font-bold text-signal">● 要確認</span>
-          {needImageReconnect.filter((s) => selected.has(s)).map((s) => SNS[s].label).join("・")} に画像を送るには、つなぎ直しが要ります。
-          <Link href={connectHref} className="ml-1 font-semibold underline">
+        <div className="flex flex-col items-start gap-2">
+          <p className="text-[13px] leading-[1.7]">
+            <span className="mr-1.5 font-bold text-signal">● 要確認</span>
+            {needImageReconnect.filter((s) => selected.has(s)).map((s) => SNS[s].label).join("・")} に画像を送るには、つなぎ直しが要ります。
+          </p>
+          <ButtonLink variant="secondary" size="sm" href={connectHref}>
             つないだ SNS へ
-          </Link>
-        </p>
+          </ButtonLink>
+        </div>
       )}
       {noVideo.length > 0 && (
         <p className="text-[13px] leading-[1.7]">

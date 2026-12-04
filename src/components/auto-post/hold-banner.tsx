@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
 import { HOLD_TITLE, holdBody } from "@/lib/auto-post/holds";
 
 // 運営者が、本人の自動の投稿を止めているときの帯（docs/design/auto-post.md の「運営者が止める」）。自動の投稿の画面の上（auto/layout.tsx）に出す。
@@ -19,9 +19,9 @@ export function HeldNotice({ projectId }: { projectId: string }) {
   return (
     <div className="flex flex-col items-start gap-3 rounded-lg border border-border bg-surface px-6 py-5 max-sm:px-4">
       <p className="text-[15px]">止めている間は、自動投稿を作る・編集することはできません。</p>
-      <Link href={`/projects/${projectId}/auto`} className="text-sm text-muted underline">
+      <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/auto`}>
         ← 自動投稿
-      </Link>
+      </ButtonLink>
     </div>
   );
 }

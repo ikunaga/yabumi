@@ -480,9 +480,9 @@ export function ImageAttachments({
             </span>
           )}
           {fixedCount > 0 && (
-            <button type="button" disabled={locked} onClick={revertBulk} className="text-muted hover:text-fg hover:underline">
+            <Button type="button" variant="secondary" size="sm" disabled={locked} onClick={revertBulk}>
               まとめて元に戻す
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -515,14 +515,14 @@ export function ImageAttachments({
                   <span>
                     {image.width}×{image.height}・{formatBytes(image.sizeBytes)}
                   </span>
-                  <span className="ml-auto flex gap-3">
-                    <button type="button" disabled={locked || i === 0} onClick={() => move(i, -1)} className="font-semibold text-primary hover:underline disabled:text-muted disabled:no-underline" aria-label={`${i + 1} 枚目を前へ`}>
+                  <span className="ml-auto flex gap-2">
+                    <button type="button" disabled={locked || i === 0} onClick={() => move(i, -1)} className={rowAction} aria-label={`${i + 1} 枚目を前へ`}>
                       ↑ 前へ
                     </button>
-                    <button type="button" disabled={locked || i === images.length - 1} onClick={() => move(i, 1)} className="font-semibold text-primary hover:underline disabled:text-muted disabled:no-underline" aria-label={`${i + 1} 枚目を後ろへ`}>
+                    <button type="button" disabled={locked || i === images.length - 1} onClick={() => move(i, 1)} className={rowAction} aria-label={`${i + 1} 枚目を後ろへ`}>
                       ↓ 後ろへ
                     </button>
-                    <button type="button" disabled={locked} onClick={() => remove(image)} className="text-muted hover:text-fg hover:underline">
+                    <button type="button" disabled={locked} onClick={() => remove(image)} className={rowAction}>
                       削除
                     </button>
                   </span>
@@ -579,7 +579,7 @@ export function ImageAttachments({
                     </button>
                   )}
                   {image.original && (
-                    <button type="button" disabled={locked} onClick={() => revert(image)} className="text-muted hover:text-fg hover:underline">
+                    <button type="button" disabled={locked} onClick={() => revert(image)} className={rowAction}>
                       元に戻す
                     </button>
                   )}

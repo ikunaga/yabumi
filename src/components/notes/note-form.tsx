@@ -251,14 +251,14 @@ export function NoteForm({
           <span className="min-w-0 flex-1 text-xs leading-[1.6] text-muted">
             {picked.error ? <span className="font-semibold text-danger">{picked.error}</span> : uploading ? "画像を上げています…" : "画像を添えました（撮った場所などの情報は消します）"}
           </span>
-          <button type="button" onClick={drop} className="shrink-0 px-2 text-sm text-muted hover:text-fg hover:underline">
+          <Button type="button" variant="secondary" size="sm" onClick={drop} className="shrink-0">
             外す
-          </button>
+          </Button>
         </div>
       ) : (
-        <button type="button" onClick={() => inputRef.current?.click()} className="w-fit text-sm font-semibold text-primary hover:underline">
+        <Button type="button" variant="secondary" size="sm" onClick={() => inputRef.current?.click()} className="w-fit">
           ＋ 写真・スクリーンショットを添える（1 枚）
-        </button>
+        </Button>
       )}
 
       {error && (

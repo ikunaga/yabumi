@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { BandCloseButton } from "@/components/ui/band-close";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { DisclosureBox } from "@/components/ui/disclosure";
 
 // ホーム画面に追加する案内の部品（2026-11-21 オーナーのタスク。PM 了承）。
@@ -169,9 +168,9 @@ export function AddToHomeBand({ pushReady }: { pushReady: boolean }) {
           スマホのホーム画面に追加する
         </Button>
       ) : (
-        <Link href="/settings/add-to-home" className="shrink-0 font-semibold whitespace-nowrap text-primary hover:underline">
+        <ButtonLink variant="secondary" size="sm" href="/settings/add-to-home" className="shrink-0">
           やり方を見る →
-        </Link>
+        </ButtonLink>
       )}
       <BandCloseButton label="スマホのホーム画面に追加する案内を閉じる" className="max-sm:ml-auto" onClick={close} />
     </aside>

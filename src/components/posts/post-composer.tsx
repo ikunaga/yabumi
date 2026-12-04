@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { ErrorBanner, SuccessBanner } from "@/components/ui/feedback";
 import { ComposeStart } from "./compose-start";
 import { NotePicker } from "./note-picker";
@@ -19,7 +18,7 @@ import { ComposeStepBar } from "./compose/step-bar";
 import { ComposeSummary } from "./compose/summary";
 import { ComposeSentView } from "./compose/sent-view";
 import { ComposeScheduledView } from "./compose/scheduled-view";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { COMPOSE_STEPS, nextBlockedReason, type StepNo } from "@/lib/posts/compose-steps";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ComposePreview } from "./compose/preview";
@@ -101,16 +100,16 @@ export function PostComposer(props: ComposerProps) {
         {!steps && !detail && start}
         {/* 予約済みの投稿を編集している間は、詳細の画面に戻れる（保存していない変更は残らない） */}
         {c.scheduledSaved && c.stepInUrl && (
-          <Link href={`/projects/${projectId}/posts/${postId}`} className="text-[15px] font-bold text-fg underline">
+          <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/posts/${postId}`}>
             変更せずに戻る
-          </Link>
+          </ButtonLink>
         )}
         {/* 送った投稿の「送った SNS には送り直さない」は、読むだけの画面の「ほかの SNS にも送る」の横に出す（2026-11-10 PM の指摘） */}
         {postId && !sentAny && props.savedStatus !== "scheduled" && !waitingReview && <span className="text-[15px] text-faint">保存済み</span>}
         {!postId && (props.draftsCount ?? 0) > 0 && (
-          <Link href={`/projects/${projectId}/drafts`} className="text-[15px] font-bold text-fg underline">
+          <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/drafts`}>
             下書きから続ける・<span className="num">{props.draftsCount}</span> 本
-          </Link>
+          </ButtonLink>
         )}
         {steps && (
           <span className="ml-auto flex items-center gap-3">

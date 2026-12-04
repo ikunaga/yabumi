@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ButtonLink } from "@/components/ui/button";
+import { RowChevron, rowLinkClass } from "@/components/ui/row-link";
+import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/chip";
 import { HelpTip } from "@/components/ui/help";
@@ -49,7 +50,7 @@ function CommentRow({ c, now }: { c: CommentView; now: Date }) {
 function OpenLink({ sns, url, reply = true }: { sns: SnsKey; url: string | null; reply?: boolean }) {
   if (!url) return <span className="text-sm text-faint">{SNS[sns].label} のリンクがありません</span>;
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-primary underline">
+    <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClass({ variant: "secondary", size: "sm" })}>
       {SNS[sns].label} で開{reply ? "いて返信する" : "く"} ↗
     </a>
   );
@@ -71,8 +72,9 @@ export function PostCommentsCard({ projectId, p, now }: { projectId: string; p: 
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex min-w-0 items-center gap-2">
               <SnsMark sns="x" />
-              <Link href={`/projects/${projectId}/posts/${p.postId}`} className="min-w-0 truncate font-bold hover:underline">
-                {p.title}
+              <Link href={`/projects/${projectId}/posts/${p.postId}`} className={`flex min-w-0 items-center gap-1.5 font-bold ${rowLinkClass}`}>
+                <span className="truncate">{p.title}</span>
+                <RowChevron />
               </Link>
             </div>
             <p className="num text-sm text-muted">{counts(p)}</p>
@@ -87,8 +89,9 @@ export function PostCommentsCard({ projectId, p, now }: { projectId: string; p: 
       <div className="flex flex-col gap-1 px-6 pt-5 max-sm:px-4 max-sm:pt-4">
         <div className="flex min-w-0 items-center gap-2">
           <SnsMark sns={p.sns} />
-          <Link href={`/projects/${projectId}/posts/${p.postId}`} className="min-w-0 truncate font-bold hover:underline">
-            {p.title}
+          <Link href={`/projects/${projectId}/posts/${p.postId}`} className={`flex min-w-0 items-center gap-1.5 font-bold ${rowLinkClass}`}>
+            <span className="truncate">{p.title}</span>
+            <RowChevron />
           </Link>
         </div>
         <p className="num text-sm text-muted">{counts(p)}</p>
@@ -160,9 +163,9 @@ export function CommentsReconnectNotice({ projectId, sns }: { projectId: string;
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-border bg-surface px-5 py-3 text-sm max-sm:px-4">
       <b className="text-signal">● 要確認</b>
       {sns.map((s) => SNS[s].label).join("・")} のコメントを見るには、つなぎ直しが要ります。
-      <Link href={projectSettingsHref(projectId, "sns")} className="ml-2 font-bold text-fg underline">
+      <ButtonLink variant="secondary" size="sm" href={projectSettingsHref(projectId, "sns")} className="ml-2">
         つないだ SNS へ
-      </Link>
+      </ButtonLink>
       <HelpTip label="つなぎ直すと変わること">
         つなぎ直すと、SNS の画面で「コメントを読む権限」を許可できます。許可すると、yabumi で送信済みの投稿のコメントを読みに行きます。読むのは、送ってから 7 日までの、書いた人の名前・本文・日時です。コメントは 30 日で消え、AI には送りません。
       </HelpTip>

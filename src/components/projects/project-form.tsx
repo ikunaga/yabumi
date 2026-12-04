@@ -333,19 +333,21 @@ export function ProjectForm({
                   placeholder="https://…"
                   aria-label="リンク先の URL"
                 />
-                <button type="button" onClick={() => setDests((rows) => rows.filter((r) => r.key !== d.key))} className="text-sm text-muted hover:text-fg hover:underline">
+                <Button type="button" variant="secondary" size="sm" onClick={() => setDests((rows) => rows.filter((r) => r.key !== d.key))}>
                   外す
-                </button>
+                </Button>
               </div>
             ))}
             {dests.length < MAX_DESTINATIONS && (
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => setDests((rows) => [...rows, { key: Math.max(-1, ...rows.map((r) => r.key)) + 1, id: null, kind: RECOMMENDED_DESTINATIONS[productType][0], label: "", url: "" }])}
-                className="self-start text-sm font-bold text-fg underline"
+                className="self-start"
               >
                 ＋ リンク先を追加
-              </button>
+              </Button>
             )}
           </fieldset>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { chipClass } from "@/components/ui/chip";
 import { HelpTip } from "@/components/ui/help";
 import { Term } from "@/components/ui/term";
@@ -100,9 +100,9 @@ export function ComposeStepWrite({ c, steps = false }: { c: Composer; steps?: bo
             {splitSns.map((s) => SNS[s].label).join("・")} は SNS ごとの文面で送ります。{bodyUnused ? "この本文は使いません。" : ""}本文をあとで編集しても、SNS ごとの文面は変わりません。
           </span>
           {splitSns.map((s) => (
-            <button key={s} type="button" onClick={() => editOverride(s)} className="font-semibold text-fg underline underline-offset-2">
+            <Button key={s} type="button" variant="secondary" size="sm" onClick={() => editOverride(s)}>
               {SNS[s].label} 用の文面を編集
-            </button>
+            </Button>
           ))}
         </p>
       )}
@@ -158,9 +158,9 @@ function RoadmapItemHint({ item, onInsert }: { item: { title: string; detail: st
       </p>
       <p className="text-[15px] font-bold">{item.title}</p>
       {item.detail && <p className="text-muted">{item.detail}</p>}
-      <button type="button" onClick={onInsert} className="self-start font-semibold underline">
+      <Button type="button" variant="secondary" size="sm" onClick={onInsert} className="self-start">
         題と説明を本文に入れる
-      </button>
+      </Button>
     </div>
   );
 }
@@ -169,12 +169,14 @@ function RoadmapItemHint({ item, onInsert }: { item: { title: string; detail: st
 function SelfWrittenHint({ projectId, count }: { projectId: string; count: number }) {
   if (count >= SELF_WRITTEN_ENOUGH) {
     return (
-      <p className="text-[13px] text-muted">
-        自分で書いた送信済みの投稿が {SELF_WRITTEN_ENOUGH} 本たまりました。AI があなたの書き方を読み取れます。
-        <Link href={`/projects/${projectId}/plan?open=voice`} className="ml-1 font-semibold text-fg underline underline-offset-2">
+      <div className="flex flex-col items-start gap-2">
+        <p className="text-[13px] text-muted">
+          自分で書いた送信済みの投稿が {SELF_WRITTEN_ENOUGH} 本たまりました。AI があなたの書き方を読み取れます。
+        </p>
+        <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/plan?open=voice`}>
           書き方を読み取る
-        </Link>
-      </p>
+        </ButtonLink>
+      </div>
     );
   }
   return (

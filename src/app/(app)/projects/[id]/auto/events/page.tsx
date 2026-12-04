@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
 import { notFound } from "next/navigation";
 import { EventsEditor } from "@/components/auto-post/events-editor";
 import { PageHeader } from "@/components/ui/page-header";
@@ -18,9 +18,9 @@ export default async function AutoEventsPage(props: PageProps<"/projects/[id]/au
 
   return (
     <div className="flex flex-col gap-5 max-sm:gap-4">
-      <Link href={`/projects/${project.id}/auto`} className="text-sm text-muted underline">
+      <ButtonLink variant="secondary" size="sm" href={`/projects/${project.id}/auto`} className="self-start">
         ← 自動投稿
-      </Link>
+      </ButtonLink>
       <PageHeader
         title="お知らせ・季節の予定"
         sub={events.length > 0 ? `${events.length} 件` : undefined}

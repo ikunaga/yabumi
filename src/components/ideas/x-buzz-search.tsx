@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { ErrorBanner } from "@/components/ui/feedback";
 import { callAction } from "@/lib/client-errors";
 import type { XPostPick } from "@/lib/ideas/x-post";
@@ -135,7 +135,7 @@ function XBuzzItem({ post, picked, onPick }: { post: XBuzzPost; picked: boolean;
           <Button type="button" size="sm" variant="secondary" onClick={onPick} aria-pressed={picked}>
             {picked ? "元にしました" : "この投稿を元にする"}
           </Button>
-          <a href={post.url} {...ext} className="text-sm text-muted underline">
+          <a href={post.url} {...ext} className={buttonClass({ variant: "secondary", size: "sm" })}>
             X で見る
           </a>
         </div>

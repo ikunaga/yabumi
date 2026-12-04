@@ -20,7 +20,7 @@ const IGNORE_LINE = "ui-wording-ignore";
 const IGNORE_FILE = "ui-wording-ignore-file";
 
 // 文の中にそのまま入る要素（ここの中の文字は、外の文とつなぐ）
-const INLINE_TAGS = new Set(["span", "strong", "b", "em", "a", "code", "small", "kbd", "Term", "Link"]);
+const INLINE_TAGS = new Set(["span", "strong", "b", "em", "a", "code", "small", "kbd", "Term", "Link", "InlineLink", "InlineExternalLink"]);
 const JA = /[぀-ヿ㐀-鿿]/;
 
 function sourceFiles(dir: string): string[] {

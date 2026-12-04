@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { InlineExternalLink } from "@/components/ui/inline-link";
 import { getTikTokCreator } from "@/lib/sns/tiktok/actions";
 import { callAction } from "@/lib/client-errors";
 import { PRIVACY_LABEL, commercialLabel, consentDeclaration, type PrivacyLevel } from "@/lib/sns/tiktok/publish";
@@ -194,9 +195,9 @@ export function ComposeTikTok({ c }: { c: Composer }) {
             {declaration.text.split(/(Branded Content Policy|Music Usage Confirmation)/).map((part, i) => {
               const link = declaration.links.find((l) => l.label === part);
               return link ? (
-                <a key={i} href={link.href} target="_blank" rel="noreferrer" className="underline">
+                <InlineExternalLink key={i} href={link.href}>
                   {part}
-                </a>
+                </InlineExternalLink>
               ) : (
                 <span key={i}>{part}</span>
               );

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
 import { glossaryHref, type GlossaryKey } from "@/lib/glossary/terms";
 import { useEffect, useRef, useState } from "react";
 import { claimTip, type ShownTip } from "@/lib/learning/actions";
@@ -27,12 +27,14 @@ export function LearningTip({ trigger, when = true, className = "" }: { trigger:
   if (!tip || hidden) return null;
   return (
     <p role="status" className={`flex items-start gap-2 rounded-md bg-surface2 px-3 py-2 text-[13px] leading-[1.7] ${className}`}>
-      <span className="min-w-0 flex-1">
-        <b>ひとこと：</b>
-        {tip.text}
-        <Link href={glossaryHref(tip.term.key as GlossaryKey)} className="ml-1 font-semibold whitespace-nowrap text-primary hover:underline">
+      <span className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+        <span>
+          <b>ひとこと：</b>
+          {tip.text}
+        </span>
+        <ButtonLink variant="secondary" size="sm" href={glossaryHref(tip.term.key as GlossaryKey)}>
           {tip.term.label}をくわしく →
-        </Link>
+        </ButtonLink>
       </span>
       <button type="button" aria-label="ひとことを閉じる" onClick={() => setHidden(true)} className="shrink-0 rounded px-1 text-base leading-none text-muted hover:text-fg">
         ×

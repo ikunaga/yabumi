@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { chipClass } from "@/components/ui/chip";
 import { HelpTip } from "@/components/ui/help";
 import { SendProgress } from "../send-progress";
@@ -119,13 +118,15 @@ export function ComposeStepSend({ c, steps = false, previewBelow = false }: { c:
           {toSend.includes("tiktok") && <ComposeTikTok c={c} />}
           {toSend.includes("youtube") && <ComposeYouTube c={c} />}
           {previewBelow && (
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
               onClick={() => document.getElementById("compose-preview")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-              className="self-start text-[13px] font-semibold text-fg underline underline-offset-2"
+              className="self-start"
             >
               送る前に、SNS ごとの見え方を確認する ↓
-            </button>
+            </Button>
           )}
           {nowMain && confirmSend ? (
             // 今すぐ送るは取り消しにくいので、送り先の SNS の名前を出して確かめる
@@ -159,18 +160,18 @@ export function ComposeStepSend({ c, steps = false, previewBelow = false }: { c:
             {!fe.plannedAt && mainBlocker === missingConnectMessage && (
               <>
                 {" "}
-                <Link href={connectHref} className="font-semibold text-fg underline">
+                <ButtonLink variant="secondary" size="sm" href={connectHref}>
                   つなぐ →
-                </Link>
+                </ButtonLink>
               </>
             )}
             {/* どのステップで直すかを添える（ステップの画面のとき。いまのステップで直すものと、つなぐものは除く） */}
             {steps && !fe.plannedAt && fixAt !== null && fixAt !== composeStep && mainBlocker !== missingConnectMessage && (
               <>
                 {" "}
-                <button type="button" onClick={() => goStep(fixAt)} className="font-semibold text-fg underline">
+                <Button type="button" variant="secondary" size="sm" onClick={() => goStep(fixAt)}>
                   「{fixAt} {COMPOSE_STEPS[fixAt - 1].label}」を編集 →
-                </button>
+                </Button>
               </>
             )}
           </p>

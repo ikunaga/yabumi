@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { scheduleText } from "@/components/auto-post/format";
 import { PlanControls } from "@/components/auto-post/plan-controls";
 import { PlanSample } from "@/components/auto-post/plan-sample";
 import { PlanStatusMark } from "@/components/auto-post/status-mark";
 import { ReviewFlow } from "@/components/auto-post/review-why";
+import { ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader, EmptyState } from "@/components/ui/card";
 import { Badge } from "@/components/ui/chip";
 import { DisclosureBox } from "@/components/ui/disclosure";
@@ -66,9 +66,9 @@ export default async function AutoPlanPage(props: PageProps<"/projects/[id]/auto
   return (
     <div className="flex flex-col gap-5 max-sm:gap-4">
       <div className="flex flex-col gap-3">
-        <Link href={`${base}/auto`} className="text-sm text-muted underline">
+        <ButtonLink variant="secondary" size="sm" href={`${base}/auto`} className="self-start">
           ← 自動投稿
-        </Link>
+        </ButtonLink>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <div className="flex min-w-0 flex-col gap-1">
             <h1 className="flex flex-wrap items-center gap-x-3 text-[28px] leading-tight font-bold max-sm:text-[24px]">
@@ -91,9 +91,9 @@ export default async function AutoPlanPage(props: PageProps<"/projects/[id]/auto
           {typeof skippedPost === "string" && isUuid(skippedPost) && (
             <>
               {" "}
-              <Link href={`/projects/${project.id}/posts/${skippedPost}`} className="font-bold underline">
+              <ButtonLink variant="secondary" size="sm" href={`/projects/${project.id}/posts/${skippedPost}`}>
                 飛ばした投稿を見る →
-              </Link>
+              </ButtonLink>
             </>
           )}
         </SuccessBanner>
@@ -195,12 +195,10 @@ function PlanImage({ projectId, planId, image, format }: { projectId: string; pl
     return (
       <span className="flex flex-col gap-0.5">
         <span>{autoImageLabel(image)}</span>
-        <span className="text-sm text-muted">
-          フォーマットでは、画像を決めていません。{" "}
-          <Link href={formatsHref} className="whitespace-nowrap underline">
-            フォーマットで画像を決める →
-          </Link>
-        </span>
+        <span className="text-sm text-muted">フォーマットでは、画像を決めていません。</span>
+        <ButtonLink variant="secondary" size="sm" href={formatsHref} className="mt-1 self-start">
+          フォーマットで画像を決める →
+        </ButtonLink>
       </span>
     );
   // 前に保存した設定が、いまのフォーマットと合わない（フォーマットにあとから画像・見出しを足した）ときは、いま保存されているとおりに出し、編集を促す
@@ -210,20 +208,20 @@ function PlanImage({ projectId, planId, image, format }: { projectId: string; pl
       <span className="flex flex-col gap-0.5">
         <span>{autoImageLabel(image)}</span>
         <span className="text-sm text-muted">
-          いまの画像の設定は、フォーマット「{format.name}」と違います。この設定を編集して保存すると、フォーマットのとおりにつくります。{" "}
-          <Link href={`/projects/${projectId}/auto/${planId}/edit`} className="whitespace-nowrap underline">
-            設定を編集する →
-          </Link>
+          いまの画像の設定は、フォーマット「{format.name}」と違います。この設定を編集して保存すると、フォーマットのとおりにつくります。
         </span>
+        <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/auto/${planId}/edit`} className="mt-1 self-start">
+          設定を編集する →
+        </ButtonLink>
       </span>
     );
   return (
     <span className="flex flex-col gap-0.5">
       <span>画像{format.hasHeadline ? "と、画像に重ねる文字" : ""}は、フォーマット「{format.name}」で決めたとおりにつくります。</span>
       {format.imageSpec && <span className="num text-sm text-muted">{format.imageSpec}</span>}
-      <Link href={formatsHref} className="self-start text-sm underline">
+      <ButtonLink variant="secondary" size="sm" href={formatsHref} className="mt-1 self-start">
         フォーマットを編集 →
-      </Link>
+      </ButtonLink>
     </span>
   );
 }
@@ -272,9 +270,9 @@ function RunRow({ run, results, projectId }: { run: AutoRun; results: RunTargetR
           </span>
         ))}
         {run.postId && (
-          <Link href={`/projects/${projectId}/posts/${run.postId}`} className="text-sm font-bold underline">
+          <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/posts/${run.postId}`}>
             見る
-          </Link>
+          </ButtonLink>
         )}
       </div>
     </li>

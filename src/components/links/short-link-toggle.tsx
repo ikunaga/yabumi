@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import Link from "next/link";
+import { InlineLink } from "@/components/ui/inline-link";
 import { HelpTip } from "@/components/ui/help";
 import { Term } from "@/components/ui/term";
 import { findLinkableUrls, planShortLinks, substitutesBodyLinks, type ShortLinkPlan } from "@/lib/links/rules";
@@ -35,16 +35,16 @@ export function ShortLinkToggle({
   const hasUrl = (targets.length ? targets.map((t) => t.text) : [body]).some((t) => findLinkableUrls(t).length > 0);
   const plan = planShortLinks(targets);
   const linksPage = (
-    <Link href={`/projects/${projectId}/links`} className="underline">
+    <InlineLink href={`/projects/${projectId}/links`}>
       短縮リンク
-    </Link>
+    </InlineLink>
   );
   const profileHint = (
     <>
       X は本文に URL があると 1 本ごとの費用が上がる（約 2 円 → 約 30 円）ので、X で数えるなら、プロフィールに置くリンクを短縮リンクにするのがおすすめです（
-      <Link href={`/projects/${projectId}/plan?open=profile#plan-profile-head`} className="underline">
+      <InlineLink href={`/projects/${projectId}/plan?open=profile#plan-profile-head`}>
         アカウントの方針の「{sectionNumber("profile")} 名前とプロフィール」
-      </Link>
+      </InlineLink>
       から作れます）。
     </>
   );
@@ -87,9 +87,9 @@ export function ShortLinkToggle({
       "この送り先では付きません",
       <>
         選んだ送り先の {skippedText(plan.skipped)}では本文の URL を置き換えません。押された回数は、プロフィールに置くリンクを短縮リンクにすると数えられます（
-        <Link href={`/projects/${projectId}/plan?open=profile#plan-profile-head`} className="underline">
+        <InlineLink href={`/projects/${projectId}/plan?open=profile#plan-profile-head`}>
           アカウントの方針の「{sectionNumber("profile")} 名前とプロフィール」
-        </Link>
+        </InlineLink>
         から作れます）。
       </>,
     );

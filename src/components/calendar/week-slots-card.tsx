@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help";
 import { SnsMark } from "@/components/ui/marks";
@@ -20,9 +20,9 @@ export function WeekSlotsCard({ week, base }: { week: WeekPace | null; base: str
       {!week ? (
         <div className="flex flex-col items-start gap-2 px-6 pb-5 max-sm:px-4">
           <p className="text-[15px] text-faint">週の回数を決めると出ます</p>
-          <Link href={`${base}/plan`} className="text-[14px] text-muted underline hover:text-fg">
+          <ButtonLink variant="secondary" size="sm" href={`${base}/plan`}>
             「アカウントの方針」で決める
-          </Link>
+          </ButtonLink>
         </div>
       ) : (
         <div className="flex flex-col gap-3 px-6 pb-5 max-sm:px-4">
@@ -49,9 +49,9 @@ export function WeekSlotsCard({ week, base }: { week: WeekPace | null; base: str
             ))}
           </ul>
           {open > 0 && (
-            <Link href={`${base}/compose`} className="self-start text-[14px] text-muted underline hover:text-fg">
+            <ButtonLink variant="secondary" size="sm" href={`${base}/compose`} className="self-start">
               投稿をつくる
-            </Link>
+            </ButtonLink>
           )}
         </div>
       )}

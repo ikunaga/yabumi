@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { AiThinking } from "@/components/ui/ai-thinking";
-import { Button, NotReadyButton } from "@/components/ui/button";
+import { Button, buttonClass, NotReadyButton } from "@/components/ui/button";
 import { ErrorBanner } from "@/components/ui/feedback";
 import { HelpTip } from "@/components/ui/help";
 import { chipClass } from "@/components/ui/chip";
@@ -207,24 +207,26 @@ export function TidyDraftPanel({ projectId, aiEnabled, current, sns, onReplace, 
           </div>
         )}
         {aiEnabled && (
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="sm"
             aria-expanded={directionOpen}
             aria-controls="tidy-direction"
             onClick={() => setDirectionOpen((o) => !o)}
-            className="text-left text-[13px] font-semibold text-fg underline-offset-2 hover:underline"
+            className="h-auto! min-h-8 py-1 text-left whitespace-normal!"
           >
             {summary ? `整え方: ${summary}` : "整え方を選ぶ"}
             <span aria-hidden className={`ml-1 inline-block text-[10px] text-muted transition-transform ${directionOpen ? "rotate-180" : ""}`}>
               ▼
             </span>
-          </button>
+          </Button>
         )}
         <span className="text-xs text-muted">{!hasText ? (format ? "本文を書くか、フォーマットの変数に言葉を入れると押せます" : "本文を話すか書くと押せます") : !hasSns ? "送り先の SNS を選ぶと押せます。note と Substack では使えません" : format ? "フォーマットに沿って・1 回 5〜15 円ほど" : "1 回 5〜15 円ほど"}</span>
         {hasText && !hasSns && onPickSns && (
-          <button type="button" onClick={onPickSns} className="text-xs font-semibold text-primary hover:underline">
+          <Button type="button" variant="secondary" size="sm" onClick={onPickSns}>
             送り先を選ぶ →
-          </button>
+          </Button>
         )}
         <HelpTip label="AI で投稿に整える">
           話した言葉や、思いつくまま書いた文を、投稿の案にします。言いたいことを 1 つに絞り、SNS ごとの字数に収めます。形の違う案を 2〜3 個出します。案は編集してから使えます。あなたが言っていない数字・できごと・感想は加えません。口調・やらないこと・ハッシュタグは、アカウントの方針に合わせます。口調・長さ・ねらい・絵文字は「整え方を選ぶ」で変えられます。AI は最近のはやりを知らないので、はやりには合わせません。1 回 5〜15 円ほどかかります。
@@ -247,33 +249,41 @@ export function TidyDraftPanel({ projectId, aiEnabled, current, sns, onReplace, 
           className="flex scroll-mt-20 scroll-mb-24 flex-col gap-1 max-sm:scroll-mt-3 rounded-md bg-primary-soft px-3 py-2 text-sm text-fg outline-none focus-visible:shadow-[0_0_0_2px_var(--primary)]"
         >
           {adopted.kept ? (
-            <p>
-              「{adoptedOption.label}」の案を使いました。SNS ごとに文面が違うので、{split.map((s) => SNS[s].label).join("・")} の文面に入れました。共通の本文は変わりません。
-              {split.map((s) => (
-                <button key={s} type="button" className={`ml-2 ${linkClass}`} onClick={() => onEditOverride(s)}>
-                  {SNS[s].label} 用の文面を見る
-                </button>
-              ))}
-            </p>
+            <>
+              <p>
+                「{adoptedOption.label}」の案を使いました。SNS ごとに文面が違うので、{split.map((s) => SNS[s].label).join("・")} の文面に入れました。共通の本文は変わりません。
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                {split.map((s) => (
+                  <button key={s} type="button" className={linkClass} onClick={() => onEditOverride(s)}>
+                    {SNS[s].label} 用の文面を見る
+                  </button>
+                ))}
+              </div>
+            </>
           ) : (
-            <p>
-              「{adoptedOption.label}」の案を使いました。本文に入れました。{" "}
-              <button type="button" className={linkClass} onClick={onShowBody}>
+            <>
+              <p>「{adoptedOption.label}」の案を使いました。本文に入れました。</p>
+              <button type="button" className={`self-start ${linkClass}`} onClick={onShowBody}>
                 本文を見る
               </button>
-            </p>
+            </>
           )}
           {!adopted.kept && split.length > 0 && adopted.main && (
-            <p className="text-[13px] text-muted">
-              {split.map((s) => SNS[s].label).join("・")} は {SNS[adopted.main].label} と字数が違うので、SNS ごとの文面に入れました。
-              {split.map((s) => (
-                <button key={s} type="button" className={`ml-2 ${linkClass}`} onClick={() => onEditOverride(s)}>
-                  {SNS[s].label} 用の文面を編集
-                </button>
-              ))}
-            </p>
+            <>
+              <p className="text-[13px] text-muted">
+                {split.map((s) => SNS[s].label).join("・")} は {SNS[adopted.main].label} と字数が違うので、SNS ごとの文面に入れました。
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                {split.map((s) => (
+                  <button key={s} type="button" className={linkClass} onClick={() => onEditOverride(s)}>
+                    {SNS[s].label} 用の文面を編集
+                  </button>
+                ))}
+              </div>
+            </>
           )}
-          <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <div className="mt-1 flex flex-wrap items-center gap-2">
             {!showOptions && (
               <button type="button" className={linkClass} onClick={() => setShowOptions(true)}>
                 ほかの案を見る
@@ -287,7 +297,7 @@ export function TidyDraftPanel({ projectId, aiEnabled, current, sns, onReplace, 
                 もう一度整える<span className="ml-1 text-xs font-normal text-muted">1 回 5〜15 円ほど</span>
               </button>
             )}
-          </p>
+          </div>
         </div>
       )}
 
@@ -329,7 +339,7 @@ export function TidyDraftPanel({ projectId, aiEnabled, current, sns, onReplace, 
   );
 }
 
-const linkClass = "font-semibold text-primary underline-offset-2 hover:underline disabled:cursor-not-allowed disabled:text-faint";
+const linkClass = buttonClass({ variant: "secondary", size: "sm" });
 
 const noopSubscribe = () => () => {};
 
@@ -379,15 +389,15 @@ function DirectionPicker({ value, onChange, onClose }: { value: TidyDirection; o
       <p className="text-xs leading-[1.7] text-muted">
         どの整え方でも、書いていないことは加えません。アカウントの方針の「やらないこと」も守ります。選んだ整え方は、この端末で次も使います。
       </p>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
+      <div className="flex flex-wrap items-center gap-2">
         {!isDefaultDirection(value) && (
-          <button type="button" onClick={() => onChange(DEFAULT_DIRECTION)} className="font-semibold text-muted underline-offset-2 hover:text-fg hover:underline">
+          <Button type="button" variant="secondary" size="sm" onClick={() => onChange(DEFAULT_DIRECTION)}>
             アカウントの方針どおりに戻す
-          </button>
+          </Button>
         )}
-        <button type="button" onClick={onClose} className="font-semibold text-fg underline-offset-2 hover:underline">
+        <Button type="button" variant="secondary" size="sm" onClick={onClose}>
           閉じる
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -496,9 +506,9 @@ function TidyWaiting({ startedAt, cards, onCancel }: { startedAt: number | null;
   return (
     <div ref={box} className="flex flex-col gap-3">
       <AiThinking kind="tidy" startedAt={startedAt} note={`${TIDY_WAIT}かかります。待っている間も本文は書けます`} className="rounded-lg border border-primary bg-primary-soft px-4 py-3.5">
-        <button type="button" onClick={onCancel} className="font-semibold text-fg underline-offset-2 hover:underline">
+        <Button type="button" variant="secondary" size="sm" onClick={onCancel}>
           やめる
-        </button>
+        </Button>
       </AiThinking>
       <ul aria-hidden className="flex flex-col gap-3">
         {Array.from({ length: cards }, (_, i) => (

@@ -1,10 +1,10 @@
 "use client";
 
 import { guardAction } from "@/lib/client-errors";
-import Link from "next/link";
 import { type ReactNode, useActionState, useEffect, useState } from "react";
 import type { AuthFormState } from "@/lib/auth/actions";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { InlineLink } from "@/components/ui/inline-link";
 import { ErrorBanner, SuccessBanner } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/field";
 import { ConsentCheck } from "@/components/legal/consent-check";
@@ -104,9 +104,9 @@ export function AuthForm({
         <p className="text-[14px] leading-7 text-muted">
           {state.email && <>送り先: {state.email}。</>}
           メールアドレスを間違えたときは{" "}
-          <button type="button" onClick={() => setReopenedFor(state)} className="font-semibold underline">
+          <Button type="button" variant="secondary" size="sm" onClick={() => setReopenedFor(state)}>
             入れ直す
-          </button>
+          </Button>
         </p>
       )}
       <form action={formAction} noValidate hidden={sent} className="flex flex-col gap-5">
@@ -144,9 +144,9 @@ export function AuthForm({
           </Field>
         )}
         {mode === "login" && (
-          <Link href="/forgot-password" className="-mt-3 self-end text-[14px] font-semibold underline">
+          <ButtonLink variant="secondary" size="sm" href="/forgot-password" className="-mt-3 self-end">
             パスワードを忘れた
-          </Link>
+          </ButtonLink>
         )}
         {mode === "reset" && (
           <Field label="新しいパスワード（確認）" htmlFor="confirm">
@@ -158,13 +158,13 @@ export function AuthForm({
         {mode === "signup" && (
           <p className="text-[14px] leading-[1.7] text-muted">
             登録すると、{LEGAL.minAge} 歳以上であることと、
-            <Link href="/terms" target="_blank" className="underline">
+            <InlineLink href="/terms" target="_blank">
               利用規約
-            </Link>
+            </InlineLink>
             と
-            <Link href="/privacy" target="_blank" className="underline">
+            <InlineLink href="/privacy" target="_blank">
               プライバシーポリシー
-            </Link>
+            </InlineLink>
             に同意したものとします。
           </p>
         )}
@@ -174,9 +174,9 @@ export function AuthForm({
       </form>
       <p className="text-center text-[14px] text-muted">
         {c.switchText}{" "}
-        <Link href={c.switchHref} className="font-semibold underline">
+        <ButtonLink variant="secondary" size="sm" href={c.switchHref}>
           {c.switchLink}
-        </Link>
+        </ButtonLink>
       </p>
     </div>
   );

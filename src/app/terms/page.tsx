@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { InlineLink } from "@/components/ui/inline-link";
 import { Bullets, Clauses, ExternalLink, LegalPage, LegalSection } from "@/components/legal/legal-page";
 import { LEGAL, operatorLabel, orPending } from "@/lib/legal/info";
 
@@ -21,9 +21,9 @@ export default function TermsPage() {
       lead={
         <p>
           この規約は、yabumi（以下「本サービス」）を使うときの、利用者と運営者 {operator}（以下「運営者」）との約束です。登録する前にお読みください。登録した時点で、この規約と
-          <Link href="/privacy" className="underline">
+          <InlineLink href="/privacy">
             プライバシーポリシー
-          </Link>
+          </InlineLink>
           に同意したものとします。
         </p>
       }
@@ -158,9 +158,9 @@ export default function TermsPage() {
       <LegalSection id="withdraw" n={next()} title="退会">
         <p>
           利用者は、「ログインと退会」の画面からいつでも退会できます。退会すると、預かっている情報は
-          <Link href="/privacy#retention" className="underline">
+          <InlineLink href="/privacy#retention">
             プライバシーポリシー
-          </Link>
+          </InlineLink>
           のとおり消えます。SNS に投稿したものは消えないので、消したいときは退会の前に取り消してください。
         </p>
       </LegalSection>

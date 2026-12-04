@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useTransition } from "react";
 import { FormatEditor } from "@/components/formats/format-manager";
 import { AiThinking } from "@/components/ui/ai-thinking";
@@ -123,17 +122,21 @@ export function WinnersScreen({
                   <p className="ml-7 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
                     <span className="text-muted">フォーマット「{w.formatName}」で書いた投稿です</span>
                     {w.autoPlanId ? (
-                      <Link href={`${base}/auto/${w.autoPlanId}/edit`} className="font-bold underline">
+                      <ButtonLink variant="secondary" size="sm" href={`${base}/auto/${w.autoPlanId}/edit`}>
                         回す回数を見直す →
-                      </Link>
+                      </ButtonLink>
                     ) : w.formatSeries && !held ? (
-                      <Link href={`${base}/auto/new?format=${w.formatId}&post=${w.postId}`} className="font-bold underline">
+                      <ButtonLink variant="secondary" size="sm" href={`${base}/auto/new?format=${w.formatId}&post=${w.postId}`}>
                         このフォーマットで自動で回す →
-                      </Link>
+                      </ButtonLink>
                     ) : !w.formatSeries ? (
-                      <Link href={`${base}/formats`} className="font-bold underline">
-                        AI が考える変数を決めると、自動で回せます →
-                      </Link>
+                      // 文とボタンに分ける（ボタンにしたら説明の文に見えた。2026-12-04 ja-copy-reviewer の指摘）
+                      <>
+                        <span className="text-muted">変数を「毎回 AI が考える」にすると、自動投稿に使えます。</span>
+                        <ButtonLink variant="secondary" size="sm" href={`${base}/formats`}>
+                          フォーマットを編集 →
+                        </ButtonLink>
+                      </>
                     ) : null}
                   </p>
                 )}
@@ -237,9 +240,9 @@ export function WinnersScreen({
                 </ButtonLink>
               </span>
             ) : (
-              <Link href={`${base}/compose`} className="font-bold underline">
+              <ButtonLink variant="secondary" size="sm" href={`${base}/compose`} className="self-start max-sm:h-auto max-sm:min-h-8 max-sm:py-1 max-sm:whitespace-normal">
                 投稿をつくるの「フォーマットから」で使う →
-              </Link>
+              </ButtonLink>
             )}
           </span>
         </SuccessBanner>
@@ -275,9 +278,9 @@ function NoWinners({ view, base }: { view: WinnersView; base: string }) {
         </ul>
       )}
       {waiting.length > 0 && (
-        <Link href={`${base}/compose`} className="text-[14px] font-bold underline">
+        <ButtonLink variant="secondary" size="sm" href={`${base}/compose`} className="self-start">
           投稿をつくる →
-        </Link>
+        </ButtonLink>
       )}
     </Card>
   );

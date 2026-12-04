@@ -7,6 +7,7 @@ import { AutoPostPrefsForm } from "@/components/settings/auto-post-prefs-form";
 import { autoPostMailEnabled } from "@/lib/auto-post/mail";
 import { CommentPrefsForm } from "@/components/settings/comment-prefs-form";
 import { NotificationPrefsForm } from "@/components/settings/notification-prefs-form";
+import { ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Columns } from "@/components/ui/columns";
 import { PageHeader } from "@/components/ui/page-header";
@@ -71,11 +72,13 @@ export default async function NotificationSettingsPage() {
                   <PushSettings />
                 </div>
               </Card>
-              <Card className="px-6 py-5 text-sm leading-[1.7] text-muted max-sm:px-4">
-                メールは <span className="break-all text-fg">{user.email}</span> に届きます。メールの最後の「このお知らせのメールを止める」からも、ログインせずに止められます。
-                <Link href="/settings" className="ml-1 font-semibold text-fg hover:underline">
+              <Card className="flex flex-col items-start gap-2 px-6 py-5 text-sm leading-[1.7] text-muted max-sm:px-4">
+                <p>
+                  メールは <span className="break-all text-fg">{user.email}</span> に届きます。メールの最後の「このお知らせのメールを止める」からも、ログインせずに止められます。
+                </p>
+                <ButtonLink variant="secondary" size="sm" href="/settings">
                   ログインと退会
-                </Link>
+                </ButtonLink>
               </Card>
             </>
           }

@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { AiThinking } from "@/components/ui/ai-thinking";
-import { Button, NotReadyButton } from "@/components/ui/button";
+import { Button, ButtonLink, NotReadyButton } from "@/components/ui/button";
 import { draftPostFormats } from "@/lib/ai/post-format-actions";
 import type { FormatProposal } from "@/lib/ai/post-format-ai";
 import { Input, Textarea } from "@/components/ui/field";
@@ -111,9 +110,9 @@ export function FormatManager({
   const left = MAX_POST_FORMATS - formats.length;
   const addable = examples.filter((e) => !formats.some((f) => f.name === e.name));
   const backLink = (label: string, to: FormatsView) => (
-    <button type="button" onClick={() => (setConfirmDelete(false), go(to))} className="self-start text-sm text-muted underline hover:text-fg">
+    <Button type="button" variant="secondary" size="sm" onClick={() => (setConfirmDelete(false), go(to))} className="self-start">
       ← {label}
-    </button>
+    </Button>
   );
 
   // ===== 編集の画面 =====
@@ -270,9 +269,9 @@ export function FormatManager({
         actions={
           <>
             {back && (
-              <Link href={back.href} className="text-sm underline">
+              <ButtonLink variant="secondary" size="sm" href={back.href}>
                 ← {back.label}
-              </Link>
+              </ButtonLink>
             )}
             {add}
           </>

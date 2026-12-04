@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useTransition } from "react";
 import { AiThinking } from "@/components/ui/ai-thinking";
-import { Button, NotReadyButton } from "@/components/ui/button";
+import { Button, ButtonLink, NotReadyButton } from "@/components/ui/button";
 import { ErrorBanner } from "@/components/ui/feedback";
 import { Textarea } from "@/components/ui/field";
 import { HelpTip } from "@/components/ui/help";
@@ -163,12 +162,10 @@ export function VoiceFields({ v, projectId, aiEnabled, selfWritten, exampleHeads
               <li key={c}>{c}</li>
             ))}
           </ul>
-          <p className="text-xs text-muted">
-            どちらに合わせるか決めて、口調か、下の書き方を編集してください。
-            <Link href={`/projects/${projectId}/plan?open=pillars`} className="ml-1 underline">
-              口調を編集
-            </Link>
-          </p>
+          <p className="text-xs text-muted">どちらに合わせるか決めて、口調か、下の書き方を編集してください。</p>
+          <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/plan?open=pillars`} className="mt-1 self-start">
+            口調を編集
+          </ButtonLink>
         </div>
       )}
 
@@ -190,9 +187,9 @@ export function VoiceFields({ v, projectId, aiEnabled, selfWritten, exampleHeads
               return (
                 <li key={id} className="flex items-center gap-2">
                   <span className="min-w-0 flex-1 truncate">{it?.head ?? exampleHeads[id] ?? "選んだ投稿"}</span>
-                  <button type="button" onClick={() => setExamples((xs) => xs.filter((x) => x !== id))} className="text-xs text-muted underline hover:text-fg">
+                  <Button type="button" variant="secondary" size="sm" className="shrink-0" onClick={() => setExamples((xs) => xs.filter((x) => x !== id))}>
                     外す
-                  </button>
+                  </Button>
                 </li>
               );
             })}

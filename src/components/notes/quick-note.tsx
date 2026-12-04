@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
 import { useSelectedLayoutSegments } from "next/navigation";
 import { type MouseEvent, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -116,9 +116,9 @@ export function QuickNote({ projects, projectId, variant }: { projects: Project[
                 className="fixed inset-x-4 bottom-[calc(72px+env(safe-area-inset-bottom)+14px)] z-30 mx-auto flex max-w-md items-center justify-between gap-3 rounded-lg bg-pop px-4 py-3 text-sm text-on-pop shadow-pop sm:bottom-6"
               >
                 <span className="font-semibold">{saved.message}</span>
-                <Link href={`/projects/${saved.projectId}/notes`} className="shrink-0 font-semibold text-pop-link underline" onClick={() => setSaved(null)}>
+                <ButtonLink variant="secondary" size="sm" href={`/projects/${saved.projectId}/notes`} className="shrink-0" onClick={() => setSaved(null)}>
                   ネタ帳を開く
-                </Link>
+                </ButtonLink>
               </div>
             )}
           </>,

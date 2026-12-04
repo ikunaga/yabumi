@@ -38,7 +38,8 @@ export function SnsPreview({ sns, text, title, projectName, images, length, acco
       {folded && (
         <>
           …{" "}
-          <button type="button" onClick={() => setExpanded(true)} className="text-muted hover:underline">
+          {/* SNS の見え方をまねた「もっと見る」。本物の SNS と同じく、下線も枠もない灰色の文字にする（見本なので、ボタンの決まりの外） */}
+          <button type="button" onClick={() => setExpanded(true)} className="text-muted hover:text-fg">
             {spec.fold!.more}
           </button>
         </>

@@ -15,7 +15,9 @@ const variants: Record<Variant, string> = {
   // 押すものは黒（決定 D33）。二番手は白地に灰の枠
   primary: `bg-primary font-bold text-on-primary hover:bg-primary-hover ${mutedFill}`,
   secondary: `border border-input bg-surface font-semibold text-fg hover:border-muted hover:bg-subtle ${faded}`,
-  text: `text-muted hover:text-fg hover:underline ${faded}`,
+  // 三番手（やめる・閉じるなど）。文字だけだと押せるものに見えないので、ふだんからうすい面を付ける。下線は使わない
+  // （2026-12-04 オーナーの指示「下線の文字だけのボタンを撲滅して」）
+  text: `bg-subtle font-semibold text-fg hover:bg-subtle-hover ${faded}`,
   danger: `bg-danger font-bold text-surface hover:bg-danger-hover ${faded}`,
   // 暗い帯（bg-band）の中の主ボタン（白）
   inverse: `bg-on-band font-bold text-band hover:opacity-90 ${faded}`,
@@ -33,8 +35,7 @@ export function buttonClass({
   size = "md",
   className = "",
 }: { variant?: Variant; size?: Size; className?: string } = {}) {
-  const pad = variant === "text" ? "px-2" : "";
-  return `${base} ${variants[variant]} ${sizes[size]} ${pad} ${className}`;
+  return `${base} ${variants[variant]} ${sizes[size]} ${className}`;
 }
 
 type Common = { variant?: Variant; size?: Size };

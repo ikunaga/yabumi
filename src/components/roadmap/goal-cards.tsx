@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
 import type { ReactNode } from "react";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/chip";
@@ -205,9 +205,9 @@ export function ActionsCard({ actions, thisWeek, projectId }: { actions: GoalKpi
       <CardHeader
         title="週の投稿の本数"
         action={
-          <Link href={`/projects/${projectId}/plan?open=first_month`} className="text-[14px] text-primary hover:underline">
+          <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/plan?open=first_month`}>
             変える
-          </Link>
+          </ButtonLink>
         }
       />
       {rows.length ? (

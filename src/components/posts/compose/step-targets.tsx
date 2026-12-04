@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { OpenButton } from "@/components/ui/open-button";
 import { chipClass } from "@/components/ui/chip";
 import { LearningTip } from "@/components/learning/learning-tip";
 import { Input } from "@/components/ui/field";
@@ -108,9 +108,9 @@ export function ComposeStepTargets({ c }: { c: Composer }) {
         {connected.length === 0 && mode !== "all_sent" && (
           <p className="text-[13px] text-muted">
             Instagram や X に yabumi から送るには、先に SNS をつなぎます。{" "}
-            <Link href={connectHref} className="font-semibold text-fg underline">
+            <ButtonLink variant="secondary" size="sm" href={connectHref}>
               先に SNS をつなぐ →
-            </Link>
+            </ButtonLink>
           </p>
         )}
       </fieldset>
@@ -175,9 +175,9 @@ function TargetHashtags({ c }: { c: Composer }) {
         })}
       </ul>
       {/* いつものタグ（プロジェクトの設定。2026-11-17）。新しい投稿のこの欄に最初から入る */}
-      <Link href={`/projects/${projectId}/edit#default-hashtags`} className="self-start text-sm font-bold text-fg underline">
+      <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/edit#default-hashtags`} className="self-start">
         いつものタグを決める →
-      </Link>
+      </ButtonLink>
     </fieldset>
   );
 }
@@ -200,9 +200,8 @@ function QuoteTag({ id, onRemove }: { id: string; onRemove: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-line bg-surface2 px-3.5 py-2 text-[13px]">
       <span className="font-bold">引用:</span>
-      <a href={url} target="_blank" rel="noopener noreferrer" className="num min-w-0 break-all text-primary hover:underline">
-        x.com/i/web/status/{id}
-      </a>
+      <span className="num min-w-0 break-all">x.com/i/web/status/{id}</span>
+      <OpenButton href={url} />
       <Button type="button" variant="text" size="sm" onClick={onRemove} className="ml-auto">
         引用をやめる
       </Button>

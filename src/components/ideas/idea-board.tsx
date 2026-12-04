@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { OpenButton } from "@/components/ui/open-button";
 import { DeleteThreadButton } from "@/components/ai/delete-thread-button";
 import { AiThinking } from "@/components/ui/ai-thinking";
 import { Button, ButtonLink, NotReadyButton } from "@/components/ui/button";
@@ -409,9 +409,9 @@ export function IdeaBoard({ projectId, repoFullName, githubReady, aiEnabled, aiB
                 <h2 id="ideas-step-2" ref={headingRef} tabIndex={-1} className={heading}>
                   {STEP2_TITLE[source]}
                 </h2>
-                <button type="button" onClick={() => go(1)} className="text-[13px] text-muted underline hover:text-fg">
+                <Button type="button" variant="secondary" size="sm" onClick={() => go(1)}>
                   材料を変える
-                </button>
+                </Button>
               </div>
 
               {source === "commits" &&
@@ -427,9 +427,9 @@ export function IdeaBoard({ projectId, repoFullName, githubReady, aiEnabled, aiB
                     </div>
                     <p className="flex flex-wrap items-center gap-1.5 text-[13px] text-faint">
                       <span className="break-all">{repoFullName}</span>
-                      <Link href={`/projects/${projectId}/github`} className="underline">
+                      <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/github`}>
                         変える
-                      </Link>
+                      </ButtonLink>
                       <HelpTip label="読むもの">.env や鍵などのファイルは読まず、コミットの中身は yabumi に残しません。</HelpTip>
                     </p>
                   </fieldset>
@@ -523,9 +523,9 @@ export function IdeaBoard({ projectId, repoFullName, githubReady, aiEnabled, aiB
                         );
                       })}
                     </ul>
-                    <Link href={`/projects/${projectId}/notes`} className="w-fit text-[13px] text-muted underline hover:text-fg">
+                    <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/notes`} className="w-fit">
                       ネタ帳を開く
-                    </Link>
+                    </ButtonLink>
                   </fieldset>
                 ) : (
                   <div className="flex flex-wrap items-center gap-3 rounded-md border border-line bg-surface2 px-4 py-3 text-[15px]">
@@ -560,13 +560,13 @@ export function IdeaBoard({ projectId, repoFullName, githubReady, aiEnabled, aiB
                     placeholder="伝えたいことを一言（短くて大丈夫です）"
                   />
                   {sources.includes("plan") && (
-                    <p className="text-[13px] text-faint">
-                      思いつかないときは
-                      <button type="button" onClick={() => setSource("plan")} className="mx-0.5 text-muted underline hover:text-fg">
-                        「アカウントの方針から」
-                      </button>
-                      を選ぶと、柱ごとに AI が出します。
-                    </p>
+                    // 文の途中のボタンをやめ、文の下に置く（2026-12-04 PM の判断 Q5）
+                    <div className="flex flex-col items-start gap-1.5">
+                      <p className="text-[13px] text-faint">思いつかないときは、アカウントの方針からネタを出せます。</p>
+                      <Button type="button" variant="secondary" size="sm" onClick={() => setSource("plan")}>
+                        「アカウントの方針から」に切り替える
+                      </Button>
+                    </div>
                   )}
                 </div>
               )}
@@ -584,9 +584,9 @@ export function IdeaBoard({ projectId, repoFullName, githubReady, aiEnabled, aiB
               {source === "plan" && (
                 <p className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-surface2 px-4 py-3 text-[15px]">
                   入力はいりません
-                  <Link href={`/projects/${projectId}/plan`} className="ml-auto text-[13px] text-muted underline hover:text-fg">
+                  <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/plan`} className="ml-auto">
                     アカウントの方針を見る
-                  </Link>
+                  </ButtonLink>
                 </p>
               )}
 
@@ -611,9 +611,9 @@ export function IdeaBoard({ projectId, repoFullName, githubReady, aiEnabled, aiB
                   <HelpTip label="投稿の柱">
                     アカウントの方針で決めると、ネタが投稿のテーマに沿います。決めなくても出せます。
                   </HelpTip>
-                  <Link href={`/projects/${projectId}/plan`} className="text-muted underline hover:text-fg">
+                  <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/plan`}>
                     アカウントの方針
-                  </Link>
+                  </ButtonLink>
                 </p>
               )}
 
@@ -779,10 +779,8 @@ function IdeaCard({
           <ul className="flex flex-col gap-1.5 leading-[1.7]">
             {idea.commits.map((c) => (
               <li key={c.sha}>
-                {c.note}{" "}
-                <a href={`https://github.com/${repoFullName}/commit/${c.sha}`} target="_blank" rel="noopener noreferrer" className="font-mono text-xs underline">
-                  {c.sha.slice(0, 7)}
-                </a>
+                {c.note} <span className="font-mono text-xs text-muted">{c.sha.slice(0, 7)}</span>
+                <OpenButton href={`https://github.com/${repoFullName}/commit/${c.sha}`} className="ml-2 align-middle" />
               </li>
             ))}
           </ul>
@@ -792,9 +790,8 @@ function IdeaCard({
       {quote && (
         <p className="text-[13px] text-muted">
           元にした投稿:{" "}
-          <a href={quote.url} target="_blank" rel="noopener noreferrer" className="break-all underline hover:text-fg">
-            {quote.url.replace(/^https:\/\//, "")}
-          </a>
+          <span className="break-all">{quote.url.replace(/^https:\/\//, "")}</span>
+          <OpenButton href={quote.url} className="ml-2 align-middle" />
         </p>
       )}
 
@@ -802,9 +799,9 @@ function IdeaCard({
         {adoptedPostId ? (
           <>
             <span className="text-sm font-bold text-success">✓ 下書きにしました</span>
-            <Link href={`/projects/${projectId}/posts/${adoptedPostId}`} className="text-sm font-semibold underline">
+            <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/posts/${adoptedPostId}`}>
               下書きを開く
-            </Link>
+            </ButtonLink>
           </>
         ) : (
           <Button size="sm" disabled={disabled} onClick={onAdopt}>
@@ -813,9 +810,9 @@ function IdeaCard({
         )}
         {quote &&
           (quote.postId ? (
-            <Link href={`/projects/${projectId}/posts/${quote.postId}`} className="text-sm font-semibold underline">
+            <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/posts/${quote.postId}`}>
               引用の下書きを開く
-            </Link>
+            </ButtonLink>
           ) : (
             <Button variant="secondary" size="sm" disabled={disabled} onClick={quote.onAdopt}>
               {quote.saving ? "下書きにしています…" : "この投稿を引用して X に投稿をつくる"}

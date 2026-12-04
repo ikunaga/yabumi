@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
+import { InlineLink } from "@/components/ui/inline-link";
 import { hasToneBySns, isSplitBySns, pillarsBySns, pillarSnsLabel, type Pillar } from "@/lib/plan/pillars";
 import { SNS, SNS_KEYS, type SnsKey } from "@/lib/sns";
 import { DisclosureBox } from "@/components/ui/disclosure";
@@ -30,16 +31,16 @@ export function PlanHints({ projectId, hints, sns = [] }: { projectId: string; h
     <DisclosureBox label="アカウントの方針を表示" className="text-sm">
       <div className="flex flex-col gap-2.5 leading-[1.7]">
         {!empty && (
-          <Link href={planHref} className="self-end text-xs font-semibold text-primary hover:underline">
+          <ButtonLink variant="secondary" size="sm" href={planHref} className="self-end">
             アカウントの方針を編集
-          </Link>
+          </ButtonLink>
         )}
         {empty ? (
           <p className="text-muted">
             まだアカウントの方針がありません。
-            <Link href={planHref} className="font-semibold text-primary hover:underline">
+            <InlineLink href={planHref} className="font-semibold text-primary">
               「アカウントの方針」
-            </Link>
+            </InlineLink>
             で投稿のテーマと口調を決めると、ここに出ます。
           </p>
         ) : (

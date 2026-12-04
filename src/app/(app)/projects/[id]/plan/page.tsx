@@ -3,6 +3,7 @@ import { destinationCandidates, listDestinations } from "@/lib/projects/destinat
 import { isProductType } from "@/lib/projects/product-types";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { AutoBackButton } from "@/components/auto-post/auto-back-button";
 import { AccountPlanEditor, PlanProgressCard } from "@/components/plan/account-plan-editor";
 import { ButtonLink, NotReadyButton } from "@/components/ui/button";
 import { Columns } from "@/components/ui/columns";
@@ -25,7 +26,8 @@ export const metadata: Metadata = { title: "アカウントの方針" };
 export default async function PlanPage(props: PageProps<"/projects/[id]/plan">) {
   const { id } = await props.params;
   // ?open=profile のように、開いておくセクションを指定できる（作成画面の短縮リンクの案内から「名前とプロフィール」へ）
-  const { open } = await props.searchParams;
+  // ?back= は自動投稿のウィザードの「発信のテーマを決める →」から来たとき（ウィザードに戻るボタン。src/lib/auto-post/back.ts）
+  const { open, back } = await props.searchParams;
   // id だけで読めるので、まとめて並べて読む（待ち時間を縮める）
   const supabase = await createClient();
   const [stored, project, accounts, links, registered, goals, selfWritten] = await Promise.all([
@@ -69,6 +71,7 @@ export default async function PlanPage(props: PageProps<"/projects/[id]/plan">) 
 
   return (
     <div className="flex flex-col gap-5 max-sm:gap-4">
+      <AutoBackButton projectId={id} back={back} />
       {/* 主な入口は AI との会話。空欄を自分で埋めるのは、中身を確かめて直すとき */}
       <PageHeader
         title="アカウントの方針"

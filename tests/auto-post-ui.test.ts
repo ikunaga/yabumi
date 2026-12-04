@@ -79,9 +79,9 @@ describe("「何を」のカード", () => {
     expect(off).toEqual({
       series: "/projects/p1/formats?back=auto-new&new=choose",
       notes: "/projects/p1/notes",
-      pillars: "/projects/p1/plan",
+      pillars: "/projects/p1/plan?open=pillars",
       events: null,
-      product: "/projects/p1/edit",
+      product: "/projects/p1/edit#destinations",
     });
     expect(cards[0].off?.hrefLabel).toBe("フォーマットをつくる");
   });

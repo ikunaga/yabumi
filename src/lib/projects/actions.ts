@@ -1,5 +1,6 @@
 "use server";
 
+import { readAutoBack } from "@/lib/auto-post/back";
 import { revalidatePath } from "next/cache";
 import { isProductType, type ProductType } from "./product-types";
 import { redirect } from "next/navigation";
@@ -86,8 +87,10 @@ export async function updateProject(
 
   revalidatePath("/projects");
   revalidatePath(`/projects/${id}`, "layout");
-  // 設定の画面に戻り、保存したことを知らせる
-  redirect(`/projects/${id}/edit?done=saved`);
+  // 設定の画面に戻り、保存したことを知らせる。自動投稿のウィザードから来たときは、戻るボタンの ?back= も付ける
+  // （決まった形の値だけ。形が違えば付けない。src/lib/auto-post/back.ts）
+  const back = formData.get("back");
+  redirect(`/projects/${id}/edit?done=saved${readAutoBack(id, back) ? `&back=${encodeURIComponent(back as string)}` : ""}`);
 }
 
 // 失敗したときは { error } を返し、編集の画面に出す

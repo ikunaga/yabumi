@@ -1,7 +1,7 @@
 import "server-only";
 import { imageSpecText, readFormatImage } from "@/lib/post-formats/image";
 import { cleanSeries, fixedBodySeries, isSeries, type FormatSeries } from "@/lib/post-formats/series";
-import { formatSlots, readFormatHashtags } from "@/lib/post-formats/schema";
+import { formatSlots, readFormatHashtags, readFormatSns } from "@/lib/post-formats/schema";
 import { readDefaultHashtags, tagsAfterFormat } from "@/lib/projects/default-hashtags";
 import { isSnsKey, type SnsKey } from "@/lib/sns";
 import { metricsState, type MetricsState } from "./metrics-state";
@@ -81,7 +81,7 @@ export type SeriesFormatCard = {
   bodyVars: string[];
   body: string;
   xTags: string[];
-  // フォーマットに覚えた送り先（feat/format-targets の formatSns でつなぐ。空なら「どこに」は今までどおりの初めの値）
+  // フォーマットに覚えた送り先（post_formats.sns。ウィザードが formatSns で「どこに」の初めの値にする。空なら今までどおり）
   sns: SnsKey[];
 };
 
@@ -100,7 +100,7 @@ export async function loadMaterialCounts(projectId: string): Promise<AutoMateria
   const db = await createClient();
   const [notes, formats, destinations, events, project] = await Promise.all([
     db.from("idea_notes").select("id, media_files(id)").eq("project_id", projectId).is("used_at", null),
-    db.from("post_formats").select("id, name, body, series, example, image, hashtags, post_format_rounds(count)").eq("project_id", projectId).order("created_at"),
+    db.from("post_formats").select("id, name, body, series, example, image, hashtags, sns, post_format_rounds(count)").eq("project_id", projectId).order("created_at"),
     db.from("project_destinations").select("id, label").eq("project_id", projectId).order("position"),
     db.from("project_events").select("id", { count: "exact", head: true }).eq("project_id", projectId),
     db.from("projects").select("default_hashtags").eq("id", projectId).maybeSingle(),
@@ -129,7 +129,7 @@ export async function loadMaterialCounts(projectId: string): Promise<AutoMateria
         bodyVars: formatSlots(f.body),
         body: f.body,
         xTags: tagsAfterFormat(readFormatHashtags(f.hashtags), defaults, "x"),
-        sns: [] as SnsKey[],
+        sns: readFormatSns(f.sns),
       })),
     plainFormats: withSeries.filter(({ series }) => series.vars.length === 0).map(({ f }) => ({ id: f.id, name: f.name })),
     destinations: destinations.data.map((d) => ({ id: d.id, label: d.label })),

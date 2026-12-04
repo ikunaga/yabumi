@@ -50,6 +50,7 @@ import { ImagePicker } from "./image-picker";
 import { clearWizardSnapshot, readWizardSnapshot, writeWizardSnapshot } from "./wizard-snapshot";
 import { SampleCard } from "./sample-card";
 import { AUTO_POST_ESTIMATE_USD } from "@/lib/ai/pricing";
+import { formatSns } from "@/lib/post-formats/targets";
 import { USD_JPY, xMonthYen, xPostYen } from "@/lib/sns/x/pricing";
 
 // 自動の投稿を始める・直す（docs/design/auto-post.md の 1.4・1.5・1.7）。
@@ -178,7 +179,8 @@ export function PlanWizard(p: Props) {
   // フォーマットに覚えた送り先のうち、自動で送れるもの（なければ null）
   const formatTargets = (formatId: string): AutoTargets | null => {
     const f = p.materials.seriesFormats.find((x) => x.id === formatId);
-    const sns = (f?.sns ?? []).filter((s) => autoSns.includes(s) && !(f?.fixedBody && s === "x"));
+    // 自動で送れる SNS のうちつないだもの（本文が毎回同じ形なら X は外す）。src/lib/post-formats/targets.ts の formatSns
+    const sns = f ? formatSns(f.sns, autoSns.filter((s) => !(f.fixedBody && s === "x"))).use : [];
     return sns.length ? Object.fromEntries(sns.map((s) => [s, TARGET_MODES[s][0]])) : null;
   };
   const [targetsTouched, setTargetsTouched] = useState(false);
@@ -405,7 +407,7 @@ export function PlanWizard(p: Props) {
         <>
           <Card className="flex flex-col gap-4 px-6 py-5 max-sm:px-4 max-sm:py-4">
             <div className="flex items-center gap-2">
-              <h2 className="text-[18px] font-bold max-sm:text-[16px]">送る SNS</h2>
+              <h2 className="text-[18px] font-bold max-sm:text-[16px]">送り先</h2>
               <HelpTip label="送り方の違い">
                 「自動で送る」は、作った文をあなたが見なくても、決めた時刻に送ります。「確認して送る」は、作ったら通知します。中身を見て「送る」を押したものだけ送ります。X・TikTok・YouTube
                 は、各社の決まりで「確認して送る」だけです。理由は、SNS ごとの「?」に書いてあります。yabumi から note・Substack には送れません。yabumi の下書きに入った文をコピーして、貼ってください。

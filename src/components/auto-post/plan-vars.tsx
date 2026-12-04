@@ -17,10 +17,10 @@ export function PlanVarsFields({ series, bodyVars, value, onChange }: { series: 
     onChange(next);
   };
   return (
-    <section className="flex flex-col gap-3 rounded-md border border-border bg-surface px-4 py-3" aria-label="自分で入れる変数の決め方">
+    <section className="flex flex-col gap-3 rounded-md border border-border bg-surface px-4 py-3" aria-label="変数の入れ方">
       <div className="flex flex-col gap-1">
-        <p className="text-[15px] font-bold">自分で入れる変数の決め方</p>
-        <p className="text-xs leading-[1.7] text-muted">このフォーマットには、投稿をつくるときに自分で入れる変数があります。自動投稿での入れ方を選んでください。</p>
+        <p className="text-[15px] font-bold">変数の入れ方</p>
+        <p className="text-xs leading-[1.7] text-muted">このフォーマットには、投稿をつくるときに入れる変数があります。自動投稿での入れ方を選んでください。</p>
       </div>
       {hand.map((v) => {
         const c = value[v.name];
@@ -30,14 +30,14 @@ export function PlanVarsFields({ series, bodyVars, value, onChange }: { series: 
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-sm font-bold">{`{${v.name}}`}</span>
               {bodyVars.includes(v.name) ? <Badge tone="info">本文</Badge> : <Badge tone="success">画像</Badge>}
-              {!c && <Badge tone="signal">要確認</Badge>}
+              {!c && <Badge tone="signal">まだ選んでいません</Badge>}
             </div>
             <div className="flex flex-wrap gap-1.5">
               <Choice on={how === "value"} onClick={() => how !== "value" && set(v.name, { value: "" })}>
-                毎回同じ言葉を入れる
+                ここで決めた言葉を毎回入れる
               </Choice>
               <Choice on={how === "ai"} onClick={() => how !== "ai" && set(v.name, { instruction: "" })}>
-                自動投稿では AI に考えてもらう
+                毎回ちがう言葉を AI が考える
               </Choice>
             </div>
             {c && "value" in c && (

@@ -36,6 +36,8 @@ export function ImagePicker(p: {
   formatImageSpec?: string | null;
   // フォーマットの画面へ（戻ってこられるように back を付けたもの）
   formatsHref: string;
+  // 選んだフォーマットの編集の画面（一覧ではなく。2026-12-04 オーナーの指摘）
+  formatEditHref?: string;
   value: AutoImage | null;
   onChange: (v: AutoImage | null) => void;
   photo: { enabled: boolean; acknowledged: boolean };
@@ -85,7 +87,7 @@ export function ImagePicker(p: {
             画像{p.formatHasHeadline ? "と、画像に重ねる文字" : ""}は、フォーマット「{p.formatName}」で決めたとおりにつくります。
           </p>
           {p.formatImageSpec && <p className="num text-sm text-muted">{p.formatImageSpec}</p>}
-          <ButtonLink variant="secondary" size="sm" href={p.formatsHref} className="self-start">
+          <ButtonLink variant="secondary" size="sm" href={p.formatEditHref ?? p.formatsHref} className="self-start">
             フォーマットを編集 →
           </ButtonLink>
         </div>
@@ -93,7 +95,7 @@ export function ImagePicker(p: {
       {p.kind === "series" && !p.formatHasImage && (
         <div className="flex flex-col items-start gap-2">
           <p className="text-sm text-muted">フォーマットでは、画像を決めていません。下から選んでください。</p>
-          <ButtonLink variant="secondary" size="sm" href={p.formatsHref}>
+          <ButtonLink variant="secondary" size="sm" href={p.formatEditHref ?? p.formatsHref}>
             フォーマットで画像を決める →
           </ButtonLink>
         </div>

@@ -9,7 +9,7 @@ import { Card, EmptyState } from "@/components/ui/card";
 import { SuccessBanner } from "@/components/ui/feedback";
 import { SnsTag } from "@/components/ui/marks";
 import { PageHeader } from "@/components/ui/page-header";
-import { KIND_LABELS, heldReasonText } from "@/lib/auto-post/labels";
+import { KIND_LABELS, firstRunText, heldReasonText, isSampleFailCode, sampleFailText } from "@/lib/auto-post/labels";
 import { getAutoPostHold, listAutoPlans, listAutoReviewItems, listUpcomingAutoRuns } from "@/lib/auto-post/queries";
 import { MAX_AUTO_PLANS } from "@/lib/auto-post/schema";
 import type { SnsKey } from "@/lib/sns";
@@ -29,7 +29,7 @@ function dueText(iso: string): string {
 // 自動の投稿の一覧（docs/design/auto-post.md の 1.6・1.7）。上に確認待ちの帯、「これからの投稿」（設定ごとに次の 1 件）、「自動投稿の設定」（設定ごとのカード）
 // 入口は「…」（その他）・概要の帯・カレンダー（投稿をつくるには置かない。2026-11-18 オーナーの指示）
 export default async function AutoListPage(props: PageProps<"/projects/[id]/auto">) {
-  const [{ id }, { started, sample }] = await Promise.all([props.params, props.searchParams]);
+  const [{ id }, { started, sample, plan: startedPlanId }] = await Promise.all([props.params, props.searchParams]);
   const project = await getProject(id);
   if (!project) notFound();
   const now = new Date();
@@ -46,6 +46,13 @@ export default async function AutoListPage(props: PageProps<"/projects/[id]/auto
   const active = plans.filter((p) => p.status === "active").length;
   const full = plans.length >= MAX_AUTO_PLANS;
   const firstReview = reviews.find((r) => r.kind === "first_review");
+  // 始めた自動投稿（?plan=）。1 回目がいつ・どこに出るかを、その設定で書く（確認して送る SNS があれば確認待ち）
+  const startedPlan = typeof startedPlanId === "string" ? plans.find((p) => p.id === startedPlanId) : undefined;
+  const firstRun = startedPlan
+    ? firstRunText({ leadHours: startedPlan.leadHours, review: Object.values(startedPlan.targets).includes("review") })
+    : firstReview
+      ? "1 回目の投稿ができたら、送る前に確認してください。"
+      : "1 回目の投稿ができたら、通知でお知らせします。";
 
   return (
     <div className="flex flex-col gap-5 max-sm:gap-4">
@@ -78,12 +85,8 @@ export default async function AutoListPage(props: PageProps<"/projects/[id]/auto
       {started === "1" && (
         <SuccessBanner>
           自動投稿をはじめました。
-          {sample === "used"
-            ? "テストでつくった投稿を 1 回目として送ります。"
-            : sample === "failed"
-              ? "テストでつくった投稿は、1 回目に使えませんでした。"
-              : ""}
-          {sample === "used" ? "" : firstReview ? "1 回目の投稿ができたら、送る前に確認してください。" : "1 回目の投稿ができたら、通知でお知らせします。"}
+          {sample === "used" ? "テストでつくった投稿を 1 回目として送ります。" : isSampleFailCode(sample) ? sampleFailText(sample) : ""}
+          {sample === "used" || sample === "held" ? "" : firstRun}
         </SuccessBanner>
       )}
 

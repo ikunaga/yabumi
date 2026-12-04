@@ -22,7 +22,7 @@ import { readAutoImage, toPlan } from "./plan-row";
 import { headlineSettingsSchema } from "@/lib/media/edit-schema";
 import { dueTimes } from "./schedule";
 import type { AutoPlan, AutoRunReason, AutoRunStatus, AutoStopReason } from "./types";
-import { STOP_REASON_TEXT, X_LINK_SERIES_TOO_LONG, X_LINK_TOO_LONG } from "./labels";
+import { STOP_REASON_TEXT, X_LINK_SERIES_TOO_LONG, X_LINK_TOO_LONG, type SampleFailCode } from "./labels";
 import { autoPostMailEnabled, mailAutoNotices, type AutoMailDeps } from "./mail";
 import { TIMEOUT_DETAIL } from "./labels";
 import { settleStaleReservations } from "@/lib/ai/budget";
@@ -1101,7 +1101,7 @@ export async function makeSample(
 // 回し方を保存する前の見本で使う、仮の回し方の id（auto_runs を読まない）
 export const NO_PLAN_ID = "00000000-0000-0000-0000-000000000000";
 
-export type AdoptOutcome = { ok: true; status: AutoRunStatus; dueAt: string } | { ok: false; detail: string };
+export type AdoptOutcome = { ok: true; status: AutoRunStatus; dueAt: string } | { ok: false; code: SampleFailCode; detail: string };
 
 // この見本を最初の回にする（新しく作った回し方だけ。Q8）。見本は 1 回だけ使える（使ったら消す）。
 // 保存した回し方と、見本を作ったときの設定が同じで、確かめで引っかかっていない見本だけ。最初の送る時刻の回として投稿を作り、
@@ -1109,8 +1109,8 @@ export type AdoptOutcome = { ok: true; status: AutoRunStatus; dueAt: string } | 
 export async function adoptSample(admin: Db, args: { ownerId: string; planId: string; sampleId: string; now?: Date }): Promise<AdoptOutcome> {
   const now = args.now ?? new Date();
   const { data: row } = await admin.from("auto_plans").select("*").eq("id", args.planId).eq("owner_id", args.ownerId).maybeSingle();
-  if (!row || row.status !== "active") return { ok: false, detail: "自動投稿が見つかりません" };
-  if (await isAutoPostHeld(admin, args.ownerId)) return { ok: false, detail: "yabumi の運営が自動投稿を止めています" };
+  if (!row || row.status !== "active") return { ok: false, code: "other", detail: "自動投稿が見つかりません" };
+  if (await isAutoPostHeld(admin, args.ownerId)) return { ok: false, code: "held", detail: "yabumi の運営が自動投稿を止めています" };
   const plan = { ...toPlan(row), ownerId: args.ownerId };
   // 1 回だけ使う（同時に押されても 1 つの回にしかならない）
   const { data: samples, error } = await admin
@@ -1124,20 +1124,20 @@ export async function adoptSample(admin: Db, args: { ownerId: string; planId: st
     .select("settings, material, texts, tags, hold, image");
   if (error) throw error;
   const sample = samples?.[0];
-  if (!sample) return { ok: false, detail: "テストでつくった投稿は、1 日たったので消えました" };
-  if (sample.hold) return { ok: false, detail: "テストでつくった投稿は、送る前の確認で注意が出たので、1 回目にしませんでした" };
-  if (!sameSettings(sample.settings, sampleSettings(plan))) return { ok: false, detail: "テストでつくったあとに設定を変えたので、1 回目にしませんでした" };
+  if (!sample) return { ok: false, code: "expired", detail: "テストでつくった投稿は、1 日たったので消えました" };
+  if (sample.hold) return { ok: false, code: "flagged", detail: "テストでつくった投稿は、送る前の確認で注意が出たので、1 回目にしませんでした" };
+  if (!sameSettings(sample.settings, sampleSettings(plan))) return { ok: false, code: "changed", detail: "テストでつくったあとに設定を変えたので、1 回目にしませんでした" };
   // 画像を選んだ回し方は、見本の画像も要る（画像なしの見本は、画像なしで出るものと同じではないため）
   const sampleImage = readSampleImage(sample.image);
-  if (plan.image && !sampleImage) return { ok: false, detail: "テストでつくった投稿には画像がなかったので、1 回目にしませんでした" };
+  if (plan.image && !sampleImage) return { ok: false, code: "no_image", detail: "テストでつくった投稿には画像がなかったので、1 回目にしませんでした" };
 
   const due = dueTimes(plan.schedule, now, new Date(now.getTime() + AHEAD_DAYS * 86_400_000))[0];
-  if (!due) return { ok: false, detail: "最初の送る時刻が見つかりませんでした" };
+  if (!due) return { ok: false, code: "other", detail: "最初の送る時刻が見つかりませんでした" };
   const accounts = await connectedAccounts(admin, plan.projectId, plan.ownerId);
   const wanted = Object.keys(plan.targets) as SnsKey[];
   const counts = await autoCountsOnDay(admin, plan.ownerId, due, NO_PLAN_ID);
   const sns = wanted.filter((s) => (isManualSns(s) || accounts[s]) && (counts[s] ?? 0) < DAILY_PER_SNS);
-  if (!sns.length) return { ok: false, detail: "送れる SNS がありませんでした（つながり・1 日の本数）" };
+  if (!sns.length) return { ok: false, code: "no_sns", detail: "送れる SNS がありませんでした（つながり・1 日の本数）" };
   // その時刻の回をこの見本で作る。ジョブがもう「作る前の回」（waiting）を足していたら、それを使う
   const { data: inserted, error: e2 } = await admin
     .from("auto_runs")
@@ -1158,7 +1158,7 @@ export async function adoptSample(admin: Db, args: { ownerId: string; planId: st
     if (e3) throw e3;
     run = claimed;
   }
-  if (!run) return { ok: false, detail: "1 回目の投稿を、もう作り始めていました" };
+  if (!run) return { ok: false, code: "other", detail: "1 回目の投稿を、もう作り始めていました" };
   const material = sample.material as unknown as Material;
   const draft: Extract<Draft, { ok: true }> = {
     ok: true,

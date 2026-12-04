@@ -633,10 +633,6 @@
   ],
   "一覧とカレンダーに出ます（{…} 字まで）": [
    "paren"
-  ],
-  "おまかせ（順に回す）": [
-   "mawasu",
-   "paren"
   ]
  },
  "src/components/auto-post/review-card.tsx": {

@@ -188,3 +188,27 @@ export const X_LINK_ROOM_NOTE = "本文の最後の行にリンクが入りま�
 export const X_LINK_TOO_LONG = "リンクを付けると、X の字数をこえます。この投稿は送らず、下書きに残しました。下書きで文を短くしてから、送ってください。";
 export const X_LINK_SERIES_TOO_LONG =
   "フォーマットの文とリンクを合わせると、X の字数をこえます。この投稿は送らず、下書きに残しました。下書きで文を短くしてから、送ってください。次から送れるように、「フォーマット」で文を短くしてください。";
+
+// テストでつくった投稿を 1 回目に使えなかった理由（engine.ts の adoptSample。2026-12-04 オーナーの指摘「これなんで」）。
+// 自由な文は URL に載せず、種類だけを ?sample= で一覧の画面に渡し、そこで文にする
+export const SAMPLE_FAIL_CODES = ["changed", "no_image", "expired", "flagged", "no_sns", "held", "other"] as const;
+export type SampleFailCode = (typeof SAMPLE_FAIL_CODES)[number];
+export const isSampleFailCode = (v: unknown): v is SampleFailCode => typeof v === "string" && (SAMPLE_FAIL_CODES as readonly string[]).includes(v);
+const SAMPLE_FAIL_REASON: Record<SampleFailCode, string> = {
+  changed: "テストでつくったあとに、設定を変えたためです。",
+  no_image: "テストでつくった投稿に、画像が付いていなかったためです。",
+  expired: "テストでつくった投稿は、1 日たって削除されたためです。",
+  flagged: "テストでつくった投稿に、送る前の確認で注意が出たためです。",
+  no_sns: "選んだ SNS のつながりが切れていたか、1 日の上限に届いていたためです。",
+  held: "",
+  other: "",
+};
+// held（運営が止めている）は、1 回目の流れの文を続けない（止めている間はつくらない）
+export function sampleFailText(code: SampleFailCode): string {
+  if (code === "held") return "テストでつくった投稿は送りません。yabumi の運営が、自動投稿をいま止めています。再開すると、1 回目をつくります。";
+  return `テストでつくった投稿は送りません。1 回目は新しくつくります。${SAMPLE_FAIL_REASON[code]}`;
+}
+// 始めたあとの 1 回目の流れ。確認して送る SNS があれば確認待ちに入る（ないときは、つくったら通知）
+export function firstRunText(p: { leadHours: number; review: boolean }): string {
+  return p.review ? `1 回目は、送る ${p.leadHours} 時間前につくります。「確認待ち」で確認すると送ります。` : `1 回目は、送る ${p.leadHours} 時間前につくり、通知でお知らせします。`;
+}

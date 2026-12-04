@@ -1,7 +1,7 @@
 import "server-only";
 import { imageSpecText, readFormatImage } from "@/lib/post-formats/image";
 import { cleanSeries, fixedBodySeries, isSeries, type FormatSeries } from "@/lib/post-formats/series";
-import { formatSlots, readFormatHashtags } from "@/lib/post-formats/schema";
+import { formatSlots, readFormatHashtags, readFormatSns } from "@/lib/post-formats/schema";
 import { readDefaultHashtags, tagsAfterFormat } from "@/lib/projects/default-hashtags";
 import { isSnsKey, type SnsKey } from "@/lib/sns";
 import { metricsState, type MetricsState } from "./metrics-state";
@@ -81,6 +81,8 @@ export type SeriesFormatCard = {
   bodyVars: string[];
   body: string;
   xTags: string[];
+  // フォーマットに覚えた送り先（post_formats.sns。ウィザードが formatSns で「どこに」の初めの値にする。空なら今までどおり）
+  sns: SnsKey[];
 };
 
 // 始める画面の材料の数（suggest.ts の SuggestMaterials と、使い道のカードの「残り n 件」）
@@ -88,6 +90,8 @@ export type AutoMaterialCounts = {
   unusedNotes: number;
   unusedPhotoNotes: number;
   seriesFormats: SeriesFormatCard[];
+  // 変数のないフォーマット（毎回同じ投稿になるので選べない。「何を」に押せない状態で並べ、編集へ案内する。2026-12-04 オーナーの依頼）
+  plainFormats: { id: string; name: string }[];
   destinations: { id: string; label: string }[];
   events: number;
 };
@@ -96,7 +100,7 @@ export async function loadMaterialCounts(projectId: string): Promise<AutoMateria
   const db = await createClient();
   const [notes, formats, destinations, events, project] = await Promise.all([
     db.from("idea_notes").select("id, media_files(id)").eq("project_id", projectId).is("used_at", null),
-    db.from("post_formats").select("id, name, body, series, example, image, hashtags, post_format_rounds(count)").eq("project_id", projectId).order("created_at"),
+    db.from("post_formats").select("id, name, body, series, example, image, hashtags, sns, post_format_rounds(count)").eq("project_id", projectId).order("created_at"),
     db.from("project_destinations").select("id, label").eq("project_id", projectId).order("position"),
     db.from("project_events").select("id", { count: "exact", head: true }).eq("project_id", projectId),
     db.from("projects").select("default_hashtags").eq("id", projectId).maybeSingle(),
@@ -107,12 +111,12 @@ export async function loadMaterialCounts(projectId: string): Promise<AutoMateria
   if (events.error) throw new Error(`project_events: ${events.error.message}`);
   if (project.error) throw new Error(`projects: ${project.error.message}`);
   const defaults = readDefaultHashtags(project.data?.default_hashtags ?? null);
+  const withSeries = formats.data.map((f) => ({ f, series: cleanSeries(f.series, { body: f.body, image: readFormatImage(f.image) }) }));
   return {
     unusedNotes: notes.data.length,
     unusedPhotoNotes: notes.data.filter((n) => (n.media_files as unknown[]).length > 0).length,
     // 変数のあるフォーマット（AI が考える変数があるか、「自分で入れる」変数を自動投稿では AI に考えてもらえば、シリーズとして回せる）
-    seriesFormats: formats.data
-      .map((f) => ({ f, series: cleanSeries(f.series, { body: f.body, image: readFormatImage(f.image) }) }))
+    seriesFormats: withSeries
       .filter(({ series }) => series.vars.length > 0)
       .map(({ f, series }) => ({
         id: f.id,
@@ -125,7 +129,9 @@ export async function loadMaterialCounts(projectId: string): Promise<AutoMateria
         bodyVars: formatSlots(f.body),
         body: f.body,
         xTags: tagsAfterFormat(readFormatHashtags(f.hashtags), defaults, "x"),
+        sns: readFormatSns(f.sns),
       })),
+    plainFormats: withSeries.filter(({ series }) => series.vars.length === 0).map(({ f }) => ({ id: f.id, name: f.name })),
     destinations: destinations.data.map((d) => ({ id: d.id, label: d.label })),
     events: events.count ?? 0,
   };

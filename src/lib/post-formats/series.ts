@@ -238,7 +238,7 @@ export function roundLine(r: Pick<FormatRound, "values">): string {
 }
 
 // ===== 自動投稿の「自分で入れる」変数の決め方（auto_plans.materials.format_vars。2026-11-21 オーナーの決定） =====
-// value: 毎回同じ言葉を入れる / instruction: 自動投稿では AI に考えてもらう
+// value: 毎回同じ言葉を入れる / instruction: 毎回ちがう言葉を AI が考える
 export type PlanVarChoice = { value: string } | { instruction: string };
 export type PlanVars = Record<string, PlanVarChoice>;
 export const MAX_PLAN_VAR_VALUE = MAX_SLOT_VALUE;

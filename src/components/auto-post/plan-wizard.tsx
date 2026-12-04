@@ -48,6 +48,7 @@ import { fitImageToFormat } from "@/lib/auto-post/format-image";
 import { formatsBackHref } from "@/lib/post-formats/back";
 import { ImagePicker } from "./image-picker";
 import { SampleCard } from "./sample-card";
+import { USD_JPY, X_POST_ESTIMATE_USD, xPostYen } from "@/lib/sns/x/pricing";
 
 // 自動の投稿を始める・直す（docs/design/auto-post.md の 1.4・1.5・1.7）。
 // 「1 何を › 2 どこに › 3 どのくらい › 4 確かめる」。いまのステップの項目だけ出す。何を・どのくらいの案は AI を呼ばずに決まりで出す（suggest.ts）
@@ -108,8 +109,8 @@ const TIMES = Array.from({ length: 96 }, (_, i) => `${String(Math.floor(i / 4)).
 
 // 1 回の見込み（docs/design/auto-post.md の 5.1。1 ドル 150 円）
 const AI_USD_PER_RUN = 0.08;
-const X_USD = { never: 0.015, always: 0.205 } as const;
-const YEN = 150;
+const X_USD = { never: X_POST_ESTIMATE_USD.plain, always: X_POST_ESTIMATE_USD.withUrl } as const;
+const YEN = USD_JPY;
 const IMAGE_USD_PER_RUN = 0.05;
 // 「自分で入れる」変数を AI に考えてもらうと、1 つにつき 1 回 約 $0.003 ふえる（3 案ぶんの言葉の出力 150 トークンほど × Opus 5.5 の $20/M。2026-11-21）
 const AI_VAR_USD_PER_RUN = 0.003;
@@ -370,10 +371,10 @@ export function PlanWizard(p: Props) {
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Chip on={xLink === "never" || !canXLink} onClick={() => setXLink("never")}>
-                    リンクなしで送る・1 本 約 {Math.round(X_USD.never * YEN * 10) / 10} 円
+                    リンクなしで送る・1 本 約 {xPostYen(false)} 円
                   </Chip>
                   <Chip on={xLink === "always" && canXLink} onClick={() => setXLink("always")} disabled={!canXLink} className="disabled:cursor-not-allowed disabled:opacity-50">
-                    リンクを付けて送る・1 本 約 {Math.round(X_USD.always * YEN)} 円
+                    リンクを付けて送る・1 本 約 {xPostYen(true)} 円
                   </Chip>
                 </div>
                 {!p.xLinkTarget ? (

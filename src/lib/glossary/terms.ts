@@ -1,6 +1,8 @@
 // 用語解説（要求 F12、docs/architecture.md の 4.45）。画面に出てくるマーケティング用語と、運用しながら身につけたい基本の考え方を、素人にもわかる言葉で説明する。
 // key は <Term k="...">・/glossary/<key>（詳細ページ）・前からの /glossary#key のリンク（入口で /glossary/<key> へ移す）が使うので変えない。将来は DB（glossary_terms）へ移し、AI による追加解説とつなげる。
 
+import { xMonthYen, xPostYen } from "@/lib/sns/x/pricing";
+
 // 「くわしく」を開くと出る中身。段落・箇条書き・比べる表（表はスマホでは行ごとのカードにする）
 export type GlossaryBlock =
   | { kind: "p"; text: string }
@@ -180,8 +182,8 @@ export const glossary = {
   payPerUse: {
     label: "X の API の費用",
     summary:
-      "X は、yabumi のようなツールから投稿するとき、1 本ごとにお金がかかります。使った分だけ払う方式です。本文に URL がない投稿は、1 本 $0.015 で約 2 円です。URL がある投稿は、1 本 $0.20 で約 30 円です。yabumi を使う人みんなで、月の上限があります。上限に達したら、その月は X に自動では送られません。X のアプリで、手動で投稿してください。",
-    example: "例: 月 30 本、すべて URL なしなら $0.45（約 70 円）。すべて URL ありなら $6（約 900 円）。",
+      `X は、yabumi のようなツールから投稿するとき、1 本ごとにお金がかかります。使った分だけ払う方式です。本文に URL がない投稿は、1 本 約 ${xPostYen(false)} 円です。URL がある投稿は、1 本 約 ${xPostYen(true)} 円です。X に送る料金には、月の上限があります。上限は、1 人ごとと、yabumi を使う人みんなの分があります。上限に達すると、その月は yabumi から X に送れません。X のアプリで、手動で投稿してください。`,
+    example: `例: 月 30 本、すべて URL なしなら約 ${xMonthYen(30, false)} 円です。すべて URL ありなら約 ${xMonthYen(30, true)} 円です。`,
     related: ["snsTraits", "shortLink"],
   },
   buildInPublic: {

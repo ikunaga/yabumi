@@ -3,11 +3,11 @@ import type { SnsKey, TargetIssue } from "@/lib/sns";
 // 投稿をつくるのステップ（docs/design/compose-steps.md）。画面から切り離した決まりだけ（テストはここを中心にする）
 
 export const COMPOSE_STEPS = [
-  { key: "write", label: "書く", title: "何を伝えるか" },
-  { key: "targets", label: "送り先", title: "どこに送るか" },
-  { key: "images", label: "画像・動画", title: "画像か動画を添えるか" },
-  { key: "links", label: "リンク", title: "リンクを付けるか" },
-  { key: "send", label: "送る", title: "いつ送るか" },
+  { key: "write", label: "書く", title: "本文" },
+  { key: "targets", label: "送り先", title: "送り先" },
+  { key: "images", label: "画像・動画", title: "画像・動画" },
+  { key: "links", label: "リンク", title: "リンク設定" },
+  { key: "send", label: "送る", title: "送る日時" },
 ] as const;
 export type ComposeStepKey = (typeof COMPOSE_STEPS)[number]["key"];
 // 1 から数えたステップの番号

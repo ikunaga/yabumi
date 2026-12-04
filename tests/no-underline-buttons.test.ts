@@ -14,8 +14,6 @@ const ALLOW: Record<string, [number, string]> = {
   "src/app/(app)/admin/auto-holds/page.tsx": [1, "運営の画面のパンくず（ナビ。Q4）"],
   "src/app/(app)/admin/waitlist/page.tsx": [1, "運営の画面のパンくず（ナビ。Q4）"],
   "src/app/(app)/admin/legal-notice/page.tsx": [1, "運営の画面のパンくず（ナビ。Q4）"],
-  // 一時的な許し。実装担当1 が fix/compose-link-step で組み直している。そちらを取り込むときに、ボタンにしてここから消す
-  "src/components/posts/compose/link-notices.tsx": [6, "実装担当1 が組み直し中（fix/compose-link-step）"],
 };
 
 // クラスの文字列の中の underline（hover:underline なども）。no-underline・underline-offset-* は数えない

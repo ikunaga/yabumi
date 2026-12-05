@@ -60,8 +60,9 @@ const LEFTOVER_LINE = /^(?:[▶︎▶▷→⇒👉➡️・\s]*)(?:(?:詳しく|
 // URL の前に残るつなぎの記号
 const TRAILING_JOINER = /[\s　]*[:：→⇒▶︎▶▷👉➡️]+[\s　]*$/u;
 
-// 文面から URL を外し、最後（最後の行がハッシュタグだけなら、その前）に一言を入れる。もう一言があれば、URL を外すだけ
-export function withProfileLink(text: string, line: string): string {
+// 文面から URL を外す（URL だけの行と、その前の「ご予約はこちら：」のような行も消す）。一言は入れない
+// （自動投稿で、リンク先がまだなく一言を入れられないとき。engine.ts の instagramText）
+export function withoutAnyUrl(text: string): string {
   const lines: string[] = [];
   for (const raw of text.split("\n")) {
     const rest = raw.replace(ANY_URL, "");
@@ -78,7 +79,13 @@ export function withProfileLink(text: string, line: string): string {
     }
     lines.push(kept);
   }
-  const body = lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+// 文面から URL を外し、最後（最後の行がハッシュタグだけなら、その前）に一言を入れる。もう一言があれば、URL を外すだけ。
+// 投稿をつくる（use-composer.tsx）・AI で整える（tidy-draft.ts）・自動投稿（engine.ts）で同じ決まりにする（2026-12-05 オーナーの決定 B）
+export function withProfileLink(text: string, line: string): string {
+  const body = withoutAnyUrl(text);
   if (hasProfileLinkLine(body)) return body;
   if (!body) return line;
   const all = body.split("\n");

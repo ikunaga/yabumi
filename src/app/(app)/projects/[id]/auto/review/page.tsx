@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ReviewCard } from "@/components/auto-post/review-card";
+import { ReviewNoticeProvider } from "@/components/auto-post/review-notice";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, EmptyState } from "@/components/ui/card";
 import { SuccessBanner } from "@/components/ui/feedback";
@@ -40,6 +41,8 @@ export default async function AutoReviewPage(props: PageProps<"/projects/[id]/au
         sub={items.length > 0 ? `${items.length} 本` : undefined}
         help={<>送る時刻までに「送る」を押さなければ、その SNS には送らず、下書きに残します（ほかの SNS は予約のまま送ります）。X は、送る前にあなたが中身を確認することを決まりにしています。</>}
       />
+      {/* 「送る」などを押したあとの知らせは、この中のいちばん上に出す（review-notice.tsx） */}
+      <ReviewNoticeProvider>
       {opened && <OpenedRun projectId={project.id} opened={opened} />}
       {items.length === 0 && late.length === 0 ? (
         <Card>
@@ -71,6 +74,7 @@ export default async function AutoReviewPage(props: PageProps<"/projects/[id]/au
           ))}
         </section>
       )}
+      </ReviewNoticeProvider>
     </div>
   );
 }

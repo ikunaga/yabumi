@@ -3,6 +3,7 @@ import { destinationCandidates, listDestinations } from "@/lib/projects/destinat
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
+import { AutoBackButton } from "@/components/auto-post/auto-back-button";
 import { LinkDomainCard } from "@/components/links/link-domain-card";
 import { CopyButton, CustomLinkForm, ProfileLinkForm, ProviderTokenForm } from "@/components/links/link-forms";
 import { Card, CardHeader, EmptyState } from "@/components/ui/card";
@@ -85,7 +86,7 @@ function LinkLine({ projectId, link }: { projectId: string; link: LinkRow }) {
 
 // 短縮リンク（F07 のストアページ到達。docs/architecture.md の 4.22、決定 D20）
 export default async function LinksPage(props: PageProps<"/projects/[id]/links">) {
-  const { id } = await props.params;
+  const [{ id }, { back }] = await Promise.all([props.params, props.searchParams]);
   const supabase = await createClient();
   const [project, links, linkDomain, registered] = await Promise.all([getProject(id), listLinks(id), getLinkDomain(supabase, id), listDestinations(supabase, id)]);
   if (!project) notFound();
@@ -100,6 +101,8 @@ export default async function LinksPage(props: PageProps<"/projects/[id]/links">
 
   return (
     <div className="flex flex-col gap-5 max-sm:gap-4">
+      {/* 自動投稿のウィザードの「Instagram のプロフィールに貼る短縮リンクをつくる →」から来たとき（?back=）は、ウィザードに戻る（2026-12-05） */}
+      <AutoBackButton projectId={id} back={back} />
       <PageHeader
         title="短縮リンク"
         help={

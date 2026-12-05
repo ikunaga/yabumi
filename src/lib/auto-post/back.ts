@@ -1,5 +1,5 @@
 // 自動投稿のウィザードから別の画面へ移ったときの戻り先（?back=。2026-12-04 オーナーの指摘・PM の依頼 fix/auto-back-links）。
-// フォーマット・ネタ帳・アカウントの方針・プロジェクトの設定・お知らせの画面が受け取る。ウィザードの段と選択は sessionStorage にある（wizard-snapshot.ts）。
+// フォーマット・ネタ帳・アカウントの方針・プロジェクトの設定・お知らせ・短縮リンク（2026-12-05）の画面が受け取る。ウィザードの段と選択は sessionStorage にある（wizard-snapshot.ts）。
 // 好きな URL は受け取らない（よその場所へ飛ばされないよう、決まった戻り先の種類と自動投稿の id だけ。戻る道はここで組み立てる）
 export type AutoBack = { kind: "auto-new" } | { kind: "plan" | "plan-edit"; planId: string };
 

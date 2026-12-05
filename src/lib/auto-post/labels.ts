@@ -189,6 +189,14 @@ export const X_LINK_TOO_LONG = "リンクを付けると、X の字数をこえ�
 export const X_LINK_SERIES_TOO_LONG =
   "フォーマットの文とリンクを合わせると、X の字数をこえます。この投稿は送らず、下書きに残しました。下書きで文を短くしてから、送ってください。次から送れるように、「フォーマット」で文を短くしてください。";
 
+// Instagram の最後の一言（「▶︎ 〇〇はプロフィールのリンクから」。ig-link.ts）を入れると字数をこえたとき（2026-12-05）
+export const IG_LINK_TOO_LONG = "本文の最後に入れる案内を合わせると、Instagram で送れる字数をこえます。この投稿は送らず、下書きに残しました。「下書き」で Instagram の文面を短くして、送ってください。";
+export const IG_LINK_SERIES_TOO_LONG =
+  "フォーマットの文と最後の案内で、Instagram で送れる字数をこえます。この投稿は送らず、下書きに残しました。この投稿は「下書き」から送れます。次からも送れるように、「フォーマット」で文を短くしてください。";
+// 設定の画面（どこに）の Instagram の行
+export const igLinkLineText = (line: string) => `Instagram の本文の URL は押せません。最後に「${line}」と入れます。`;
+export const IG_LINK_NO_TARGET = "Instagram では本文の URL を押せません。URL は入れずに送ります。";
+
 // テストでつくった投稿を 1 回目に使えなかった理由（engine.ts の adoptSample。2026-12-04 オーナーの指摘「これなんで」）。
 // 自由な文は URL に載せず、種類だけを ?sample= で一覧の画面に渡し、そこで文にする
 export const SAMPLE_FAIL_CODES = ["changed", "no_image", "expired", "flagged", "no_sns", "held", "other"] as const;

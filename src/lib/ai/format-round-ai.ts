@@ -132,7 +132,7 @@ export type RoundLengthHint = { label: string; max: number; fixedLength: number;
 // 字数の決まり（AI への指示。画面には出さない）
 export function roundLengthText(h: RoundLengthHint): string {
   const left = Math.max(0, h.max - h.fixedLength);
-  const extra = [h.link ? "最後の行に付くリンク" : "", "タグの行"].filter(Boolean).join("と");
+  const extra = [h.link ? (h.x ? "最後の行に付くリンク" : "最後に付く一言") : "", "タグの行"].filter(Boolean).join("と");
   // ui-wording-ignore: AI への指示（画面に出さない。次の 4 行も）
   return [
     // ui-wording-ignore: AI への指示

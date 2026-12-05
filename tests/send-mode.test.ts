@@ -1,6 +1,6 @@
 // 投稿の画面の下のボタンの出し分け（送った投稿で押せない「予約する」を出さない）
 import { describe, expect, it } from "vitest";
-import { sendLabels, sendMode, sentStateOf, composeHeading, scheduledSentence, dayWithWeekday, isFailedSend, tiktokNoUrlText, failedSendLine } from "@/lib/posts/send-mode";
+import { sendLabels, sendMode, sentStateOf, composeHeading, scheduledSentence, dayWithWeekday, isFailedSend, tiktokNoUrlText, failedSendLine, settledNoticeKey } from "@/lib/posts/send-mode";
 
 describe("sendMode", () => {
   it("まだ送っていなければ new、一部だけ送ったら partial、選んだ SNS にすべて送ったら all_sent", () => {
@@ -110,5 +110,18 @@ describe("tiktokNoUrlText", () => {
     expect(pub.head).toBe("送信済み");
     expect(pub.note).not.toContain("自分だけ");
     expect(pub.note).not.toContain("受信箱");
+  });
+});
+
+describe("settledNoticeKey（送信を始めたあとの帯を、結果が出たら結果に合わせる）", () => {
+  it("処理中・まだ送っていない配信先があれば、始めたときの帯のまま", () => {
+    expect(settledNoticeKey(["preparing"])).toBeNull();
+    expect(settledNoticeKey(["published", "publishing"])).toBeNull();
+    expect(settledNoticeKey(["pending"])).toBeNull();
+    expect(settledNoticeKey([])).toBeNull();
+  });
+  it("全部送れたら「送信しました」、送れなかったものがあれば「送れなかった SNS があります」", () => {
+    expect(settledNoticeKey(["published"])).toBe("sent");
+    expect(settledNoticeKey(["published", "failed"])).toBe("send_failed");
   });
 });

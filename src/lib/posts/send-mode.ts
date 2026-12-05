@@ -22,7 +22,7 @@ function baseLabels(mode: SendMode, toSend: number): { schedule: string; now: st
   return { schedule: toSend > 0 ? `${toSend} つの SNS に予約する` : "予約する", now: "今すぐ送る" };
 }
 
-type SentStatus = "pending" | "awaiting_approval" | "preparing" | "publishing" | "published" | "failed" | "deleted";
+export type SentStatus = "pending" | "awaiting_approval" | "preparing" | "publishing" | "published" | "failed" | "deleted";
 
 // 送った配信先の状態の出し方。text: 行やチップに出す言葉、plain: 文の中に入れるときの言葉（印を付けない。⑤ のまとめの「Threads（送信中）」など）
 export const TARGET_STATE: Partial<Record<SentStatus, { text: string; plain: string; tone: string }>> = {
@@ -99,6 +99,14 @@ export const RESULT_POLL_MS = 20_000;
 export const RESULT_POLL_MAX = 30;
 export function isProcessing(status: SentStatus): boolean {
   return status === "preparing" || status === "publishing";
+}
+
+// 送信を始めたあとの帯（done=preparing・sending）を、結果が出たあとも出し続けない（2026-12-05 PM の指示）。
+// 渡すのは yabumi が送る配信先だけ（手動で投稿する配信先は除く）。まだ送っていない・処理中のものがあれば null（始めたときの帯のまま）。
+// 全部終わっていれば、送れなかったものがあるかで帯を選ぶ
+export function settledNoticeKey(statuses: SentStatus[]): "sent" | "send_failed" | null {
+  if (statuses.length === 0 || statuses.some((s) => isProcessing(s) || s === "pending" || s === "awaiting_approval")) return null;
+  return statuses.includes("failed") ? "send_failed" : "sent";
 }
 
 // 予約済みの投稿の 1 文（「この投稿は 11/21（土）21:00 に、X・Threads・Instagram に予約済みです。」）。

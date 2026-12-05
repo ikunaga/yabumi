@@ -187,14 +187,21 @@ describe("手動で投稿する SNS だけなら、今すぐ送らない（送�
 });
 
 describe("【】が残っている投稿は予約しない。直すのは ① 書くなので、本文の欄のエラーにする（通しの確認の 6-7）", () => {
-  it("本文に【】があれば「本文に…」、SNS ごとの文面にあれば「X 用の文面に…」。どちらも送り先の欄のエラーにしない・投稿もつくらない", async () => {
+  // 2026-12-05 PM の決定: 【】で止めるのは「AI の文をもとにした」本文と、フォーマットで埋めなかった変数だけ（src/lib/posts/fill-in.ts）
+  it("AI の文をもとにした本文に【】があれば「本文の…」、SNS ごとの文面にあれば「X 用の文面の…」。どちらも送り先の欄のエラーにしない・投稿もつくらない", async () => {
     const { savePost } = await import("@/lib/posts/actions");
-    const base = { projectId, postId: null, plannedAt: jstInput(new Date(Date.now() + 10 * 60_000)), intent: "schedule" as const };
+    const base = { projectId, postId: null, plannedAt: jstInput(new Date(Date.now() + 10 * 60_000)), intent: "schedule" as const, textOrigin: "ai" as const };
     const inBody = await savePost({ ...base, body: "【見出し】\n新しい版を出しました", targets: [{ sns: "x" as const, bodyOverride: null, hashtags: [] }] });
-    expect(inBody.fieldErrors?.body).toBe("本文に【】が残っていると、予約・送信できません。【】の中を書き換えて、【】も消してください。");
+    expect(inBody.fieldErrors?.body).toBe("本文の【見出し】は、AI が空けておいたところです。【】も消して、自分の言葉に書き換えてください。");
     expect(inBody.fieldErrors?.targets).toBeUndefined();
     const inOverride = await savePost({ ...base, body: "新しい版を出しました", targets: [{ sns: "x" as const, bodyOverride: "【見出し】\n新しい版を出しました", hashtags: [] }] });
-    expect(inOverride.fieldErrors?.body).toBe("X 用の文面に【】が残っていると、予約・送信できません。【】の中を書き換えて、【】も消してください。");
+    expect(inOverride.fieldErrors?.body).toBe("X 用の文面の【見出し】は、AI が空けておいたところです。【】も消して、自分の言葉に書き換えてください。");
     expect((await admin.from("posts").select("id").eq("project_id", projectId)).data).toEqual([]);
+  });
+
+  it("自分で書いた本文の【見出し】は止めない（予約できて、カレンダーへ移る）", async () => {
+    const { savePost } = await import("@/lib/posts/actions");
+    const r = savePost({ projectId, postId: null, plannedAt: jstInput(new Date(Date.now() + 10 * 60_000)), intent: "schedule", textOrigin: "self", body: "【見出し】\n新しい版を出しました", targets: [{ sns: "x" as const, bodyOverride: null, hashtags: [] }] });
+    await expect(r).rejects.toThrow(/^REDIRECT .*\/calendar\?.*done=scheduled/);
   });
 });

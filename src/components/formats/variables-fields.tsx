@@ -243,6 +243,10 @@ function VarCard({
           </Button>
         )}
       </div>
+      {/* 本文に出ず、画像にだけ使う変数（クイズの答えなど）。止めずに注意だけ出す（2026-12-05 通しの確認 4-6） */}
+      {places.includes("image") && !places.includes("body") && (
+        <span className="font-semibold leading-[1.7] text-signal">● 本文には書いていない変数です。画像に入るので、本文で隠した答えが画像から伝わることがあります。</span>
+      )}
       <div className="flex flex-col gap-1">
         <Input
           id={`${id}-name`}

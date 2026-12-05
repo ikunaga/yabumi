@@ -101,7 +101,7 @@ export default async function LinksPage(props: PageProps<"/projects/[id]/links">
 
   return (
     <div className="flex flex-col gap-5 max-sm:gap-4">
-      {/* 自動投稿のウィザードの「Instagram のプロフィールに貼る短縮リンクをつくる →」から来たとき（?back=）は、ウィザードに戻る（2026-12-05） */}
+      {/* 自動投稿のウィザードの「プロフィール用の短縮リンクをつくる →」から来たとき（?back=）は、ウィザードに戻る（2026-12-05） */}
       <AutoBackButton projectId={id} back={back} />
       <PageHeader
         title="短縮リンク"

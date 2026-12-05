@@ -9,6 +9,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ErrorBanner } from "@/components/ui/feedback";
 import { SnsTag } from "@/components/ui/marks";
 import { approveAutoTarget, declineAutoTarget, reviewAutoRun, sendExpiredAutoTarget } from "@/lib/auto-post/actions";
+import { useReviewNotice } from "./review-notice";
 import { mediaForSns, type ReviewMedia } from "@/lib/auto-post/review-media";
 import type { AutoReviewItem, AutoTargetPreview } from "@/lib/auto-post/types";
 import { formatDuration } from "@/lib/media/video-rules";
@@ -24,12 +25,15 @@ export function ReviewCard({ projectId, item, dueLabel, deadlineLabel, highlight
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<"skip" | { decline: AutoTargetPreview } | null>(null);
   const [pending, start] = useTransition();
+  const notify = useReviewNotice();
   const postHref = `/projects/${projectId}/posts/${item.postId}`;
-  const run = (fn: () => Promise<{ ok: boolean; error?: string }>) =>
+  // done: うまくいったときの知らせ（押すとカードが消えるので、一覧の上に出す。review-notice.tsx）
+  const run = (fn: () => Promise<{ ok: boolean; error?: string }>, done: string) =>
     start(async () => {
       setError(null);
       const r = await fn();
       if (!r.ok) setError(r.error ?? null);
+      else notify(done);
       router.refresh();
     });
 
@@ -58,7 +62,7 @@ export function ReviewCard({ projectId, item, dueLabel, deadlineLabel, highlight
             <span className="inline-flex items-center gap-2">
               <SnsTag sns={t.sns} />
               {/* SNS ごとにどうなるか（2026-11-21 確認役の通しの確認）。1 回目の投稿は下書きのままなので、どの SNS も「これで送る」を押すまで送らない */}
-              <span className="text-sm text-muted">{first ? "「これで送る」を押すと、予約の日時に送ります" : "「送る」を押すと、予約の日時に送ります。押さないと送りません"}</span>
+              <span className="text-sm text-muted">{first ? "「これで送る」を押すと、予約の日時に送ります" : "「送る」を押すと、予約の日時に送ります。押さないと送りません。"}</span>
             </span>
           </div>
           {t.title && <p className="text-[15px] font-bold whitespace-pre-wrap">{t.title}</p>}
@@ -66,7 +70,7 @@ export function ReviewCard({ projectId, item, dueLabel, deadlineLabel, highlight
           <TargetMedia sns={t.sns} media={item.media} />
           {!first && (
             <div className="flex flex-wrap justify-end gap-2 max-sm:justify-start">
-              <Button type="button" size="sm" disabled={pending} onClick={() => run(() => approveAutoTarget(t.targetId, t.fingerprint))}>
+              <Button type="button" size="sm" disabled={pending} onClick={() => run(() => approveAutoTarget(t.targetId, t.fingerprint), reviewSentText([t.sns], dueLabel))}>
                 送る
               </Button>
               <ButtonLink href={postHref} variant="secondary" size="sm">
@@ -83,10 +87,8 @@ export function ReviewCard({ projectId, item, dueLabel, deadlineLabel, highlight
 
       {!first && others.length > 0 && (
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-          {others.map((t) => (
-            <SnsTag key={t.targetId} sns={t.sns} />
-          ))}
-          は、{waiting.map((t) => SNS[t.sns].label).join("・")} の確認とは関係なく、予約の日時に送ります。
+          {/* 札と文を分けると「は、」から行が始まるので、SNS の名前を文に入れる（2026-12-05 通しの確認 △ 5-10） */}
+          {others.map((t) => SNS[t.sns].label).join("・")} は、「送る」を押さなくても、予約の日時に送ります。
           <ButtonLink variant="secondary" size="sm" href={postHref}>
             中身を見る
           </ButtonLink>
@@ -101,7 +103,7 @@ export function ReviewCard({ projectId, item, dueLabel, deadlineLabel, highlight
           <ButtonLink href={postHref} variant="secondary">
             編集
           </ButtonLink>
-          <Button type="button" disabled={pending} onClick={() => run(() => reviewAutoRun(item.runId, true, Object.fromEntries(item.targets.map((t) => [t.targetId, t.fingerprint]))))}>
+          <Button type="button" disabled={pending} onClick={() => run(() => reviewAutoRun(item.runId, true, Object.fromEntries(item.targets.map((t) => [t.targetId, t.fingerprint]))), reviewSentText(item.targets.map((t) => t.sns), dueLabel))}>
             {pending ? "送っています…" : "これで送る"}
           </Button>
         </div>
@@ -117,7 +119,7 @@ export function ReviewCard({ projectId, item, dueLabel, deadlineLabel, highlight
         onClose={() => setConfirm(null)}
         onConfirm={() => {
           setConfirm(null);
-          run(() => reviewAutoRun(item.runId, false));
+          run(() => reviewAutoRun(item.runId, false), "この投稿は送りません。作った文は下書きに残しました。");
         }}
       >
         <p>この投稿を取り消します。作った文は下書きに残ります。次の投稿も、送る前に確認してもらいます。</p>
@@ -130,7 +132,7 @@ export function ReviewCard({ projectId, item, dueLabel, deadlineLabel, highlight
         onConfirm={() => {
           const t = confirm && confirm !== "skip" ? confirm.decline : null;
           setConfirm(null);
-          if (t) run(() => declineAutoTarget(t.targetId));
+          if (t) run(() => declineAutoTarget(t.targetId), `${SNS[t.sns].label} には送りません。`);
         }}
       >
         <p>この投稿の送り先から外します。ほかの SNS は予約のまま送ります。</p>
@@ -144,6 +146,7 @@ function ExpiredCard({ projectId, item, dueLabel, deadlineLabel, highlight }: { 
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const notify = useReviewNotice();
   const postHref = `/projects/${projectId}/posts/${item.postId}`;
   return (
     <Card className={`flex flex-col gap-4 px-6 py-5 max-sm:px-4 max-sm:py-4 ${highlight ? "outline-2 outline-primary" : ""}`}>
@@ -174,6 +177,7 @@ function ExpiredCard({ projectId, item, dueLabel, deadlineLabel, highlight }: { 
                   setError(null);
                   const r = await sendExpiredAutoTarget(t.targetId, t.fingerprint);
                   if (!r.ok) setError(r.error ?? null);
+                  else notify(`${SNS[t.sns].label} に、1 分ほどで送ります。`);
                   router.refresh();
                 })
               }
@@ -239,4 +243,9 @@ function TargetMedia({ sns, media }: { sns: SnsKey; media: ReviewMedia }) {
       )}
     </div>
   );
+}
+
+// 「送る」「これで送る」を押したあとの知らせ（いつ・どこに送るか。2026-12-05 通しの確認 ✗ 5-10）
+export function reviewSentText(sns: SnsKey[], dueLabel: string): string {
+  return `${sns.map((s) => SNS[s].label).join("・")} は、${dueLabel} に送ります。`;
 }

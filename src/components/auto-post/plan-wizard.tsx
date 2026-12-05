@@ -13,7 +13,7 @@ import { DisclosureBox } from "@/components/ui/disclosure";
 import { SnsTag } from "@/components/ui/marks";
 import { Steps } from "@/components/ui/steps";
 import { saveAutoPlan } from "@/lib/auto-post/actions";
-import { isReviewOnlySns, KIND_LABELS, kindSummary, manualSnsNote, TARGET_MODE_LABELS, X_LINK_NO_TARGET, X_LINK_ROOM_NOTE, xLinkNoRoomText, xLinkTargetText } from "@/lib/auto-post/labels";
+import { IG_LINK_NO_TARGET, igLinkLineText, isReviewOnlySns, KIND_LABELS, kindSummary, manualSnsNote, TARGET_MODE_LABELS, X_LINK_NO_TARGET, X_LINK_ROOM_NOTE, xLinkNoRoomText, xLinkTargetText } from "@/lib/auto-post/labels";
 import { seriesLength } from "@/lib/auto-post/series-length";
 import { xLinkSuffix } from "@/lib/auto-post/x-link";
 import { firstNewDueTime, runsPerMonth } from "@/lib/auto-post/schedule";
@@ -88,6 +88,8 @@ type Props = {
   photo: { enabled: boolean; acknowledged: boolean }; // 自動の回の画像（鍵があるか・AI の画像の注意を読んだか）
   // X に付けるリンクの行き先（X のプロフィールのリンク → リンク先の 1 つ目。なければ「リンクを付ける」を選べない。x-link.ts）
   xLinkTarget: { label: string; source: "profile" | "destination" } | null;
+  // Instagram の本文の最後に入れる一言（リンク先があれば毎回。なければ null で、URL を外すだけ。ig-link.ts・2026-12-05 オーナーの決定 B）
+  igLink?: { line: string; hasProfileLink: boolean } | null;
 };
 
 export type WizardPreset = { formatId: string; sns: SnsKey[]; time: string | null; timeReason: string };
@@ -461,6 +463,7 @@ export function PlanWizard(p: Props) {
                           : "Instagram は画像が要るので、写真つきのメモから作る投稿だけ送ります。ほかの投稿は、Instagram には送りません。下の「画像」で AI の画像を選ぶと、毎回送れます。"}
                       </p>
                     )}
+                    {s === "instagram" && on && <IgLinkNote igLink={p.igLink ?? null} linksHref={withAutoBack(`/projects/${p.projectId}/links#profile-instagram`, back)} />}
                     {blocked && connected ? <p className="w-full text-xs text-muted">{X_FIXED_BODY}フォーマットの本文に AI が考える変数を置くと、選べます。</p> : isReviewOnlySns(s) && <ReviewReason sns={s} />}
                   </li>
                 );
@@ -992,5 +995,24 @@ function MobileSteps({ current }: { current: Step }) {
         })}
       </ol>
     </nav>
+  );
+}
+
+// 「どこに」の Instagram の行: 本文の最後に入れる一言（投稿をつくるの ④ リンク設定と同じ決まり。2026-12-05 オーナーの決定 B）。
+// プロフィール用の短縮リンクがまだなければ、つくるボタンも出す（押された数を数えられるように。?back= でウィザードに戻れる）
+function IgLinkNote({ igLink, linksHref }: { igLink: { line: string; hasProfileLink: boolean } | null; linksHref: string }) {
+  if (!igLink) return <p className="w-full text-xs text-muted">{IG_LINK_NO_TARGET}</p>;
+  return (
+    <div className="flex w-full flex-col items-start gap-2">
+      <p className="text-xs text-muted">{igLinkLineText(igLink.line)}</p>
+      {!igLink.hasProfileLink && (
+        <>
+          <p className="text-xs text-muted">つくったリンクは、Instagram のアプリでプロフィールに貼ってください。</p>
+          <ButtonLink variant="secondary" size="sm" href={linksHref}>
+            Instagram のプロフィールに貼る短縮リンクをつくる →
+          </ButtonLink>
+        </>
+      )}
+    </div>
   );
 }

@@ -16,12 +16,13 @@ import { getAccountPlan } from "@/lib/plan/queries";
 import { connectedAccounts } from "@/lib/posts/queries";
 import { toYmd } from "@/lib/time";
 import { resolveXLinkTarget } from "@/lib/auto-post/x-link";
+import { resolveIgLinkTarget } from "@/lib/auto-post/ig-link";
 import { isSeries } from "@/lib/post-formats/series";
 
 // 始める・直す画面に渡すもの（材料の数・つないだ SNS・設計の役割と頻度・時間帯の傾向）。AI は呼ばない
 export async function wizardProps(projectId: string, plan: AutoPlan | null): Promise<ComponentProps<typeof PlanWizard>> {
   const db = await createClient();
-  const [counts, accounts, account, trends, winners, notice, made, xLinkTarget] = await Promise.all([
+  const [counts, accounts, account, trends, winners, notice, made, xLinkTarget, igLink] = await Promise.all([
     loadMaterialCounts(projectId),
     connectedAccounts(projectId),
     getAccountPlan(projectId),
@@ -34,6 +35,8 @@ export async function wizardProps(projectId: string, plan: AutoPlan | null): Pro
     plan ? listMadeAutoPosts(plan.id) : Promise.resolve({ made: [], taken: [] }),
     // X に付けるリンクの行き先（本人の行だけ。RLS）
     resolveXLinkTarget(db, projectId),
+    // Instagram の最後に入れる一言（リンク先があれば毎回。本人の行だけ。RLS）
+    resolveIgLinkTarget(db, projectId),
   ]);
   const roles = account ? (Object.keys(account.plan.cadence.roles) as SnsKey[]).filter((k) => account.plan.cadence.roles[k]?.trim()) : [];
   const pillarNames = account ? account.plan.pillars.items.map((i) => i.name.trim()).filter(Boolean) : [];
@@ -68,5 +71,6 @@ export async function wizardProps(projectId: string, plan: AutoPlan | null): Pro
     made: made.made,
     takenDueAts: made.taken,
     xLinkTarget: xLinkTarget ? { label: xLinkTarget.label, source: xLinkTarget.source } : null,
+    igLink: igLink ? { line: igLink.line, hasProfileLink: igLink.hasProfileLink } : null,
   };
 }

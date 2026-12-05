@@ -1,7 +1,7 @@
 # TikTok の審査（監査）の準備
 
 - **作成日**: 2026-10-11
-- **いまの状態**: サンドボックスで本物に送って確かめた（2026-12-05、下の「サンドボックスでの確かめ」）。次は審査の申請（デモ動画と説明の文）
+- **いまの状態**: 審査に申請した（2026-12-05。Production が In review）。結果は開発者サイトの Review comments とメールに届く。通ったら Vercel の TIKTOK_AUDITED を true にする
 - 出典: [Content Posting API の始め方](https://developers.tiktok.com/doc/content-posting-api-get-started)、[コンテンツ共有のガイドライン](https://developers.tiktok.com/doc/content-sharing-guidelines)、[アプリ審査のガイドライン](https://developers.tiktok.com/doc/app-review-guidelines)、[スコープ](https://developers.tiktok.com/doc/tiktok-api-scopes)、[Login Kit（Web）](https://developers.tiktok.com/doc/login-kit-web)
 
 ## 監査の前と後
@@ -92,3 +92,15 @@ Content Posting API, Upload (video.upload): The user can instead send the photos
 
 Webhooks: We receive authorization.removed and delete the stored tokens of that account.
 ```
+
+## 申請（2026-12-05）
+
+- Production の設定: アイコン（今の矢のマーク、1024）・名前 Yabumi・カテゴリ Business・規約とプライバシーポリシーの URL・Web（https://yabumi.app）・Login Kit（/sns/tiktok/callback）・Content Posting API（Direct Post オン。yabumi.app は Production でも確認済み）・Webhooks（/sns/tiktok/webhook）・スコープは user.info.basic、video.publish、video.upload の 3 つ
+- 画面に出る説明（120 字まで）: "Helps small business owners plan, write and schedule social media posts, and publish them to TikTok after review."
+- 申請の理由（120 字まで）: "Initial review: Login Kit and Content Posting API (Direct Post and Upload) for photo posts from our web app."
+- デモ動画 4 本（オーナーの PC の ~/Movies/yabumi-tiktok-demo/）。PC はオーナーが自分で操作して撮った（Claude in Chrome で操作すると「Claude is working here」などの印が画面に重なり、人の操作に見えないため）
+  1. PC: つなぐ → 投稿をつくる → 確認の欄（公開範囲・コメント・宣伝の内容・同意の文・プレビュー）→ 今すぐ送る → 結果
+  2. スマホ: TikTok のアプリの鍵のタブに出た投稿（非公開・写真 3 枚・タイトルと説明）
+  3. PC: 予約で直接投稿 → 下書きで送る → 予約の結果 → TikTok を外す
+  4. スマホ: 予約で送った投稿と、システム通知から下書きが編集の画面で開くところ
+- デモには、新しく作ったプロジェクト Demo Bakery を使った。送った投稿は、yabumi からも TikTok のアプリからも消した

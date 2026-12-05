@@ -2,9 +2,9 @@
 // メールは送らない（送る部品を差し替える）。招待のメールはローカルの Supabase（Inbucket）に届くだけ
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { isOperatorEmail } from "@/lib/waitlist/operator";
+import { isOperatorEmail, operatorEmails } from "@/lib/waitlist/operator";
 import { ALL_PER_HOUR, PER_IP_PER_HOUR, cleanNote, normalizeEmail } from "@/lib/waitlist/rules";
-import { applyWaitlist, cancelWaitlist, confirmationMail, declineWaitlist, inviteFromWaitlist, ipHash, sha256, type ApplyDeps } from "@/lib/waitlist/store";
+import { APPLIED_NOTICE_KEY, appliedOperatorMail, applyWaitlist, cancelWaitlist, confirmationMail, declineWaitlist, inviteFromWaitlist, ipHash, notifyWaitlistApplied, sha256, type ApplyDeps } from "@/lib/waitlist/store";
 import { holdLockDuringFile } from "./helpers/lock";
 import { adminClient, anonClient, deleteUser, signUpNewUser } from "./helpers/supabase";
 
@@ -22,13 +22,15 @@ function newEmail() {
 
 function deps(over: Partial<ApplyDeps> = {}) {
   const sendMail = vi.fn(async () => "sent" as const);
-  return { sendMail, deps: { appUrl: "https://yabumi.test", hashKey: "k", sendMail, ...over } satisfies ApplyDeps };
+  const notifyApplied = vi.fn(async () => "sent" as const);
+  return { sendMail, notifyApplied, deps: { appUrl: "https://yabumi.test", hashKey: "k", sendMail, notifyApplied, ...over } satisfies ApplyDeps };
 }
 
 const input = (email: string, ip: string | null = `198.51.100.${Math.floor(Math.random() * 250)}`) => ({ email, appNote: "家計簿のアプリ", snsNote: "X と Threads", ip, turnstileToken: null, honeypot: "" });
 
 afterAll(async () => {
   await admin.from("waitlist").delete().in("email", emails);
+  await admin.from("operator_notifications").delete().eq("key", APPLIED_NOTICE_KEY);
   // 招待で作られた利用者を消す
   const { data } = await admin.auth.admin.listUsers({ perPage: 1000 });
   for (const u of data.users) if (u.email && emails.includes(u.email)) await deleteUser(u.id);
@@ -164,5 +166,65 @@ describe("取り消す・招待する・お断りする", () => {
     expect(await declineWaitlist(admin, row!.id)).toBe(true);
     expect((await admin.from("waitlist").select("id").eq("id", row!.id)).data).toEqual([]);
     expect(await inviteFromWaitlist(admin, row!.id)).toMatchObject({ ok: false });
+  });
+});
+
+describe("運営者への知らせ（2026-12-05 オーナーの指示）", () => {
+  it("新しく受け付けたときだけ知らせる。申し込み済み・形の違うアドレス・ロボット・上限では知らせない", async () => {
+    const email = newEmail();
+    const { notifyApplied, deps: d } = deps();
+    expect((await applyWaitlist(admin, input(email), d)).ok).toBe(true);
+    expect(notifyApplied).toHaveBeenCalledTimes(1);
+    expect(await applyWaitlist(admin, input(email), d)).toEqual({ ok: true, mail: "none" });
+    expect(await applyWaitlist(admin, input("nope"), d)).toEqual({ ok: false, reason: "invalid_email" });
+    expect(await applyWaitlist(admin, { ...input(newEmail()), honeypot: "x" }, d)).toEqual({ ok: false, reason: "bot" });
+    expect(await applyWaitlist(admin, input(newEmail()), { ...d, verifyTurnstile: async () => false })).toEqual({ ok: false, reason: "bot" });
+    const ip = `203.0.113.${Math.floor(Math.random() * 250)}`;
+    const key = randomUUID();
+    for (let i = 0; i < PER_IP_PER_HOUR; i++) await applyWaitlist(admin, input(newEmail(), ip), { ...d, hashKey: key });
+    notifyApplied.mockClear();
+    expect(await applyWaitlist(admin, input(newEmail(), ip), { ...d, hashKey: key })).toEqual({ ok: false, reason: "rate_limited" });
+    expect(notifyApplied).not.toHaveBeenCalled();
+  });
+
+  it("知らせが失敗しても、申し込みは受け付ける", async () => {
+    const email = newEmail();
+    const { deps: d } = deps({ notifyApplied: async () => { throw new Error("down"); } });
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await applyWaitlist(admin, input(email), d)).toEqual({ ok: true, mail: "sent" });
+    err.mockRestore();
+    expect((await admin.from("waitlist").select("id").eq("email", email)).data).toHaveLength(1);
+  });
+
+  it("本文は申し込みがあったことと一覧への道だけで、申し込んだ人のアドレスや一言は入れない", () => {
+    const m = appliedOperatorMail("https://yabumi.test");
+    expect(m.subject).toBe("招待の申し込みがありました");
+    expect(m.text).toContain("招待の申し込みが 1 件ありました。");
+    expect(m.text).toContain("https://yabumi.test/admin/waitlist");
+    expect(m.text).not.toMatch(/@/);
+  });
+
+  it("宛先は OPERATOR_ADMIN_EMAILS のアドレスみんな。未設定なら送らない。1 時間に 1 通まで", async () => {
+    expect(operatorEmails(" Owner@Example.com, ops@example.com ,")).toEqual(["owner@example.com", "ops@example.com"]);
+    expect(await notifyWaitlistApplied(admin, "https://yabumi.test", undefined)).toBe("no_address");
+    expect(await notifyWaitlistApplied(admin, "https://yabumi.test", " , ")).toBe("no_address");
+
+    await admin.from("operator_notifications").delete().eq("key", APPLIED_NOTICE_KEY);
+    const fetch = vi.fn(async () => new Response("{}", { status: 200 }));
+    const send = () => notifyWaitlistApplied(admin, "https://yabumi.test", "owner@example.com,ops@example.com", { fetch: fetch as unknown as typeof globalThis.fetch, apiKey: "test-key" });
+    expect(await send()).toBe("sent");
+    const body = JSON.parse((fetch.mock.calls[0] as unknown as [string, { body: string }])[1].body);
+    expect(body.to).toEqual(["owner@example.com", "ops@example.com"]);
+    expect(body.subject).toBe("【yabumi の運営】招待の申し込みがありました");
+    expect(await send()).toBe("skipped");
+    expect(fetch).toHaveBeenCalledTimes(1);
+
+    // 送れなかったときは記録を消し、次の申し込みでまた知らせる
+    await admin.from("operator_notifications").delete().eq("key", APPLIED_NOTICE_KEY);
+    const failing = vi.fn(async () => new Response("no", { status: 500 }));
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await notifyWaitlistApplied(admin, "https://yabumi.test", "owner@example.com", { fetch: failing as unknown as typeof globalThis.fetch, apiKey: "test-key" })).toBe("failed");
+    err.mockRestore();
+    expect((await admin.from("operator_notifications").select("key").eq("key", APPLIED_NOTICE_KEY)).data).toEqual([]);
   });
 });

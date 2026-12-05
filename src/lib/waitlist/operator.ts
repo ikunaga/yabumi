@@ -1,12 +1,17 @@
 // 運営者かどうか（招待の申し込みの一覧を見られる人。docs/architecture.md の 4.29）。
 // OPERATOR_ADMIN_EMAILS（カンマ区切り）に、ログインしているメールアドレスが入っていれば運営者。未設定ならだれも運営者ではない
-export function isOperatorEmail(email: string | null | undefined, raw: string | undefined = process.env.OPERATOR_ADMIN_EMAILS): boolean {
-  if (!email || !raw) return false;
-  const list = raw
+// OPERATOR_ADMIN_EMAILS（カンマ区切り）を、小文字のアドレスの並びにする。未設定・空なら空の並び
+export function operatorEmails(raw: string | undefined = process.env.OPERATOR_ADMIN_EMAILS): string[] {
+  if (!raw) return [];
+  return raw
     .split(",")
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
-  return list.includes(email.trim().toLowerCase());
+}
+
+export function isOperatorEmail(email: string | null | undefined, raw: string | undefined = process.env.OPERATOR_ADMIN_EMAILS): boolean {
+  if (!email) return false;
+  return operatorEmails(raw).includes(email.trim().toLowerCase());
 }
 
 // 運営者かどうか（利用者の情報から）。メールアドレスの確認が済んでいない人は、アドレスが一覧にあっても運営者にしない

@@ -1,7 +1,9 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { type UserMailDeps, type UserMailResult, sendUserMail } from "@/lib/notify/user-mail";
+import { notifyOperatorWithin, type OperatorNotifyDeps } from "@/lib/notify/operator";
 import type { Database } from "@/lib/supabase/database.types";
+import { operatorEmails } from "./operator";
 import { ALL_PER_HOUR, PER_IP_PER_HOUR, cleanNote, normalizeEmail } from "./rules";
 
 // 招待の申し込み（F19、決定 D30。docs/architecture.md の 4.29）。読み書きはサーバー（secret キー）だけ。
@@ -19,6 +21,8 @@ export type ApplyDeps = {
   sendMail?: typeof sendUserMail;
   // Turnstile の確認（鍵がなければ確かめない）
   verifyTurnstile?: (token: string | null, ip: string | null) => Promise<boolean>;
+  // 運営者への知らせ（テストで差し替える）。なければ notifyWaitlistApplied
+  notifyApplied?: () => Promise<unknown>;
 };
 // accepted: 受け付けた（すでに申し込み済みでも同じ返事にする。ほかの人のアドレスが申し込み済みかを知られないように）
 export type ApplyResult = { ok: true; mail: UserMailResult | "none" } | { ok: false; reason: "invalid_email" | "bot" | "rate_limited" | "failed" };
@@ -53,6 +57,34 @@ export function confirmationMail(email: string, cancelUrl: string) {
   };
 }
 
+// 運営者への知らせ（2026-12-05 オーナーの指示）。申し込みがあったことと一覧への道だけを書き、申し込んだ人のアドレスや一言は入れない
+// （プライバシーポリシーの「運営者あての知らせ（利用者の情報は入れません）」。docs/legal.md）。
+// 1 時間に 1 通までにまとめる。申し込みは全員で 1 時間に ALL_PER_HOUR 件まで受けるので、まとめないと 1 時間に最大 30 通届く。
+// まとめた間の申し込みも一覧には並ぶので、知らせは「一覧を開くきっかけ」になればよい
+export const APPLIED_NOTICE_KEY = "waitlist-applied";
+export const APPLIED_NOTICE_WINDOW = "1 hour";
+
+export function appliedOperatorMail(appUrl: string) {
+  return {
+    subject: "招待の申し込みがありました",
+    text: [
+      "招待の申し込みが 1 件ありました。",
+      "申し込みの一覧は、こちらで見られます。",
+      `${appUrl}/admin/waitlist`,
+      "",
+      "このあと 1 時間は、申し込みがあってもメールを送りません。",
+      "その間の申し込みも、上の一覧にすべて並びます。",
+    ].join("\n"),
+  };
+}
+
+// 宛先は運営者の画面に入れる人（OPERATOR_ADMIN_EMAILS）。未設定なら送らない
+export async function notifyWaitlistApplied(admin: Db, appUrl: string, raw: string | undefined = process.env.OPERATOR_ADMIN_EMAILS, deps: OperatorNotifyDeps = {}) {
+  const to = operatorEmails(raw);
+  if (to.length === 0) return "no_address" as const;
+  return notifyOperatorWithin(admin, APPLIED_NOTICE_KEY, APPLIED_NOTICE_WINDOW, appliedOperatorMail(appUrl), { ...deps, to });
+}
+
 export async function applyWaitlist(admin: Db, input: ApplyInput, deps: ApplyDeps): Promise<ApplyResult> {
   const now = deps.now?.() ?? new Date();
   // 人には見えない欄に何か入っていたら、ロボットとみなす（受け付けたふりもしない）
@@ -81,6 +113,13 @@ export async function applyWaitlist(admin: Db, input: ApplyInput, deps: ApplyDep
     return { ok: false, reason: "failed" };
   }
   const mail = await (deps.sendMail ?? sendUserMail)(confirmationMail(email, `${deps.appUrl}/waitlist/cancel?t=${token}`), deps.mail);
+  // 新しく受け付けたときだけ運営者に知らせる（申し込み済み・ロボット・上限で断ったときは、上で返しているので送らない）。
+  // 知らせが送れなくても、申し込みは受け付けたままにする
+  try {
+    await (deps.notifyApplied ?? (() => notifyWaitlistApplied(admin, deps.appUrl)))();
+  } catch (e) {
+    console.error("[waitlist] 運営者に知らせられませんでした", e instanceof Error ? e.message : e);
+  }
   return { ok: true, mail };
 }
 

@@ -4,6 +4,8 @@
 //   作った知らせ（notified_at）から 1 時間たたないうちなら送らない（続けて鳴らさない）
 // - 夜中（22:00〜翌 8:00）は、リマインドも「送れませんでした」の知らせも鳴らさない（朝になってから）
 
+import { isReviewOnlySns } from "./labels";
+
 export const REMIND_BEFORE_MS = 3 * 3_600_000;
 // 送る時刻の何時間前までを、リマインドの候補として読むか（夜中を避けて早めると、最大で 3 時間＋10 時間 59 分前になる）
 export const REMIND_LOOKAHEAD_MS = 14 * 3_600_000;
@@ -16,6 +18,22 @@ export const isExpiredTarget = (t: { status: string; error_message?: string | nu
   t.status === "failed" && (t.error_message === EXPIRED_MESSAGE || (t.error_message?.startsWith(EXPIRED_LEGACY_HEAD) ?? false));
 // 過ぎてから「今すぐ送る」を押せる長さ（DB の send_expired_auto_target と同じ）
 export const EXPIRED_SEND_WINDOW_MS = 24 * 3_600_000;
+
+// 「今すぐ送る」を押せる、過ぎた配信先か。DB の send_expired_auto_target と同じ条件にする
+// （確認の画面の「送る時刻を過ぎた投稿」・過ぎたことのプッシュとメールで使う）。
+// 2026-12-05 本番: 下書きの投稿（最初の回の確認のまま過ぎた回・飛ばした回など）の X を一覧に出し、押すと「見つかりません」になっていた。
+// 24 時間は投稿の planned_at で数える（回の due_at ではない。投稿の画面で日時を変えると食い違うため）
+export type ExpiredPostState = { status: string; planned_at: string | null; auto_created: boolean };
+export function isSendableExpired(t: { sns: string; status: string; error_message?: string | null }, post: ExpiredPostState, now: Date): boolean {
+  if (!isExpiredTarget(t) || !isReviewOnlySns(t.sns) || !post.auto_created || post.status !== "scheduled" || !post.planned_at) return false;
+  const at = new Date(post.planned_at).getTime();
+  return at <= now.getTime() && at >= now.getTime() - EXPIRED_SEND_WINDOW_MS;
+}
+// 一覧・知らせで、候補の投稿を DB で絞る planned_at の範囲（最後は isSendableExpired で確かめる）
+export const expiredWindow = (now: Date) => ({ from: new Date(now.getTime() - EXPIRED_SEND_WINDOW_MS).toISOString(), to: now.toISOString() });
+// 一覧・知らせで読む投稿の列（posts を !inner でつなぎ、scheduled・auto_created・planned_at の範囲で DB でも絞る）
+export const EXPIRED_POST_SELECT = "posts!auto_runs_post_id_fkey!inner(status, planned_at, auto_created, post_targets(id, sns, status, error_message))";
+
 const QUIET_START = 22;
 const QUIET_END = 8;
 const EVENING = 21;

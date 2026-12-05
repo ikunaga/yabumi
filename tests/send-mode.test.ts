@@ -1,6 +1,6 @@
 // 投稿の画面の下のボタンの出し分け（送った投稿で押せない「予約する」を出さない）
 import { describe, expect, it } from "vitest";
-import { sendLabels, sendMode, sentStateOf, composeHeading, scheduledSentence, dayWithWeekday, isFailedSend, tiktokNoUrlText } from "@/lib/posts/send-mode";
+import { sendLabels, sendMode, sentStateOf, composeHeading, scheduledSentence, dayWithWeekday, isFailedSend, tiktokNoUrlText, failedSendLine } from "@/lib/posts/send-mode";
 
 describe("sendMode", () => {
   it("まだ送っていなければ new、一部だけ送ったら partial、選んだ SNS にすべて送ったら all_sent", () => {
@@ -82,6 +82,14 @@ describe("isFailedSend", () => {
     expect(isFailedSend({ ...base, savedStatus: "draft", results: [{ status: "failed" }] })).toBe(false);
     expect(isFailedSend({ ...base, sentAny: true, results: [{ status: "published" }, { status: "failed" }] })).toBe(false);
     expect(isFailedSend({ ...base, postId: null, results: [{ status: "failed" }] })).toBe(false);
+  });
+});
+
+describe("failedSendLine", () => {
+  it("保存した送る時刻（日本時間）を「M/D HH:MM に送れませんでした」にする", () => {
+    expect(failedSendLine("2026-12-05T14:10")).toBe("12/5 14:10 に送れませんでした");
+    expect(failedSendLine("")).toBeNull();
+    expect(failedSendLine(null)).toBeNull();
   });
 });
 

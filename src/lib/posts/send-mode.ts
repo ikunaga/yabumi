@@ -2,7 +2,7 @@
 // - new: まだどの SNS にも送っていない → 予約する・今すぐ送る・下書きに保存する
 // - partial: 一部の SNS だけ送った → 残りの SNS の分だけ予約・送る（送った SNS は送り直さない）
 // - all_sent: 選んだ SNS にすべて送った（送信中・取り消し済みを含む）→ ボタンを出さず、1 行の案内と「yabumi から削除する」
-import { formatShort, weekdayLabel } from "@/lib/time";
+import { formatShort, fromInputValue, weekdayLabel } from "@/lib/time";
 
 export type SendMode = "new" | "partial" | "all_sent";
 
@@ -67,6 +67,13 @@ export function isFailedSend(a: {
   results: { status: SentStatus; byHand?: boolean }[];
 }): boolean {
   return a.postId !== null && a.savedStatus === "scheduled" && !a.sentAny && a.results.some((r) => r.status === "failed" && !r.byHand);
+}
+
+// 送れなかった投稿の見出しの横の 1 行（「12/5 14:10 に送れませんでした」）。予約の時刻の代わりに、送ろうとした時刻を出す。
+// savedPlannedAt は保存した送る時刻（日本時間の入力の値 "YYYY-MM-DDTHH:MM"）。今すぐ送るは押した時刻、予約は予約の時刻で、どちらも送ろうとした時刻
+export function failedSendLine(savedPlannedAt: string | null | undefined): string | null {
+  const iso = savedPlannedAt ? fromInputValue(savedPlannedAt) : null;
+  return iso ? `${formatShort(iso)} に送れませんでした` : null;
 }
 
 // URL のない TikTok の送信済みの札と説明（docs/design/tiktok.md の 6. と 8.）。

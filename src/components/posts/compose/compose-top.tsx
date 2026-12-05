@@ -5,6 +5,7 @@ import { DraftRestoreBar } from "@/components/ui/draft-restore";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ErrorBanner } from "@/components/ui/feedback";
 import { draftImagesMayBeGone } from "@/lib/media/rules";
+import { failedSendLine } from "@/lib/posts/send-mode";
 import { type Composer } from "./use-composer";
 
 // どのステップでも見えるもの: 予約の日時・リセット（保存した内容に戻す）・保存のエラー・書きかけの帯（docs/design/compose-steps.md の 3.）
@@ -16,6 +17,8 @@ export function ComposeResetControl({ c }: { c: Composer }) {
     <span className="flex items-center gap-3">
       {/* 下書きには「予約」と出さない（飛ばした投稿・予約をやめた投稿に、もとの日時が残っていても予約ではない。2026-11-21 PM の指摘） */}
       {plannedLabel && (sentAny || c.scheduledSaved) && <span className="num text-[15px] text-faint">{plannedLabel} {sentAny ? "に送信" : "予約"}</span>}
+      {/* 送れなかった投稿は、予約の時刻ではなく、送ろうとした時刻を出す（2026-12-05 PM の指示） */}
+      {c.failedSend && failedSendLine(c.initial.plannedAt) && <span className="num text-[15px] text-faint">{failedSendLine(c.initial.plannedAt)}</span>}
       {!sentAny && resetChanges.length > 0 && (
         // 動画を整えている・上げている間は押せない（途中の作業が残らないように）
         <button

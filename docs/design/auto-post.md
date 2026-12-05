@@ -32,6 +32,7 @@
 - **engine（feat/auto-post-engine。2026-11-16）**: ジョブ /api/jobs/auto-post（src/lib/auto-post/engine.ts）、材料の選び方（materials.ts）、文を作る指示（prompt.ts。callAutoPost）、チェック（checks.ts）、知らせ、見本（makeAutoSample を本物に）、マイグレーション 20261116120000_auto_post_engine。architecture.md の 4.75
   - 送る時刻を過ぎても確かめなかった配信先は失敗にし、「確認できないまま送る時刻を過ぎたので、送りませんでした…」を入れる（画面は送信の結果の「! 失敗」と要確認の帯。カレンダーのチップは labels.ts の CALENDAR_CHIP）。確かめが要る SNS の自動の回は、送り直すと承認の記録がなければ確かめ待ちに戻る（requeue_failed_targets。DB とジョブで二重に守る）
   - 最初の回を確かめないまま送る時刻を過ぎたら、その回は取り消す（投稿は下書きのまま）。利用者が投稿の画面で予約にしたら、確かめ済みとして扱う
+  - 過ぎた印を付ける・確認の画面の「送る時刻を過ぎた投稿」に出す・過ぎたことのプッシュとメールは、予約（scheduled）の自動の投稿だけ。条件は「今すぐ送る」の DB の send_expired_auto_target と同じにする（remind.ts の isSendableExpired）。過ぎてから 24 時間は投稿の planned_at で数える。下書きの投稿（最初の回の確かめのまま過ぎた・飛ばした・止めた・下書きで保存した）は確かめ待ちのまま残し、知らせない。通知から開いたときは「送らずに、下書きに残してあります」と出す（2026-12-05 本番で、下書きの回が一覧に出て、押すと「見つかりません」になった。C はいまの決まりのまま、とオーナーの決定）
   - シリーズは、穴の中身が広く知られた作品の一般的な事実なので（format-series.md の 4.）、「確認してほしいところ」があっても下書きに回さず、AI っぽさチェックに任せる（記録だけ残す）。利用者が埋める穴があるフォーマットは自動では書けない（飛ばす）
   - ジョブは `AUTO_POST_ENABLED=true` のときだけ動く（既定は止まっている。deploy.md の 31）
 - **画面（feat/auto-post-ui。2026-11-16）**: 「…」の「自動投稿」（Autopilot）、一覧 /auto、始める /auto/new・直す /auto/[planId]/edit（1 何を › 2 どこに › 3 どのくらい › 4 確かめる。スマホは「2/4 どこに」と点）、回し方 /auto/[planId]、確かめ待ち /auto/review、お知らせ・季節の予定 /auto/events、お知らせの設定の「自動投稿の通知」（auto_post_push）。画面だけの読み取りは src/lib/auto-post/ui-queries.ts

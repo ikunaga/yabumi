@@ -90,6 +90,8 @@ function OpenedRun({ projectId, opened }: { projectId: string; opened: NonNullab
       <p>{due} の投稿は、ここからは送れません。</p>
       {opened.state === "too_late" ? (
         <p className="text-muted">送る時刻から 24 時間を過ぎました。送るときは、投稿を開いて日時を変えてから予約してください。</p>
+      ) : opened.state === "draft" ? (
+        <p className="text-muted">この投稿は送らずに、下書きに残してあります。送るときは、投稿を開いて日時を変えてから予約してください。</p>
       ) : (
         <p className="text-muted">この投稿は、送らないことにしています。</p>
       )}

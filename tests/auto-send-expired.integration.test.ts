@@ -152,3 +152,67 @@ describe("過ぎたことの知らせ", () => {
     expect(await notifyExpired(admin, deps(), noon, scope())).toBe(0);
   });
 });
+
+// 2026-12-05 本番: 下書きの投稿（最初の回の確認のまま過ぎた回・飛ばした回など）の X が「送る時刻を過ぎた投稿」に出て、押すと「見つかりません」だった。
+// 印を付ける・知らせるのは、今すぐ送れるもの（send_expired_auto_target と同じ条件）だけ
+describe("下書きの投稿は、過ぎた投稿として扱わない", () => {
+  async function draftRun(hoursAgo = 0.5) {
+    const due = new Date(Date.now() - hoursAgo * HOUR).toISOString();
+    const { data: r, error } = await admin.from("auto_runs").insert({ plan_id: planId, owner_id: aliceId, project_id: projectId, due_at: due, generate_at: due, status: "review" }).select("id").single();
+    if (error) throw error;
+    const { data: post, error: e2 } = await admin
+      .from("posts")
+      .insert({ project_id: projectId, owner_id: aliceId, body: "連想映画クイズ（1 回目）", status: "draft", planned_at: due, text_origin: "ai", auto_run_id: r.id, auto_created: true })
+      .select("id")
+      .single();
+    if (e2) throw e2;
+    await admin.from("auto_runs").update({ post_id: post.id }).eq("id", r.id);
+    const { data: t, error: e3 } = await admin.from("post_targets").insert({ post_id: post.id, owner_id: aliceId, sns: "x", status: "awaiting_approval" }).select("id").single();
+    if (e3) throw e3;
+    return { runId: r.id, postId: post.id, targetId: t.id, due };
+  }
+  // 過ぎてから 24 時間のうちの、日本時間の昼（夜中は知らせを鳴らさないため）
+  const noonAfter = (due: string) => {
+    const j = new Date(new Date(due).getTime() + 9 * HOUR);
+    let noon = new Date(Date.UTC(j.getUTCFullYear(), j.getUTCMonth(), j.getUTCDate(), 12) - 9 * HOUR);
+    if (noon.getTime() <= new Date(due).getTime()) noon = new Date(noon.getTime() + 24 * HOUR);
+    return noon;
+  };
+
+  it("settleApprovals は下書きの投稿の X に印を付けない（確認待ちのまま。送信ジョブも拾わない）", async () => {
+    const r = await draftRun();
+    await settleApprovals(admin, new Date(), scope());
+    expect(await target(r.targetId)).toEqual({ status: "awaiting_approval", error_message: null });
+  });
+
+  it("前の決まりで印が付いた下書きの投稿は、今すぐ送れず、プッシュもメールも送らない", async () => {
+    await admin.from("posts").delete().eq("project_id", projectId);
+    await admin.from("auto_runs").delete().eq("plan_id", planId);
+    await admin.from("notification_log").delete().eq("user_id", aliceId);
+    const r = await draftRun();
+    await admin.from("post_targets").update({ status: "failed", error_message: EXPIRED_MESSAGE }).eq("id", r.targetId);
+    const fp = ((await alice.rpc("auto_target_previews", { p_post_id: r.postId })).data ?? [])[0]!.fingerprint as string;
+    expect((await send(alice, r.targetId, fp)).error?.code).toBe("P0002");
+    const now = noonAfter(r.due);
+    push.mockClear();
+    expect(await notifyExpired(admin, deps(), now, scope())).toBe(0);
+    expect(push).not.toHaveBeenCalled();
+    const sent: unknown[] = [];
+    const fakeFetch = vi.fn(async (_u: unknown, init?: RequestInit) => {
+      sent.push(JSON.parse(String(init?.body)));
+      return new Response("{}", { status: 200 });
+    });
+    await mailAutoNotices(admin, now, { mail: { apiKey: "test-key", fetch: fakeFetch as unknown as typeof fetch }, appUrl: "https://yabumi.example" }, scope());
+    expect(sent).toHaveLength(0);
+  });
+
+  it("24 時間は投稿の planned_at で数える（回の due_at が範囲の外でも、planned_at が範囲なら知らせる）", async () => {
+    await admin.from("posts").delete().eq("project_id", projectId);
+    await admin.from("auto_runs").delete().eq("plan_id", planId);
+    await admin.from("notification_log").delete().eq("user_id", aliceId);
+    const r = await expiredRun(0.5);
+    await admin.from("auto_runs").update({ due_at: new Date(Date.now() - 30 * HOUR).toISOString() }).eq("id", r.runId);
+    push.mockClear();
+    expect(await notifyExpired(admin, deps(), noonAfter(r.due), scope())).toBe(1);
+  });
+});

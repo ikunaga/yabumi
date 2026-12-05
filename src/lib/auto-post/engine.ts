@@ -14,7 +14,7 @@ import { splitTagsByText, withHashtags } from "@/lib/sns/hashtags";
 import type { Database } from "@/lib/supabase/database.types";
 import { autoPostGenerator, fakeAiMode, type AutoPostGenerator } from "./ai";
 import { callAiCheck, callShortenDrafts } from "@/lib/ai/anthropic";
-import { EXPIRED_MESSAGE, EXPIRED_SEND_WINDOW_MS, isExpiredTarget, isQuietHour, remindDecision, REMIND_LOOKAHEAD_MS } from "./remind";
+import { EXPIRED_MESSAGE, EXPIRED_POST_SELECT, EXPIRED_SEND_WINDOW_MS, expiredWindow, isQuietHour, isSendableExpired, remindDecision, REMIND_LOOKAHEAD_MS, type ExpiredPostState } from "./remind";
 import { applyAiCheck, formatFixedParts, inFixedParts, isCautionFinding, isHardFinding, plainIssues, tagReserve, type Issue, type Texts } from "./checks";
 export { tagReserve } from "./checks";
 import { isNoMaterial, pickMaterial, type Material, type MaterialDeps, type PastRef, type ProjectRow } from "./materials";
@@ -119,10 +119,12 @@ export async function addUpcomingRuns(admin: Db, now: Date, opts: EngineOpts = {
 // ===== ② 送る時刻を過ぎた確かめ待ち =====
 // 確かめ待ちの配信先は失敗にする（送り直すと、承認の記録がなければ確かめ待ちに戻る。requeue_failed_targets）。
 // 回し方を消すと auto_run_id は null になるので、消えない印（posts.auto_created）で拾う。
+// 予約（scheduled）の投稿だけ。下書きの投稿（最初の回の確認のまま過ぎた回・飛ばした回・止めた回）は確認待ちのまま残す
+// （送信ジョブは予約の投稿しか拾わない。印を付けると「今すぐ送れます」と知らせてしまう。2026-12-05 本番の不具合）。
 // 最初の回の確かめ（review）のまま過ぎた回は取り消す（投稿は下書きのまま残る）。利用者が投稿の画面で予約にした review の回は、確かめが済んだものとして扱う
 export async function settleApprovals(admin: Db, now: Date, opts: EngineOpts = {}): Promise<number> {
   const { data: late, error } = await scope(
-    admin.from("posts").select("id, post_targets!inner(id)").eq("auto_created", true).lte("planned_at", now.toISOString()).eq("post_targets.status", "awaiting_approval"),
+    admin.from("posts").select("id, post_targets!inner(id)").eq("auto_created", true).eq("status", "scheduled").lte("planned_at", now.toISOString()).eq("post_targets.status", "awaiting_approval"),
     opts,
   );
   if (error) throw error;
@@ -939,20 +941,24 @@ export const reviewHref = (projectId: string, runId: string) => `/projects/${pro
 // 二重に送らないよう notification_log（channel = push）に先に書き、届かなければ消して次のジョブでまた送る。夜中は鳴らさない
 export async function notifyExpired(admin: Db, deps: EngineDeps, now: Date, opts: EngineOpts = {}): Promise<number> {
   if (isQuietHour(now)) return 0;
+  // 確認の画面で「今すぐ送る」を押せるものだけ（isSendableExpired。DB の send_expired_auto_target と同じ条件）
+  const w = expiredWindow(now);
   const { data, error } = await scope(
     admin
       .from("auto_runs")
-      .select("id, owner_id, project_id, due_at, posts!auto_runs_post_id_fkey(post_targets(id, sns, status, error_message))")
-      .gt("due_at", new Date(now.getTime() - EXPIRED_SEND_WINDOW_MS).toISOString())
-      .lte("due_at", now.toISOString())
+      .select(`id, owner_id, project_id, due_at, ${EXPIRED_POST_SELECT}`)
+      .eq("posts.status", "scheduled")
+      .eq("posts.auto_created", true)
+      .gte("posts.planned_at", w.from)
+      .lte("posts.planned_at", w.to)
       .not("post_id", "is", null),
     opts,
   );
   if (error) throw error;
-  type Row = { id: string; owner_id: string; project_id: string; due_at: string; posts: { post_targets: { id: string; sns: string; status: string; error_message: string | null }[] } | null };
+  type Row = { id: string; owner_id: string; project_id: string; due_at: string; posts: ExpiredPostState & { post_targets: { id: string; sns: string; status: string; error_message: string | null }[] } };
   const rows = (data as unknown as Row[]).flatMap((r) => {
-    const late = (r.posts?.post_targets ?? []).filter((t) => isExpiredTarget(t));
-    return late.length ? [{ ...r, late }] : [];
+    const late = r.posts.post_targets.filter((t) => isSendableExpired(t, r.posts, now));
+    return late.length ? [{ ...r, due_at: r.posts.planned_at!, late }] : [];
   });
   const held = rows.length ? await heldUserIds(admin, [...new Set(rows.map((r) => r.owner_id))]) : new Set<string>();
   let n = 0;

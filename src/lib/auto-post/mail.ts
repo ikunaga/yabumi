@@ -5,7 +5,7 @@ import { sendUserMail, type UserMailDeps, type UserMailResult } from "@/lib/noti
 import { SNS, SNS_KEYS, type SnsKey } from "@/lib/sns";
 import type { Database } from "@/lib/supabase/database.types";
 import { STOP_REASON_TEXT } from "./labels";
-import { EXPIRED_SEND_WINDOW_MS, isExpiredTarget, isQuietHour, remindDecision, REMIND_LOOKAHEAD_MS } from "./remind";
+import { EXPIRED_POST_SELECT, EXPIRED_SEND_WINDOW_MS, expiredWindow, isQuietHour, isSendableExpired, remindDecision, REMIND_LOOKAHEAD_MS, type ExpiredPostState } from "./remind";
 import type { AutoStopReason } from "./types";
 
 // 自動投稿の大事な知らせのメール（2026-11-23 オーナーの指示「メールでも送れるようにして」。PM が案を了承。docs/design/auto-post.md の 2.7）。
@@ -229,22 +229,27 @@ export async function collectAutoNotices(admin: Db, now: Date, opts: Scope = {})
     out.push(runNotice(r, "auto_remind", r.status === "review" ? planSns(r) : waiting));
   }
 
-  // 確認できないまま送る時刻を過ぎた「確認して送る」SNS（過ぎてから 24 時間まで。夜中は送らない）
+  // 確認できないまま送る時刻を過ぎた「確認して送る」SNS（過ぎてから 24 時間まで。夜中は送らない）。
+  // 確認の画面で「今すぐ送る」を押せるものだけ（isSendableExpired。下書きの投稿は入れない。時刻は投稿の planned_at。2026-12-05）
   if (!isQuietHour(now)) {
+    const w = expiredWindow(now);
     const { data: late, error: e6 } = await scoped(
       admin
         .from("auto_runs")
-        .select(RUN_SELECT)
-        .gt("due_at", new Date(now.getTime() - EXPIRED_SEND_WINDOW_MS).toISOString())
-        .lte("due_at", iso)
+        .select(`id, owner_id, project_id, due_at, status, notified_at, auto_plans!auto_runs_plan_id_fkey(name, targets), projects(name), ${EXPIRED_POST_SELECT}`)
+        .eq("posts.status", "scheduled")
+        .eq("posts.auto_created", true)
+        .gte("posts.planned_at", w.from)
+        .lte("posts.planned_at", w.to)
         .not("post_id", "is", null),
       opts,
     );
     if (e6) throw e6;
-    for (const r of late as unknown as RunRow[]) {
+    type LateRow = RunRow & { posts: ExpiredPostState & { post_targets: { sns: string; status: string; error_message: string | null }[] } };
+    for (const r of late as unknown as LateRow[]) {
       if (held.has(r.owner_id)) continue;
-      const sns = (r.posts?.post_targets ?? []).filter((t) => isExpiredTarget(t)).map((t) => t.sns as SnsKey);
-      if (sns.length) out.push(runNotice(r, "auto_expired", sns));
+      const sns = r.posts.post_targets.filter((t) => isSendableExpired(t, r.posts, now)).map((t) => t.sns as SnsKey);
+      if (sns.length) out.push(runNotice({ ...r, due_at: r.posts.planned_at! }, "auto_expired", sns));
     }
   }
 

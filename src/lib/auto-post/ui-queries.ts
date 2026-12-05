@@ -27,7 +27,7 @@ export async function loadRunResults(postIds: string[]): Promise<Map<string, Run
   const out = new Map<string, RunTargetResult[]>();
   if (!postIds.length) return out;
   const db = await createClient();
-  const { data: targets, error } = await db.from("post_targets").select("id, post_id, sns, status, external_url, error_message, published_at").in("post_id", postIds);
+  const { data: targets, error } = await db.from("post_targets").select("id, post_id, sns, status, external_url, error_message, published_at, posts(status)").in("post_id", postIds);
   if (error) throw new Error(`post_targets: ${error.message}`);
   const ids = targets.map((t) => t.id);
   const latest = new Map<string, { day: number; views: number | null }>();
@@ -49,14 +49,16 @@ export async function loadRunResults(postIds: string[]): Promise<Map<string, Run
     if (!isSnsKey(t.sns)) continue;
     const views = latest.get(t.id)?.views ?? null;
     const list = out.get(t.post_id) ?? [];
+    // 下書きの投稿（飛ばした・止めた回など）に、前の決まりで付いた過ぎた印は、送らなかった扱いにしない（確認待ちのまま。2026-12-05）
+    const draftExpired = isExpiredTarget(t) && t.posts?.status !== "scheduled";
     list.push({
       sns: t.sns,
-      status: t.status,
+      status: draftExpired ? "awaiting_approval" : t.status,
       url: t.external_url,
       views,
       metrics: metricsState(t.sns, t.published_at, views, now),
       // 確かめないまま送る時刻を過ぎた配信先（engine の settleApprovals が failed にする）
-      expired: isExpiredTarget(t),
+      expired: isExpiredTarget(t) && !draftExpired,
     });
     out.set(t.post_id, list);
   }

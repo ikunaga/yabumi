@@ -273,6 +273,12 @@ TikTok を送り先に選んだ投稿の、⑤ 送る（と ② 送り先の Tik
   - `TIKTOK_AUDITED`（審査の前は false。審査のあと true）
   - `TIKTOK_TEST_USER_IDS`（審査の前に「つなぐ」を出す yabumi の利用者。9. のとおり）
 - ローカルの .env.local にも同じ名前で（サンドボックスの鍵）
+- 審査に通ったときの切り替え（2026-12-05 オーナーの了承）
+  1. オーナーが Vercel の `TIKTOK_CLIENT_KEY`・`TIKTOK_CLIENT_SECRET` を、サンドボックスの鍵から Production の鍵に替え、`TIKTOK_AUDITED` を true にする。鍵を替えないと、true にしてもテストのアカウントしかつなげない
+  2. PM がデプロイする
+  3. サンドボックスの鍵でつないだ TikTok（オーナーのもの）は使えなくなるので、つなぎ直す
+  4. 公開の投稿で AI の印（is_aigc）が出るかを確かめる（docs/review/tiktok.md）
+- 審査に通るまで、オーナー以外の利用者は「つなぐ」を使えない。TikTok 向けの文と画像は yabumi で作り、「手動で投稿」で TikTok のアプリから投稿してもらう
 
 ## 16. 作る順と、テストの案
 

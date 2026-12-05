@@ -1034,7 +1034,7 @@ function IgLinkNote({ igLink, linksHref }: { igLink: { line: string; hasProfileL
         <>
           <p className="text-xs text-muted">つくったリンクは、Instagram のアプリでプロフィールに貼ってください。</p>
           <ButtonLink variant="secondary" size="sm" href={linksHref}>
-            Instagram のプロフィールに貼る短縮リンクをつくる →
+            プロフィール用の短縮リンクをつくる →
           </ButtonLink>
         </>
       )}

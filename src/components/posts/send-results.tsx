@@ -188,7 +188,7 @@ function ResultRow({ sns, r, projectId, postId, video }: { sns: SnsKey; r: Targe
         {r.status === "preparing" &&
           (sns === "tiktok" ? (
             // TikTok は、送ったあとに TikTok の側で写真を取りに来て処理する（docs/design/tiktok.md の 6.）
-            <span className="text-muted">TikTok で処理しています（数分かかることがあります。結果が出ると、この画面も変わります）</span>
+            <span className="text-muted">TikTok で処理中です。数分かかることがあります。結果が出ると、この画面も変わります。</span>
           ) : sns === "youtube" ? (
             // YouTube は、動画を何回かに分けて送る（docs/design/youtube.md の 3.）
             <span className="text-muted">YouTube に動画を上げています（数分かかることがあります。結果が出ると、この画面も変わります）</span>

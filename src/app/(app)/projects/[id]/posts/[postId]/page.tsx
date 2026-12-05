@@ -53,7 +53,7 @@ const NOTICES: Record<string, { text: string; tone: "success" | "error" }> = {
   sent: { text: "送信しました。", tone: "success" },
   // TikTok の下書き（受信箱）は、利用者がアプリで仕上げて投稿するまで終わらない（2026-12-05 ja-copy-reviewer の指摘）
   sent_tiktok_draft: { text: "下書きへ送信しました。TikTok のアプリで仕上げて投稿してください。", tone: "success" },
-  sent_with_tiktok_draft: { text: "送信しました。下書きへ送った分は、TikTok のアプリで仕上げてください。", tone: "success" },
+  sent_with_tiktok_draft: { text: "送信しました。TikTok の下書きは、アプリで仕上げて投稿してください。", tone: "success" },
   sending: { text: "送信を始めました。少しして読み込み直すと結果が出ます。", tone: "success" },
   preparing: { text: "送信を始めました。画像は SNS 側の処理を待ってから送ります（1〜2 分ほど）。結果が出ると、この画面も変わります。", tone: "success" },
   send_failed: { text: "送れなかった SNS があります。下の「送信の結果」で理由を確認してください。", tone: "error" },
@@ -173,7 +173,7 @@ export default async function EditPostPage(props: PageProps<"/projects/[id]/post
       : NOTICES[settledKey]
     : String(searchParams.done) === "preparing" && preparingSns.includes("tiktok")
       ? preparingSns.every((s) => s === "tiktok")
-        ? { text: "送信を始めました。TikTok で処理しています（数分かかることがあります）。結果が出ると、この画面も変わります。", tone: "success" as const }
+        ? { text: "送信を始めました。TikTok での処理に数分かかることがあります。結果が出ると、この画面も変わります。", tone: "success" as const }
         : { text: "送信を始めました。画像は SNS 側の処理を待ってから送ります（数分かかることがあります）。結果が出ると、この画面も変わります。", tone: "success" as const }
       : String(searchParams.done) === "preparing" && postVideo.video
         ? // YouTube は yabumi から何回かに分けて動画を上げる（docs/design/youtube.md の 3.）。ほかの SNS は SNS の側で動画を処理する

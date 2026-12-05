@@ -13,7 +13,7 @@ import { renderTemplateJpeg } from "@/lib/media/template-render-server";
 import { MAX_ALT_LENGTH, MAX_IMAGES_PER_POST, MEDIA_BUCKET, USER_QUOTA_BYTES, mediaPath } from "@/lib/media/rules";
 import { defaultSizeFor, type TemplateSizeKey } from "@/lib/media/templates";
 import { normalizePlan } from "@/lib/plan/schema";
-import { fillImageText, hasUnfilled, MAX_IMAGE_LABEL } from "@/lib/post-formats/image";
+import { fillImageText, hasUnfilled, hiddenVarValues, MAX_IMAGE_LABEL } from "@/lib/post-formats/image";
 import { getFormat } from "@/lib/post-formats/store";
 import type { SnsKey } from "@/lib/sns";
 import type { Database } from "@/lib/supabase/database.types";
@@ -100,7 +100,7 @@ export async function makeAutoImage(
     if (!format?.image) return { ok: false, detail: "フォーマットでは、画像を決めていません" };
     const filled = fillImageText(format.image.prompt, args.material.series?.values ?? {});
     if (hasUnfilled(filled)) return { ok: false, detail: "フォーマットの絵の説明に、言葉の入らない変数があります" };
-    scene = format.image.scene === "ai" ? await writeScene(admin, deps, args.plan.ownerId, buildFormatSceneRequest(ctx, filled)) : filled;
+    scene = format.image.scene === "ai" ? await writeScene(admin, deps, args.plan.ownerId, buildFormatSceneRequest(ctx, filled, hiddenVarValues(format.image.prompt, format.body, format.series, args.material.series?.values ?? {}))) : filled;
     style = format.image.style;
     size = format.image.size;
     if (img.headline === "format") ({ headline: headlineText, label: labelText } = formatHeadlineTexts(format.image, args.material.series?.values ?? {}));

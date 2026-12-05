@@ -1,6 +1,6 @@
 // 投稿のフォーマットの画像の設定（docs/design/format-image.md の 1.・5.1）: 読み方・保存の形・変数の決まり・入れ方
 import { describe, expect, it } from "vitest";
-import { cleanFormatImage, fillImageText, formatPhotoTexts, hasUnfilled, imageSlotNames, imageSummary, needsAiScene, readFormatImage, usesAnswer } from "@/lib/post-formats/image";
+import { cleanFormatImage, fillImageText, formatPhotoTexts, hasUnfilled, imageSlotNames, imageSummary, hiddenVarNames, hiddenVarValues, hiddenVarsInImage, needsAiScene, readFormatImage } from "@/lib/post-formats/image";
 import { checkFormat, FormatError } from "@/lib/post-formats/store";
 import { EMPTY_SERIES, readRoundValues, type FormatSeries } from "@/lib/post-formats/series";
 
@@ -50,9 +50,17 @@ describe("保存の形（cleanFormatImage）", () => {
     expect(needsAiScene({ prompt: "{映画}を思わせる小物", headline: null }, SERIES)).toBe(true);
     expect(needsAiScene({ prompt: "{キーワード}", headline: null }, SERIES)).toBe(true);
     expect(needsAiScene({ prompt: "{ひとこと}", headline: null }, SERIES)).toBe(false);
-    // 本文に出ない「重ならないようにする」変数（クイズの答え）を絵に入れると、答えがわかってしまう
-    expect(usesAnswer("{映画}の小物", BODY, SERIES)).toBe(true);
-    expect(usesAnswer("{キーワード}", BODY, SERIES)).toBe(false);
+    // 本文に出ない変数（クイズの答え）を画像の文に入れると、答えがわかることがある（止めずに注意。2026-12-05 通しの確認 4-6）
+    expect(hiddenVarNames(BODY, SERIES)).toEqual(["映画"]);
+    expect(hiddenVarsInImage(["{映画}の小物"], BODY, SERIES)).toEqual(["映画"]);
+    expect(hiddenVarsInImage(["{キーワード}", "見出し {映画}"], BODY, SERIES)).toEqual(["映画"]);
+    expect(hiddenVarsInImage(["{キーワード}"], BODY, SERIES)).toEqual([]);
+    // unique でない変数でも、本文に出なければ同じ
+    const notUnique: FormatSeries = { vars: SERIES.vars.map((v) => ({ ...v, unique: false })) };
+    expect(hiddenVarsInImage(["{映画}"], BODY, notUnique)).toEqual(["映画"]);
+    // AI が絵の説明を書くときに渡す、答えとその回の言葉（言葉がなければ渡さない）
+    expect(hiddenVarValues("{映画}に関連する小物と{キーワード}", BODY, SERIES, { 映画: "タイタニック", キーワード: "船" })).toEqual([{ name: "映画", value: "タイタニック" }]);
+    expect(hiddenVarValues("{映画}", BODY, SERIES, {})).toEqual([]);
   });
 
   it("checkFormat は image を必ず入れる（なければ {}）。絵の説明に書いた知らない名前は「自分で入れる」変数になる。指示がおたがいを使うと FormatError", () => {

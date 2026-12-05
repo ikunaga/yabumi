@@ -43,11 +43,24 @@ export function needsAiScene(img: Pick<FormatImage, "prompt" | "headline">, seri
   return namesIn(img.prompt).some((n) => ai.has(n));
 }
 
-// 絵の説明で、本文に出ない「重ならないようにする」変数（クイズの答え）を使っているか（答えが絵でわかってしまう注意を出す）
-export function usesAnswer(prompt: string, body: string, series: FormatSeries | null | undefined): boolean {
-  const inBody = new Set([...body.matchAll(SLOT)].map((m) => m[1].trim()));
-  const hidden = new Set((series?.vars ?? []).filter((v) => v.unique && !inBody.has(v.name)).map((v) => v.name));
-  return namesIn(prompt).some((n) => hidden.has(n));
+// 本文に出ない変数（クイズの答えなど。2026-12-05 通しの確認 4-6）。画像の文（絵の説明・見出し・見出しの上の小さい文）に使うと、
+// 画像から答えがわかることがある。止めずに注意を出し、AI が絵の説明を書くときは「ささいな手がかりとしてだけ使う」と伝える
+export function hiddenVarNames(body: string, series: FormatSeries | null | undefined): string[] {
+  const inBody = new Set(namesIn(body));
+  return varNames(series).filter((n) => !inBody.has(n));
+}
+
+// 画像の文に入っている、本文に出ない変数（出てくる順）
+export function hiddenVarsInImage(texts: readonly string[], body: string, series: FormatSeries | null | undefined): string[] {
+  const hidden = new Set(hiddenVarNames(body, series));
+  return [...new Set(texts.flatMap((t) => namesIn(t)))].filter((n) => hidden.has(n));
+}
+
+// AI が絵の説明を書くときに渡す、本文に出ない変数と、この回の言葉（言葉のないものは渡さない）
+export function hiddenVarValues(prompt: string, body: string, series: FormatSeries | null | undefined, values: Record<string, string>): { name: string; value: string }[] {
+  return hiddenVarsInImage([prompt], body, series)
+    .map((name) => ({ name, value: (values[name] ?? "").trim() }))
+    .filter((x) => x.value);
 }
 
 // DB から読んだ値を決まった形にそろえる（形が違えば「画像なし」）

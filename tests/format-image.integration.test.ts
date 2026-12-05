@@ -121,6 +121,11 @@ describe("AI が絵の説明を書く（偽の AI）", () => {
     expect(sent).toContain("ローマの休日を思わせる王女・スクーターが並ぶ机");
     expect(sent).not.toContain("送らない");
     expect(sent).not.toContain("答えはリプで");
+    // 本文に出ない変数（映画）は答えとして伝え、ささいな手がかりとしてだけ使わせる（2026-12-05 通しの確認 4-6）
+    expect(sent).toContain("<answer>ローマの休日</answer>");
+    expect(sent).toContain("名前・本人の顔や似た人・ロゴ・ジャケットや作品そのものは描かず、ささいな手がかりとしてだけ使う");
+    // 本文に出るキーワードは答えとして渡さない
+    expect(sent).not.toContain("<answer>王女・スクーター</answer>");
   });
 
   it("言葉の入らない変数があれば呼ばない。そのまま使う設定・他人のフォーマットでも呼ばない", async () => {

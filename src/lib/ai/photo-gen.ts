@@ -1,5 +1,5 @@
 import type { SnsKey } from "@/lib/sns";
-import { fillImageText, hasUnfilled } from "@/lib/post-formats/image";
+import { fillImageText, hasUnfilled, hiddenVarValues } from "@/lib/post-formats/image";
 import { cleanRoundValues } from "@/lib/post-formats/series";
 import { getFormat } from "@/lib/post-formats/store";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -171,7 +171,8 @@ export async function runFormatPhotoScene(
   if (!format) return { ok: false, message: "フォーマットが見つかりません。画面を読み込み直してください。" };
   const img = format.image;
   if (!img || img.scene !== "ai") return { ok: false, message: "このフォーマットには、AI が絵の説明を書く画像の設定がありません。" };
-  const filled = fillImageText(img.prompt, cleanRoundValues(format.series, args.values));
+  const values = cleanRoundValues(format.series, args.values);
+  const filled = fillImageText(img.prompt, values);
   if (hasUnfilled(filled)) return { ok: false, message: "絵の説明に、まだ言葉の入っていない変数（【】）があります。「1 書く」で変数を入れて本文に入れてから押してください。" };
   const { data: project } = await user.from("projects").select("*").eq("id", args.projectId).maybeSingle();
   if (!project) return { ok: false, message: "プロジェクトが見つかりません。" };
@@ -183,7 +184,7 @@ export async function runFormatPhotoScene(
     const b = await withAiBudget(
       admin,
       { userId: args.userId, purpose: "image_photo_idea", call: "photo_ideas", now: deps.now?.() },
-      buildFormatSceneRequest({ projectName: project.name, plan: normalizePlan(planRow?.data, project.target_audience ?? ""), productType: productTypeOf(project.product_type), sns: args.sns }, filled),
+      buildFormatSceneRequest({ projectName: project.name, plan: normalizePlan(planRow?.data, project.target_audience ?? ""), productType: productTypeOf(project.product_type), sns: args.sns }, filled, hiddenVarValues(img.prompt, format.body, format.series, values)),
       deps.callIdeas,
     );
     if (!b.ok) return { ok: false, message: b.message };

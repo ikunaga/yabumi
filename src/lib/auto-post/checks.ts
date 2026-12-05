@@ -1,4 +1,5 @@
 import { applyFix, type AiCheckFinding, type AiCheckResult } from "@/lib/ai/ai-check";
+import { bracketSegments, hasAddedBrackets } from "@/lib/posts/fill-in";
 import { overLimit } from "@/lib/ai/shorten";
 import { SNS, displayLength, type SnsKey } from "@/lib/sns";
 import { extractHashtags, HASHTAG_RULES, splitTagsByText, withHashtags } from "@/lib/sns/hashtags";
@@ -124,14 +125,8 @@ export function plainIssues(
   return issues;
 }
 
-// 【…】のまとまり（入れ子と改行はまたがない）
-const BRACKET_SEGMENT = /【[^【】\n]*】/g;
-export const bracketSegments = (text: string) => text.match(BRACKET_SEGMENT) ?? [];
-
-// 利用者の文にもともとある【…】を除いても、【 か 】が残るか（AI が書き加えさせる前提で残した印）
-export function hasAddedBrackets(body: string, allowed: ReadonlySet<string>): boolean {
-  return /[【】]/.test(body.replace(BRACKET_SEGMENT, (seg) => (allowed.has(seg) ? "" : seg)));
-}
+// 【…】の見分け方は、投稿をつくると共通（src/lib/posts/fill-in.ts）
+export { bracketSegments, hasAddedBrackets } from "@/lib/posts/fill-in";
 
 // ===== AI っぽさチェックの結果の扱い（A2 の ②） =====
 // 事実か確かめて（made_up）・やらないこと（avoid）は直さずに下書きへ。それ以外（決まり文句・誇張〈あおり・効き目の約束を含む〉・口調・タグ・そのほか）は、

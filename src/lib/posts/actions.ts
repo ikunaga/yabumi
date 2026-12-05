@@ -15,7 +15,7 @@ import { publishDueTargets } from "@/lib/sns/publisher";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { fromInputValue, toYmd } from "@/lib/time";
-import { needsFillIn } from "@/lib/ai/post-ideas";
+import { fillInMessage, fillInProblem } from "./fill-in";
 import { snsNeedingImageReconnect } from "@/lib/media/queries";
 import { MediaError, attachMedia } from "@/lib/media/store";
 import { attachVideo } from "@/lib/media/video-store";
@@ -117,6 +117,12 @@ export async function savePost(input: SavePostInput): Promise<SavePostResult> {
       fieldErrors.targets = "手動で投稿する SNS だけです。予約するか下書きに保存すると、投稿の画面から手動で投稿できます";
     } else {
       let linkBase: string | undefined;
+      // 【】の確かめに使う、本文を書いたのは誰か（画面から来なければ保存してある値）と、結びついたフォーマットの本文（利用者の権限で読み直す）
+      const saved = postId ? (await supabase.from("posts").select("format_id, text_origin").eq("id", postId).eq("project_id", projectId).maybeSingle()).data : null;
+      const originRaw = parsed.data.textOrigin !== undefined ? parsed.data.textOrigin : (saved?.text_origin ?? null);
+      const formatId = parsed.data.formatId !== undefined ? parsed.data.formatId : (saved?.format_id ?? null);
+      const formatBody = formatId ? ((await supabase.from("post_formats").select("body").eq("id", formatId).eq("project_id", projectId).maybeSingle()).data?.body ?? null) : null;
+      const fillIn = { formatBody, origin: originRaw === "ai" ? ("ai" as const) : originRaw === "self" ? ("self" as const) : null };
       for (const t of toSend) {
         const label = SNS[t.sns].label;
         // 送る文（タグ込み）で確かめる。字数は、短縮リンクに置き換えたあとの長さで数える（画面と同じ。送るときの短縮リンクと同じ長さの仮のもの）
@@ -127,10 +133,13 @@ export async function savePost(input: SavePostInput): Promise<SavePostResult> {
           fieldErrors.targets = `${label}: ${ISSUE_LABEL[issue]}`;
           break;
         }
-        // AI のネタの【作品名】のような、利用者が書き換える印が残っていたら送らない。
-        // 直すのは ① 書くの本文か SNS ごとの文面なので、本文の欄のエラーにして ① に戻す（前は ② 送り先に戻した。通しの確認の 6-7）
-        if (needsFillIn(text) || needsFillIn(t.title ?? "")) {
-          fieldErrors.body = `${t.bodyOverride !== null ? `${label} 用の文面` : "本文"}に【】が残っていると、予約・送信できません。【】の中を書き換えて、【】も消してください。`;
+        // 利用者が書き換える印（AI のネタの【作品名】・フォーマットで埋めなかった【変数の名前】）が残っていたら送らない。
+        // 自分で書いた本文の【新商品】と、フォーマットの決まった文の【…】は通す（src/lib/posts/fill-in.ts。2026-12-05 通しの確認 6-7）。
+        // 直すのは ① 書くの本文か SNS ごとの文面なので、本文の欄のエラーにして ① に戻す（実装担当1 の fix/compose-state）
+        const inText = fillInProblem(text, fillIn);
+        const left = inText ?? fillInProblem(t.title ?? "", fillIn);
+        if (left) {
+          fieldErrors.body = fillInMessage(!inText ? `${label} のタイトル` : t.bodyOverride !== null ? `${label} 用の文面` : "本文", left);
           break;
         }
         // 手で投稿する SNS は、つながず、送信の部品もいらない

@@ -5,7 +5,7 @@ import { Input, Textarea } from "@/components/ui/field";
 import { PHOTO_STYLES, PHOTO_STYLE_LABEL, SCENE_YEN, photoModel, photoUnitYen } from "@/lib/ai/photo";
 import { TEMPLATE_SIZES } from "@/lib/media/templates";
 import { listRecentScenes } from "@/lib/ai/photo-actions";
-import { IMAGE_SCENES, IMAGE_SCENE_LABEL, IMAGE_SIZES, MAX_IMAGE_HEADLINE, MAX_IMAGE_LABEL, MAX_IMAGE_PROMPT, imageSlotNames, needsAiScene, usesAnswer, type FormatImage } from "@/lib/post-formats/image";
+import { IMAGE_SCENES, IMAGE_SCENE_LABEL, IMAGE_SIZES, MAX_IMAGE_HEADLINE, MAX_IMAGE_LABEL, MAX_IMAGE_PROMPT, imageSlotNames, hiddenVarNames, hiddenVarsInImage, needsAiScene, type FormatImage } from "@/lib/post-formats/image";
 import type { FormatSeries } from "@/lib/post-formats/series";
 import { Choice } from "./maker-parts";
 import { loadTemplateStyle, StyleFields } from "./template-fields";
@@ -33,6 +33,9 @@ export function FormatImageFields({
   // 前に使った絵の説明（添えた AI の画像の説明から。絵の説明のフォーマットの代わり。2026-11-21 オーナーの決定）
   const [recent, setRecent] = useState<string[]>([]);
   const names = imageSlotNames(series);
+  // 本文に出ない変数（クイズの答えなど）。チップに印を付け、画像の文に入っていたら注意を出す（止めない。2026-12-05 通しの確認 4-6）
+  const hidden = hiddenVarNames(body, series);
+  const hiddenUsed = hiddenVarsInImage([image.prompt, image.headline ?? "", image.label ?? ""], body, series);
   // AI が考える変数を使うか。初めは「AI が絵の説明を書く」を選んでおく（利用者が選んだあとは変えない）。固定はしない（2026-11-20）
   const risky = needsAiScene(image, series);
   const [picked, setPicked] = useState(false);
@@ -80,6 +83,7 @@ export function FormatImageFields({
               {names.map((n) => (
                 <button key={n} type="button" onClick={() => insertSlot(n)} className="rounded-full border border-line bg-surface px-2 py-0.5 text-xs hover:border-primary">
                   {`{${n}}`}
+                  {hidden.includes(n) && <span className="ml-1 text-muted">本文にはない</span>}
                 </button>
               ))}
             </span>
@@ -112,7 +116,7 @@ export function FormatImageFields({
               ))}
             </select>
           )}
-          {usesAnswer(image.prompt, body, series) && <span className="text-muted">クイズでは、絵で答えがわかってしまうことがあります。答えの変数は、絵の説明に入れないでください。</span>}
+          {hiddenUsed.length > 0 && <HiddenVarsNote names={hiddenUsed} />}
         </label>
 
         <fieldset className="flex min-w-0 flex-col gap-1.5">
@@ -225,4 +229,13 @@ export function FormatImageFields({
 // 見出しの見た目の初め: この端末で前に「文字を入れる」で使った見た目（なければ 藍・すっきり・左に控えめ）
 function defaultLook(projectId: string): HeadlineLook {
   return (typeof window === "undefined" ? null : readLook(loadTemplateStyle(projectId))) ?? DEFAULT_LOOK;
+}
+
+// 本文に出ない変数を、画像の文に使っているときの注意（止めない。オーナーのクイズは、答えをささいな手がかりとして絵に入れている）
+export function HiddenVarsNote({ names }: { names: string[] }) {
+  return (
+    <span className="font-semibold leading-[1.7] text-signal">
+      ● {names.map((n) => `{${n}}`).join("・")} は本文にない言葉ですが、画像には入ります。本文で隠している答えなら、画像から当てられることがあります。このまま保存できます。
+    </span>
+  );
 }

@@ -127,9 +127,10 @@ export async function savePost(input: SavePostInput): Promise<SavePostResult> {
           fieldErrors.targets = `${label}: ${ISSUE_LABEL[issue]}`;
           break;
         }
-        // AI のネタの【作品名】のような、利用者が書き換える印が残っていたら送らない
+        // AI のネタの【作品名】のような、利用者が書き換える印が残っていたら送らない。
+        // 直すのは ① 書くの本文か SNS ごとの文面なので、本文の欄のエラーにして ① に戻す（前は ② 送り先に戻した。通しの確認の 6-7）
         if (needsFillIn(text) || needsFillIn(t.title ?? "")) {
-          fieldErrors.targets = `${label}: 【】で囲んだところを、自分の言葉に書き換えてください`;
+          fieldErrors.body = `${t.bodyOverride !== null ? `${label} 用の文面` : "本文"}に【】が残っていると、予約・送信できません。【】の中を書き換えて、【】も消してください。`;
           break;
         }
         // 手で投稿する SNS は、つながず、送信の部品もいらない

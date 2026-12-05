@@ -94,6 +94,15 @@ export function ComposeStepWrite({ c, steps = false }: { c: Composer; steps?: bo
         </div>
       </div>
       {fe.body && <p className="text-sm font-semibold text-danger">{fe.body}</p>}
+      {/* ④ で付けた URL を、本文の直しで消した（全部打ち直したときなど）。黙って付け直さず、付けないことと付け直すボタンを出す（通しの確認の 6-8） */}
+      {c.linkDropped && (
+        <p role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
+          <span>本文に URL がないので、リンクは付けずに送ります。</span>
+          <Button type="button" variant="secondary" size="sm" onClick={c.reattachLink}>
+            リンクを付け直す
+          </Button>
+        </p>
+      )}
       {/* SNS ごとの文面がある SNS は、本文を直しても変わらない。そのことと、その欄へ行くボタンを 1 行で（AI の案を使ったあとも出す） */}
       {splitSns.length > 0 && (
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">

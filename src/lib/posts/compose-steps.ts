@@ -102,7 +102,9 @@ export function stepMarks(a: { current: StepNo; visited: ReadonlySet<StepNo>; pr
   const mark = (n: StepNo): StepMark => {
     // まだ通っていない先のステップの問題は、まだ出さない（新しい投稿で、② を開く前から「送り先を選んで」を出さない）
     if (a.problems.some((p) => p.step === n) && (a.visited.has(n) || n < a.current)) return "problem";
-    if (n !== a.current && (a.visited.has(n) || a.filled[n])) return "done";
+    // 中身のある（フォーマットで送り先が選ばれたなど）だけの先のステップには ✓ を付けない。開いて確かめるまで済んだように見せない（通しの確認の 6-1）。
+    // 前のステップは、開いていなくても中身があれば ✓（下書きを ⑤ から開いたとき）
+    if (n !== a.current && (a.visited.has(n) || (n < a.current && a.filled[n]))) return "done";
     return "todo";
   };
   return { 1: mark(1), 2: mark(2), 3: mark(3), 4: mark(4), 5: mark(5) };

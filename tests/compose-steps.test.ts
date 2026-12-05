@@ -93,6 +93,9 @@ describe("問題のあるステップ", () => {
     // 下書きを ⑤ から開いたとき: 前のステップの問題も、中身のあるステップの ✓ も出す
     const draft = stepMarks({ current: 5, visited: new Set([5]), problems, filled: { 1: true, 3: true } });
     expect(draft).toEqual({ 1: "done", 2: "problem", 3: "done", 4: "todo", 5: "todo" });
+    // 新しい投稿で、まだ開いていない ② に送り先が選ばれていても ✓ を付けない（通しの確認の 6-1）
+    const ahead = stepMarks({ current: 1, visited: new Set([1]), problems: [], filled: { 1: true, 2: true } });
+    expect(ahead).toEqual({ 1: "todo", 2: "todo", 3: "todo", 4: "todo", 5: "todo" });
   });
 
   it("送れない理由は、同じ文の問題のステップで直す（引用など、ステップで直すものでなければ null）", () => {

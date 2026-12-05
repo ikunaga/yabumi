@@ -13,7 +13,7 @@ import { snsNames } from "@/lib/post-formats/targets";
 
 // ② 送り先: SNS を選ぶ・送り先の注意・引用（compose-steps.md）
 export function ComposeStepTargets({ c }: { c: Composer }) {
-  const { connected, selected, overrides, quote, setQuote, checks, isLocked, chosen, learnFrom, quoting, clearFieldError, toggle, fe, connectHref, targetState, sentState, countText, warnings, mode, formatTargets, chooseFormatTargets } = c;
+  const { connected, selected, quote, setQuote, checks, isLocked, chosen, learnFrom, quoting, clearFieldError, toggle, fe, connectHref, targetState, sentState, countText, warnings, mode, formatTargets, chooseFormatTargets } = c;
   return (
     <>
       <FormatTargetsNotice t={formatTargets} onUse={chooseFormatTargets} />
@@ -36,7 +36,7 @@ export function ComposeStepTargets({ c }: { c: Composer }) {
                 {on && <span aria-hidden>✓</span>}
                 {SNS[sns].label}
                 {on && <span className={`num ${over ? "text-danger" : ""}`}>{countText(sns)}</span>}
-                {overrides[sns] !== undefined && <span aria-hidden>✎</span>}
+                {c.ownText(sns) && <span aria-hidden>✎</span>}
                 {sentState(sns) && <span className={sentState(sns)!.tone}>{sentState(sns)!.text}</span>}
               </button>
             );
@@ -50,7 +50,8 @@ export function ComposeStepTargets({ c }: { c: Composer }) {
             // 名前の下の 2 段目にまとめる（320 幅でも 1 段目が折れないように）
             const inline = state && (!on || state.text === "OK") ? state : null;
             const below = state && !inline ? state : null;
-            const changed = overrides[sns] !== undefined;
+            // 自分で編集した文面だけ「文面を変更」（本文にリンクの一言を足しただけの文面は、本文についてくるので出さない。6-9）
+            const changed = c.ownText(sns);
             return (
               <li key={sns}>
                 <label className={`flex min-h-11 flex-col justify-center gap-0.5 rounded-md border px-3.5 py-2 text-[15px] ${on ? "border-border bg-surface" : "border-line bg-surface2"}`}>

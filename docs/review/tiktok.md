@@ -1,7 +1,7 @@
 # TikTok の審査（監査）の準備
 
 - **作成日**: 2026-10-11
-- **いまの状態**: 未接続（フェーズ 5 の画像・動画と一緒に作る）。ここは「つなぐ機能を作るときに慌てないため」の整理
+- **いまの状態**: サンドボックスで本物に送って確かめた（2026-12-05、下の「サンドボックスでの確かめ」）。次は審査の申請（デモ動画と説明の文）
 - 出典: [Content Posting API の始め方](https://developers.tiktok.com/doc/content-posting-api-get-started)、[コンテンツ共有のガイドライン](https://developers.tiktok.com/doc/content-sharing-guidelines)、[アプリ審査のガイドライン](https://developers.tiktok.com/doc/app-review-guidelines)、[スコープ](https://developers.tiktok.com/doc/tiktok-api-scopes)、[Login Kit（Web）](https://developers.tiktok.com/doc/login-kit-web)
 
 ## 監査の前と後
@@ -32,7 +32,7 @@
 | 項目 | 中身 | yabumi の状態 |
 |---|---|---|
 | アプリの名前 | 独自の名前。「TikTok」を含めない | Yabumi |
-| アイコン | はっきりした画像。他社のブランドに似せない | docs/design/logo/icons/ios/AppIcon-1024.png |
+| アイコン | はっきりした画像。他社のブランドに似せない | 今の矢のマーク（scripts/build-brand-assets.mjs と同じ形）を 1024 で書き出したもの。docs/design/logo/icons/ios/AppIcon-1024.png は古いマークなので使わない |
 | Web サイト | 外から開ける、完成した公式サイト（ログインの画面だけは不可）。利用規約とプライバシーポリシーへのリンクが、メニューを開かなくても見える | トップ（/）に説明とフッターのリンクがある。済み |
 | URL の所有確認 | 2024-09-09 以降に作ったアプリは、利用規約・プライバシーポリシー・Web の URL の所有を確かめる（DNS に署名を入れるか、ファイルを置く） | yabumi.app で行う（README の R1）。DNS に署名を入れる方法（Cloudflare の DNS）か、ファイルを public/ に置く方法 |
 | リダイレクト URI | https の絶対 URL、クエリと # は不可 | `/sns/tiktok/callback` を作る |
@@ -58,3 +58,36 @@
 2. URL の所有確認（yabumi.app）
 3. サンドボックスで、テストのアカウントを登録して動かす
 4. デモ動画を撮って監査を申請する
+
+## サンドボックスでの確かめ（2026-12-05、段 9）
+
+- アプリ: Individual で作成。サンドボックスの鍵を Vercel の Production に入れ、TIKTOK_AUDITED=false。「つなぐ」は TIKTOK_TEST_USER_IDS の利用者（オーナー）にだけ出す
+- 写真は PULL_FROM_URL で yabumi.app から取らせる。ドメインの所有確認は Cloudflare の DNS の TXT（Production 用とサンドボックス用の 2 つ。どちらも消さない）
+- 送り先は、オーナーの TikTok のアカウントで、公開範囲はすべて「自分だけ」
+
+| # | 試したこと | 結果 |
+|---|---|---|
+| A | 今すぐ送る・直接投稿・写真 2 枚 | 成功。アプリの鍵のタブに「非公開」で出た。自分だけの投稿は publicaly_available_post_id が来ないので、yabumi に URL は出ない |
+| A' | アカウントが公開のまま送った | TikTok が unaudited_client_can_only_post_to_private_accounts で断り、yabumi は「アカウントを非公開に」の文を出した。非公開にして送り直すと成功 |
+| B | AI で作った画像 1 枚を含めて直接投稿（is_aigc を init の本文の一番上に置く） | 断られずに成功。アプリでの AI の印の出方は、オーナーがアプリで確かめる |
+| C | 下書き（MEDIA_UPLOAD）・写真 1 枚 | 成功。アプリの「システム通知」に「あなたが Yabumi で作成した動画が準備できました」が届いた（写真でも「動画」と出る） |
+| D | 予約（約 15 分先）で直接投稿 | 予約の時刻に自動で送られ、成功 |
+
+- 予約の直接投稿は、サンドボックスでは断られなかった。審査で認められるかは、引き続き審査で判断される。TikTok の開発者サイトの AI Assistant に聞いた答えも「資料には書かれていない。審査で判断する」だった（人の担当者の答えではない）。認められなかったときは、予約は下書きで送る作りに切り替える
+- 画面の直し（この確かめで見つけたもの）: 直接投稿の結果に下書き用の「受信箱に届いていれば…」が出ていた。失敗した「今すぐ送る」が「予約した投稿」「予約を変更する」と出ていた
+
+## 申請の画面に書く説明（Explain how each product and scope works。1000 字まで）
+
+987 字。申請の前に、Production の設定にサンドボックスから Import してから貼る。
+
+```
+Yabumi (https://yabumi.app) is a web app that helps small businesses and creators plan and publish social posts.
+
+Login Kit (user.info.basic): The user connects their own TikTok account in Yabumi's settings. The posting screen shows its nickname and avatar so the user can confirm which account they are posting to.
+
+Content Posting API, Direct Post (video.publish): The user writes a photo post in Yabumi (title, description, photos), previews it, chooses the privacy level and comment and commercial content settings, agrees to TikTok's Music Usage Confirmation, and posts it to their own account now or at a time they chose. Before a scheduled post is sent, we read creator_info again and do not send it if the account or settings changed.
+
+Content Posting API, Upload (video.upload): The user can instead send the photos to their TikTok inbox as a draft and finish the post in the TikTok app.
+
+Webhooks: We receive authorization.removed and delete the stored tokens of that account.
+```

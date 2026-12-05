@@ -244,14 +244,15 @@ TikTok を送り先に選んだ投稿の、⑤ 送る（と ② 送り先の Tik
 ## 14. 審査の申請に要るもの
 
 - **デモ動画で見せる流れ**（サンドボックス・yabumi.app の URL のまま撮る）
-  1. yabumi にログインし、設定から「TikTok をつなぐ」→ TikTok の許可の画面（3 つのスコープ）→ yabumi に戻り、ニックネームが出る
+  0. 撮る前に: TikTok のアカウントを非公開にしておく（審査の前は非公開のアカウントにしか送れない）。テストの投稿は消し、つないだ TikTok は一度外しておく
+  1. yabumi にログインし、プロジェクトの設定の「つないだ SNS」から TikTok の「つなぐ」→ TikTok の許可の画面（3 つのスコープ）→ yabumi に戻り、ニックネームが出る
   2. 投稿をつくる → 写真を 2〜3 枚添える → 送り先に TikTok を選ぶ → TikTok のタイトルと説明を直す
   3. ⑤ 送る: ニックネーム、公開範囲のプルダウン（最初は空）、コメントのスイッチ（オフ）、宣伝の内容のスイッチ（オフ→オンで 2 つの選択肢）、同意の文とリンク、プレビュー
-  4. 今すぐ送る → 「数分かかります」→ 送信の結果が投稿済みになる → TikTok のアプリで、自分だけの投稿として出ていることを見せる
+  4. 今すぐ送る →「本当に今すぐ送る」→「数分かかることがあります」→ 送信の結果に送信の時刻が出る → TikTok のアプリの鍵のタブに、自分だけの投稿として出ていることを見せる（スマホの画面は、画面収録を動画に入れる）
   5. 予約: 日時を決めて予約 → 送る時刻に送られ、結果が出る
-  6. 下書き（video.upload）: 「TikTok のアプリで仕上げる」で送り、受信箱の通知から仕上げる
+  6. 下書き（video.upload）: 「TikTok のアプリに下書きとして送り、アプリで仕上げる」で送り、アプリの「メッセージ」→「システム通知」に届いた通知から仕上げる
   7. 外す: 設定で TikTok を外す
-- **スコープごとの説明の文の案（英語）**
+- **スコープごとの説明の文の案（英語）**。申請の画面にそのまま貼る 1000 字までの文は docs/review/tiktok.md の「申請の画面に書く説明」
   - user.info.basic: "Yabumi shows the connected TikTok account's nickname and avatar on the posting screen, so the user can confirm which account they are posting to before publishing."
   - video.publish: "Users write and preview a post for TikTok in Yabumi (title, description, photos), choose the privacy level and interaction settings themselves, agree to TikTok's Music Usage Confirmation, and then publish it directly to their own TikTok account, either immediately or at a time they scheduled."
   - video.upload: "When direct posting is not available, or when the user prefers to finish the post in the TikTok app (for example, to add music), Yabumi uploads the user's content to their TikTok inbox as a draft, and the user completes and publishes it in the TikTok app."
@@ -285,7 +286,7 @@ TikTok を送り先に選んだ投稿の、⑤ 送る（と ② 送り先の Tik
 | 6 | 下書きの逃げ道・審査の前の帯・（B なら）手で投稿する | 画面（スマホ・PC、明暗） |
 | 7 | Webhook（authorization.removed） | 結合: 中身を信じずにこちらから確かめる、何度来ても同じ |
 | 8 | 法務の版 | 版と本文のテスト |
-| 9 | サンドボックスで本物に送る（オーナーのアカウント・自分だけ） | is_aigc の置き場所、写真の 1080 の上限、PULL_FROM_URL が 3xx なしで取れること、publicaly_available_post_id が数（19 桁）で来るか文字列で来るか（どちらでも丸めずに読む作りにした） |
+| 9 | サンドボックスで本物に送る（オーナーのアカウント・自分だけ） | 2026-12-05 に済み（docs/review/tiktok.md の「サンドボックスでの確かめ」）。is_aigc は init の本文の一番上で通った。PULL_FROM_URL は 3xx なしで取れた。自分だけの投稿は publicaly_available_post_id が来ない |
 | 10 | デモ動画を撮って申請 → 審査の間に動画（4.24） | |
 
 - 本物の TikTok に送るのは 9. の段だけで、オーナーの了承を得てからにする（本物の SNS に投稿しない決まり）

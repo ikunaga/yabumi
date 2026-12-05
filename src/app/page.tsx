@@ -13,7 +13,6 @@ import { SnsTag } from "@/components/ui/marks";
 import { Metric } from "@/components/ui/metric";
 import type { SnsKey } from "@/lib/sns";
 import { SuccessBanner } from "@/components/ui/feedback";
-import { Term } from "@/components/ui/term";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { createClient } from "@/lib/supabase/server";
 
@@ -25,55 +24,62 @@ import { createClient } from "@/lib/supabase/server";
 const pains = [
   {
     pain: "ネタがない",
-    short: "思いついたらメモ。AI がメモから案を出します",
-    answer: "思いついたらネタ帳へ。AI と一緒に投稿にする",
-    body: "生活の中で思いついたことや、あったことを、どの画面からでも「＋ メモ」でさっと残せます。あとで AI が、メモから投稿の案を出します（アプリや Web のサービスなら GitHub の更新からも）。",
+    short: "メモ 1 行や写真 1 枚から、AI が案にします",
+    answer: "投稿のネタは、AI が出します",
+    body: "思いついたことを、どの画面からでも「＋ メモ」で残せます。あとで AI が、メモから投稿の案を出します。メモがなくても、AI が毎回の文を書きます。",
   },
   {
     pain: "時間がない",
-    short: "X・Threads・Instagram・Facebook ページに一度に予約",
-    answer: "一度書けば複数の SNS にまとめて予約",
-    body: "1 つの文面を X・Threads・Instagram・Facebook ページに一度に予約。SNS ごとの字数や画像の決まりも確認します。いつ何を出すかはカレンダーで一目でわかります。",
+    short: "決めた曜日と時刻に、AI が書いて送ります",
+    answer: "書くのも送るのも、yabumi が代わりに",
+    body: "自動投稿を始めると、決めた曜日と時刻に AI が文を書き、SNS に送ります。X だけは、送る前にあなたが中身を確認します。自分で書いた文を、まとめて予約することもできます。",
   },
   {
     pain: "何を見ればいいかわからない",
-    short: "閲覧からリンク先へのクリック・成果までを 1 枚で",
-    answer: "追いかける数字を決めて週ごとに振り返る",
-    body: "投稿の閲覧から、リンク先（予約のページ・ネットショップ・申し込み・アプリのストアなど）へのクリック、その先の成果までをつなげて見られます。どの投稿から何人来たかは、SNS ごとの短縮リンクで数えます。",
+    short: "どの投稿を見て、何人がリンクを開いたかを伝えます",
+    answer: "数字は、AI が読んで伝えます",
+    body: "投稿を見た人の数と、リンクを開いた人の数を数えます。数字の読み方と次に試すことを、やさしい言葉で添えます。くわしく見たくなったら、投稿ごとの数字も見られます。",
   },
   {
     pain: "続かない",
-    short: "遅れそうなときと毎週の振り返りでお知らせ",
-    answer: "週に何本と決めた投稿が遅れそうなら、知らせが届く",
-    body: "SNS ごとの週の投稿の本数を決めると、毎日ペースを見ます。遅れそうなときと毎週の振り返りを、画面・メール・スマホの通知でお知らせします。",
+    short: "忙しい週も、決めた時刻に送ります",
+    answer: "忘れていても、代わりに思い出させます",
+    body: "自動投稿なら、忙しい週も決めた時刻に送ります。X だけは、送る前に確認のお知らせが届きます。投稿が少ない週も、画面やメールでお知らせします。",
   },
 ];
 
+// yabumi（AI）が代わりにすること。利用者がやることは、この下に 1 行だけ書く（2026-12-05 オーナーの了承。LP の直し）
 const steps = [
-  { title: "方針を決める", short: "AI と話して誰に・何を発信するか決める", body: "AI と話しながら、誰に・何のために・どんな名前で・どんな投稿をするかを決めます。マーケティングの用語は、出てきたときに解説します。" },
-  { title: "つなぐ", short: "使う SNS のアカウントをつなぐ", body: "使う SNS のアカウントをつなぎます。note・Substack は、文面を用意して手動で投稿する形で使えます。" },
-  { title: "投稿する", short: "下書きをつくってまとめて予約", body: "ネタ帳や AI の案から下書きをつくり、AI っぽさをチェックして、まとめて予約します。" },
-  { title: "振り返る", short: "数字を見て次の週のタスクを決める", body: "数字を見ながら AI と相談し、ロードマップと次の週のタスクを決めます。" },
+  { title: "AI が方針の案を出す", short: "質問に答えると、誰に何を出すかの案が出ます", body: "AI が 1 つずつ質問し、答えに合わせて案と理由を出します。選んでいくと、誰に・何を・どんな投稿で届けるかが決まります。マーケティングの用語は、出てきたときに解説します。" },
+  { title: "AI が投稿の文と画像をつくる", short: "ネタ帳のメモや写真から、毎回の投稿を書きます", body: "いつも使う投稿のひな形や、ネタ帳のメモから、AI が投稿の文を書きます。画像も AI でつくれます。AI が書いたような言い回しがないかも見ます。" },
+  { title: "決めた時刻に自動で送る", short: "X・Threads・Instagram・Facebook ページへ", body: "決めた曜日と時刻に、yabumi が SNS に送ります。X だけは、送る前にあなたが中身を確認します。Instagram は、プロアカウントで使えます。note・Substack は、文を用意してお知らせします。" },
+  { title: "数字を AI が読む", short: "どの投稿を見て、何人がリンクを開いたかを伝えます", body: "投稿を見た人の数と、リンクを開いた人の数を数えます。数字の読み方と次に試すことを、やさしい言葉で添えます。" },
 ];
 
 type Feature = { name: string; title: string; body: string; shot?: { name: string; alt: string } };
 
 const features: Feature[] = [
-  { name: "compose", title: "投稿をつくる・まとめて予約", body: "1 つの文面を、選んだ SNS にまとめて予約。SNS ごとの字数・画像の数を確認し、文面を SNS ごとに少し変えることもできます。", shot: { name: "compose", alt: "投稿をつくる画面。下書きと、送り先の SNS ごとの字数と状態" } },
+  { name: "compose", title: "まとめて予約", body: "1 つの本文を、選んだ SNS にまとめて予約します。SNS ごとの字数や画像の数は、yabumi が確認します。", shot: { name: "compose", alt: "投稿をつくる画面。下書きと、送り先の SNS ごとの字数と状態" } },
   { name: "calendar", title: "カレンダー", body: "週と月の表示で、予約・送信済み・下書きを一目で。空いている日から投稿をつくれます。", shot: { name: "calendar", alt: "カレンダーの週の表示。予約と送信済みの印" } },
-  { name: "notes", title: "ネタ帳と AI のネタ出し", body: "思いついたことを写真 1 枚と一緒に残し、AI がメモから投稿の案を出します（アプリや Web のサービスなら GitHub の更新からも）。", shot: { name: "notes", alt: "ネタ帳の画面。まだ使っていないメモの一覧" } },
-  { name: "metrics", title: "分析と振り返り", body: "閲覧から、リンク先へのクリック・成果までを 1 枚で。数字の読み方と次の一手を、やさしい言葉で添えます。", shot: { name: "metrics", alt: "分析の画面。投稿の閲覧と、リンク先へのクリックの数字" } },
-  { name: "plan", title: "アカウントの方針と AI と相談", body: "誰に向けて何を発信するかを、AI が質問しながら一緒に整理します。決めたことはロードマップの目標になります。", shot: { name: "plan", alt: "アカウントの方針の画面。項目ごとの決めたこと" } },
-  { name: "coach", title: "ペースのお知らせ", body: "週に何本投稿するか決めると、あと何本で届くかを毎日見ます。遅れそうなら知らせます。", shot: { name: "coach", alt: "yabumi の「ホーム」。今週のペースと「いまのタスク」が出ます" } },
+  { name: "notes", title: "ネタ帳と AI のネタ出し", body: "思いついたことを写真 1 枚と一緒に残すと、AI がメモから投稿の案を出します。", shot: { name: "notes", alt: "ネタ帳の画面。まだ使っていないメモの一覧" } },
+  { name: "metrics", title: "数字を AI が読む", body: "見た人の数と、リンクを開いた人の数を、1 つの画面で見られます。数字の読み方と次に試すことを、やさしい言葉で添えます。", shot: { name: "metrics", alt: "分析の画面。投稿の閲覧と、リンク先へのクリックの数字" } },
+  { name: "plan", title: "方針を AI と整理", body: "誰に向けて何を発信するかを、AI が質問しながら一緒に整理します。", shot: { name: "plan", alt: "アカウントの方針の画面。項目ごとの決めたこと" } },
+  { name: "coach", title: "投稿のペースのお知らせ", body: "週に何本出すかは、AI が案を出します。少ない週は、yabumi からお知らせが届きます。", shot: { name: "coach", alt: "yabumi の「ホーム」。今週のペースと「いまのタスク」が出ます" } },
 ];
 
+// 必要になったら使えること（最初は使わなくてよい。目標・数字をくわしく決めたくなった人向け）
 const moreFeatures = [
-  { title: "AI っぽさチェック", body: "AI が書いたような言い回しを見つけ、理由と書き換えの案を出します。" },
-  { title: "画像をつくる", body: "文字のカード、図解、写真に見出しを添えた画像を、テンプレートでつくれます。" },
-  { title: "短縮リンク", body: "SNS ごとのリンクで、どこから何人来たかを数えます。自分のドメインでも作れます。" },
-  { title: "ロードマップ", body: "目標と、週ごとにタスクを並べて、進み具合を見られます。" },
-  { title: "GitHub からの下書き", body: "アプリを宣伝するときは、リポジトリをつなぐと、紹介文や更新を伝える投稿の案をつくります。" },
-  { title: "ストアの数字", body: "アプリを宣伝するときは、App Store・Google Play・RevenueCat の数字を取り込み、投稿の効果と並べて見られます。" },
+  { title: "AI っぽさチェック", body: "自分で書いた文も、AI が書いたような言い回しがないかを見られます。" },
+  { title: "画像をつくる", body: "文字の画像や図解を、自分でもつくれます。写真に文字を入れることもできます。" },
+  { title: "短縮リンク", body: "SNS ごとにリンクを分けて、どの SNS から何人来たかを数えます。" },
+  { title: "目標と週ごとのタスク", body: "目標を決めると、週ごとの進み具合を見られます。" },
+];
+
+// 宣伝するものがアプリのときだけ使える機能（決定 D34）。アプリでない人が「自分向けではない」と離れないよう、本文から外して後ろにまとめる
+const appFeatures = [
+  { title: "GitHub の更新から下書き", body: "リポジトリをつなぐと、紹介文や、更新を伝える投稿の案を AI がつくります。" },
+  { title: "ストアの数字", body: "App Store と Google Play の数字を取り込みます。投稿の効果と並べて見られます。" },
+  { title: "アプリの課金の数字", body: "課金のしくみに RevenueCat を使っていれば、課金の数字も並べて見られます。" },
 ];
 
 const sns: { group: string; items: SnsKey[]; ready: boolean }[] = [
@@ -84,9 +90,8 @@ const sns: { group: string; items: SnsKey[]; ready: boolean }[] = [
 
 // 最初の画面の下の数字（見本 A の上の 4 つの形）。どれも、いまの yabumi の決まりそのまま
 const facts = [
-  { label: "まとめて予約", value: "4", unit: "つの SNS", note: "X・Threads・Instagram・Facebook ページ" },
-  { label: "手動で投稿", value: "2", unit: "つの SNS", note: "note・Substack（文面を用意）" },
-  { label: "最初のステップ", value: "4", unit: "つ", note: "方針 → つなぐ → 投稿 → 振り返り" },
+  { label: "自動投稿", value: "4", unit: "つの SNS", note: "X・Threads・Instagram・Facebook ページ" },
+  { label: "文を用意", value: "2", unit: "つの SNS", note: "note・Substack の文も AI がつくります" },
   { label: "いまの料金", value: "0", unit: "円", note: "招待制の試用。勝手に請求は始まりません" },
 ];
 
@@ -193,7 +198,7 @@ export default async function Home(props: PageProps<"/">) {
                 <br />
                 <span className="inline-block">でも発信は苦手。</span>
               </h1>
-              <p className="text-[17px] leading-[1.8] text-muted max-sm:text-[15px]">何を・いつ・どこに出すかを AI と決めて、複数の SNS にまとめて予約。</p>
+              <p className="text-[17px] leading-[1.8] text-muted max-sm:text-[15px]">投稿の文は AI が書き、決めた時刻に yabumi が SNS に送ります。</p>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:flex-col max-sm:items-stretch">
                 <a href="#apply" className={buttonClass({ size: "lg", className: "px-8" })}>
                   招待を申し込む（無料）
@@ -203,7 +208,7 @@ export default async function Home(props: PageProps<"/">) {
             </div>
             <Shot name="compose" alt="投稿をつくる画面。1 つの文面を、X・Threads・Instagram・Facebook ページにまとめて予約する" priority sizes="(max-width: 1024px) 100vw, 720px" />
           </div>
-          <ul className="grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-sm:gap-2.5">
+          <ul className="grid grid-cols-3 gap-4 max-sm:grid-cols-1 max-sm:gap-2.5">
             {facts.map((f) => (
               <li key={f.label}>
                 <Metric label={f.label} value={f.value} unit={f.unit} note={f.note} className="h-full" />
@@ -229,16 +234,11 @@ export default async function Home(props: PageProps<"/">) {
           </ul>
         </section>
 
-        {/* 使い方の流れ */}
+        {/* yabumi が代わりにすること */}
         <section className={`${section} flex flex-col gap-6`} aria-labelledby="flow">
-          <div className="flex items-center gap-2.5">
-            <h2 id="flow" className={h2}>
-              使い方は 4 つの段階
-            </h2>
-            <HelpTip label="目標の決め方">
-              目標は、最終的な目標（<Term k="kgi" />）と、日々追いかける数字（<Term k="kpi" />）に分けて決めます。数字の意味は、出てきたところで解説します。
-            </HelpTip>
-          </div>
+          <h2 id="flow" className={h2}>
+            yabumi が代わりにすること
+          </h2>
           <ol className="grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
             {steps.map((s, i) => (
               <li key={s.title} className={`${card} flex flex-col gap-2 px-6 py-5 max-sm:px-4`}>
@@ -249,18 +249,14 @@ export default async function Home(props: PageProps<"/">) {
               </li>
             ))}
           </ol>
+          <p className="text-[17px] leading-[1.8] font-bold max-sm:text-[15px]">あなたがするのは、SNS をつなぐことと、AI の質問に答えて案を選ぶことです。X だけは、送る前に中身を見てください。</p>
         </section>
 
         {/* 機能の一覧 */}
         <section id="features" className={`${section} flex scroll-mt-20 flex-col gap-6`} aria-labelledby="features-title">
-          <div className="flex items-center gap-2.5">
-            <h2 id="features-title" className={h2}>
-              できること
-            </h2>
-            <HelpTip label="短縮リンク">
-              どの SNS から何人来たかは、<Term k="shortLink" />で数えます。
-            </HelpTip>
-          </div>
+          <h2 id="features-title" className={h2}>
+            できること
+          </h2>
           <ul className="grid grid-cols-3 gap-4 max-xl:grid-cols-2 max-md:grid-cols-1">
             {features.map((f) => (
               <li key={f.name} className={`${card} flex flex-col overflow-hidden`}>
@@ -276,7 +272,17 @@ export default async function Home(props: PageProps<"/">) {
               </li>
             ))}
           </ul>
-          <ul className="grid grid-cols-3 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
+        </section>
+
+        {/* 必要になったら使えること */}
+        <section className={`${section} flex flex-col gap-6`} aria-labelledby="more-title">
+          <div className="flex flex-col gap-2">
+            <h2 id="more-title" className={h2}>
+              必要になったら使えること
+            </h2>
+            <p className="text-[15px] leading-[1.8] text-muted">最初は使わなくても大丈夫です。慣れてきたら、使ってみてください。</p>
+          </div>
+          <ul className="grid grid-cols-4 gap-4 max-xl:grid-cols-2 max-sm:grid-cols-1">
             {moreFeatures.map((f) => (
               <li key={f.title} className={`${card} flex flex-col gap-1 px-6 py-4 max-sm:px-4`}>
                 <b className="text-[16px]">{f.title}</b>
@@ -323,6 +329,26 @@ export default async function Home(props: PageProps<"/">) {
               <li>すべての機能を使えます（AI などには 1 人あたりの月の上限があります）</li>
               <li>10 人ほどの招待制で、申し込みの順にご案内します（時期は決まっていません。お断りすることもあります）</li>
               <li>有料のプランを始めるときは、前もってお知らせします。勝手に請求が始まることはありません</li>
+            </ul>
+          </div>
+        </section>
+
+        {/* アプリを作る人へ（宣伝するものがアプリのときだけの機能。決定 D34） */}
+        <section className={`${section} flex flex-col gap-4`} aria-labelledby="apps-title">
+          <div className={`${card} flex flex-col gap-4 px-8 py-6 max-sm:px-5 max-sm:py-5`}>
+            <div className="flex flex-col gap-1">
+              <h2 id="apps-title" className="text-[20px] font-bold max-sm:text-[18px]">
+                アプリを作る人へ
+              </h2>
+              <p className="text-[15px] leading-[1.8] text-muted">宣伝するものがアプリのときは、次の機能も使えます。</p>
+            </div>
+            <ul className="grid grid-cols-3 gap-x-6 gap-y-3 max-md:grid-cols-1">
+              {appFeatures.map((f) => (
+                <li key={f.title} className="flex flex-col gap-0.5">
+                  <b className="text-[15px]">{f.title}</b>
+                  <p className="text-[14px] leading-[1.7] text-muted">{f.body}</p>
+                </li>
+              ))}
             </ul>
           </div>
         </section>

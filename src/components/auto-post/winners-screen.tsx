@@ -14,6 +14,7 @@ import { MAX_SOURCE_POSTS } from "@/lib/post-formats/from-posts";
 import { MIN_POSTS, hitText } from "@/lib/metrics/winners";
 import type { WinnersView } from "@/lib/metrics/winners-queries";
 import { addPostFormat } from "@/lib/post-formats/actions";
+import { autoEditHref } from "@/lib/auto-post/back";
 import { POST_FORMAT_DAILY_RUNS, type PostFormatInput } from "@/lib/post-formats/schema";
 import { isSeries } from "@/lib/post-formats/series";
 import { SNS, type SnsKey } from "@/lib/sns";
@@ -122,7 +123,7 @@ export function WinnersScreen({
                   <p className="ml-7 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
                     <span className="text-muted">フォーマット「{w.formatName}」で書いた投稿です</span>
                     {w.autoPlanId ? (
-                      <ButtonLink variant="secondary" size="sm" href={`${base}/auto/${w.autoPlanId}/edit`}>
+                      <ButtonLink variant="secondary" size="sm" href={autoEditHref(projectId, w.autoPlanId)}>
                         自動投稿の設定を編集 →
                       </ButtonLink>
                     ) : w.formatSeries && !held ? (

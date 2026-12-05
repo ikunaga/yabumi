@@ -1,7 +1,7 @@
 # TikTok の審査（監査）の準備
 
 - **作成日**: 2026-10-11
-- **いまの状態**: 審査に申請した（2026-12-05。Production が In review）。結果は開発者サイトの Review comments とメールに届く。通ったら Vercel の TIKTOK_AUDITED を true にする
+- **いまの状態**: 審査に申請した（2026-12-05。Production が In review）。結果は開発者サイトの Review comments とメールに届く。通ったら Vercel の TikTok の鍵を Production の鍵に替え、TIKTOK_AUDITED を true にする（docs/design/tiktok.md の 15.）
 - 出典: [Content Posting API の始め方](https://developers.tiktok.com/doc/content-posting-api-get-started)、[コンテンツ共有のガイドライン](https://developers.tiktok.com/doc/content-sharing-guidelines)、[アプリ審査のガイドライン](https://developers.tiktok.com/doc/app-review-guidelines)、[スコープ](https://developers.tiktok.com/doc/tiktok-api-scopes)、[Login Kit（Web）](https://developers.tiktok.com/doc/login-kit-web)
 
 ## 監査の前と後

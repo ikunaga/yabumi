@@ -27,6 +27,7 @@ import { readRoundValues } from "@/lib/post-formats/series";
 import { canPublish } from "@/lib/sns/adapters";
 import { targetText } from "@/lib/sns/hashtags";
 import { BY_HAND_TEXT, isByHand, type ByHandSns } from "@/lib/sns/by-hand";
+import { settledNoticeKey, type SentStatus } from "@/lib/posts/send-mode";
 import { getPlanHints } from "@/lib/plan/queries";
 import { loadPostImageDownloads, loadPostImages, loadPostVideo, loadPostVideoDownload, snsNeedingImageReconnect } from "@/lib/media/queries";
 import { postLinkPreview } from "@/lib/links/store";
@@ -50,6 +51,9 @@ const NOTICES: Record<string, { text: string; tone: "success" | "error" }> = {
   note_images_skipped: { text: "ネタ帳のメモから下書きをつくりました。画像は、置ける合計か 1 つの投稿の枚数を超えるため、添えられなかったものがあります。", tone: "error" },
   idea_images_skipped: { text: "ネタから下書きをつくりました。メモの画像は、置ける合計か 1 つの投稿の枚数を超えるため、添えられなかったものがあります。", tone: "error" },
   sent: { text: "送信しました。", tone: "success" },
+  // TikTok の下書き（受信箱）は、利用者がアプリで仕上げて投稿するまで終わらない（2026-12-05 ja-copy-reviewer の指摘）
+  sent_tiktok_draft: { text: "下書きへ送信しました。TikTok のアプリで仕上げて投稿してください。", tone: "success" },
+  sent_with_tiktok_draft: { text: "送信しました。下書きへ送った分は、TikTok のアプリで仕上げてください。", tone: "success" },
   sending: { text: "送信を始めました。少しして読み込み直すと結果が出ます。", tone: "success" },
   preparing: { text: "送信を始めました。画像は SNS 側の処理を待ってから送ります（1〜2 分ほど）。結果が出ると、この画面も変わります。", tone: "success" },
   send_failed: { text: "送れなかった SNS があります。下の「送信の結果」で理由を確認してください。", tone: "error" },
@@ -160,8 +164,14 @@ export default async function EditPostPage(props: PageProps<"/projects/[id]/post
   );
   // 準備中の帯は、準備中の SNS に合わせる（TikTok は TikTok の側で写真を取りに来て処理する。docs/design/tiktok.md の 6.）
   const preparingSns = post.targets.filter((t) => t.status === "preparing").map((t) => t.sns);
-  const notice =
-    String(searchParams.done) === "preparing" && preparingSns.includes("tiktok")
+  // 送信を始めたあと、結果がもう出ていれば、始めたときの帯ではなく結果に合わせた帯を出す
+  const settledKey = ["preparing", "sending"].includes(String(searchParams.done)) ? settledNoticeKey(post.targets.filter((t) => !isByHand(t)).map((t) => t.status as SentStatus)) : null;
+  const sentTikTokDraft = settledKey === "sent" && tiktokKind.draft && post.targets.some((t) => t.sns === "tiktok" && t.status === "published");
+  const notice = settledKey
+    ? sentTikTokDraft
+      ? NOTICES[post.targets.filter((t) => !isByHand(t)).every((t) => t.sns === "tiktok") ? "sent_tiktok_draft" : "sent_with_tiktok_draft"]
+      : NOTICES[settledKey]
+    : String(searchParams.done) === "preparing" && preparingSns.includes("tiktok")
       ? preparingSns.every((s) => s === "tiktok")
         ? { text: "送信を始めました。TikTok で処理しています（数分かかることがあります）。結果が出ると、この画面も変わります。", tone: "success" as const }
         : { text: "送信を始めました。画像は SNS 側の処理を待ってから送ります（数分かかることがあります）。結果が出ると、この画面も変わります。", tone: "success" as const }

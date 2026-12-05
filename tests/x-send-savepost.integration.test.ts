@@ -185,3 +185,16 @@ describe("手動で投稿する SNS だけなら、今すぐ送らない（送�
     expect((await admin.from("posts").select("id").eq("project_id", projectId)).data).toEqual([]);
   });
 });
+
+describe("【】が残っている投稿は予約しない。直すのは ① 書くなので、本文の欄のエラーにする（通しの確認の 6-7）", () => {
+  it("本文に【】があれば「本文に…」、SNS ごとの文面にあれば「X 用の文面に…」。どちらも送り先の欄のエラーにしない・投稿もつくらない", async () => {
+    const { savePost } = await import("@/lib/posts/actions");
+    const base = { projectId, postId: null, plannedAt: jstInput(new Date(Date.now() + 10 * 60_000)), intent: "schedule" as const };
+    const inBody = await savePost({ ...base, body: "【見出し】\n新しい版を出しました", targets: [{ sns: "x" as const, bodyOverride: null, hashtags: [] }] });
+    expect(inBody.fieldErrors?.body).toBe("本文に【】が残っていると、予約・送信できません。【】の中を書き換えて、【】も消してください。");
+    expect(inBody.fieldErrors?.targets).toBeUndefined();
+    const inOverride = await savePost({ ...base, body: "新しい版を出しました", targets: [{ sns: "x" as const, bodyOverride: "【見出し】\n新しい版を出しました", hashtags: [] }] });
+    expect(inOverride.fieldErrors?.body).toBe("X 用の文面に【】が残っていると、予約・送信できません。【】の中を書き換えて、【】も消してください。");
+    expect((await admin.from("posts").select("id").eq("project_id", projectId)).data).toEqual([]);
+  });
+});

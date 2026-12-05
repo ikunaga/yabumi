@@ -1,6 +1,6 @@
 import { hasXUrl, isManualSns, type SnsKey } from "@/lib/sns";
 import { findLinkableUrls, substitutesBodyLinks } from "@/lib/links/rules";
-import { findUrls, hasProfileLinkLine, sameUrl, type ProfileLinkDestination } from "@/lib/posts/profile-link";
+import { findUrls, hasProfileLinkLine, sameUrl, withProfileLink, type ProfileLinkDestination } from "@/lib/posts/profile-link";
 
 // 投稿をつくるの ④ リンク設定（docs/design/compose-steps.md の 12.）。画面から切り離した決まりだけ
 // 上の段: どのリンク先を付けるか・付けるかどうか。下の段: 送り先の SNS ごとの扱いを 1 行ずつ
@@ -78,4 +78,41 @@ export function linkRows(targets: { sns: SnsKey; text: string }[], shortLinks: b
 // 投稿の「短縮リンクにする」。切り替えはなくしたので、開いたときの値のまま保存して送る（新しい投稿はオン、前にオフで保存した投稿はオフ）
 export function initialShortLinks(saved: boolean | undefined | null): boolean {
   return saved ?? true;
+}
+
+// 本文を直したときに、SNS ごとの文面も本文についてこさせる（2026-12-05 PM の依頼。通しの確認の 6-9）。
+// ついてくるのは、利用者が自分で編集していない文面だけ: 本文をそのまま写した文面と、本文に「▶︎ 〇〇はプロフィールのリンクから」の一言を足しただけの文面
+// （④ の「付ける」で Instagram に入る一言・「X は URL なしにする」）。自分で編集した文面は、本文とは別のまま。ついてこないなら null
+export function followBody(text: string, before: string, after: string): string | null {
+  if (before === after) return null;
+  if (text === before) return after;
+  const line = text.split("\n").map((l) => l.trim()).find(hasProfileLinkLine);
+  if (line && withProfileLink(before, line) === text) return withProfileLink(after, line);
+  return null;
+}
+
+// その文面が、いまの本文についてくる文面か（本文の写しか、本文にリンクの一言を足しただけ）。
+// ついてくる文面は「自分で編集した文面」として扱わない（✎ の印・「本文を編集しても変わりません」を出さない）
+export function followsBody(text: string, body: string): boolean {
+  return followBody(text, body, `${body}\u0000`) !== null;
+}
+
+// 本文が before から after に変わったときの、SNS ごとの文面（skip: 送り終えた SNS など、変えない SNS）。変わらなければ同じものを返す
+export function followBodyAll<K extends string>(overrides: Partial<Record<K, string>>, before: string, after: string, skip: (k: K) => boolean = () => false): Partial<Record<K, string>> {
+  let next: Partial<Record<K, string>> | null = null;
+  for (const [k, text] of Object.entries(overrides) as [K, string | undefined][]) {
+    if (text === undefined || skip(k)) continue;
+    const v = followBody(text, before, after);
+    if (v === null || v === text) continue;
+    next ??= { ...overrides };
+    next[k] = v;
+  }
+  return next ?? overrides;
+}
+
+// 本文を直して、④ で付けたリンクの URL が本文から消えたか（① の本文の下に「リンクを付け直す」を出す。2026-12-05 PM の依頼。6-8）。
+// attached: ④ で付けた URL（付けていなければ null）。いまの本文・SNS ごとの文面のどこにもその URL がなければ、消えた
+export function linkDropped(attached: string | null, body: string, overrides: Partial<Record<string, string>>): boolean {
+  if (!attached) return false;
+  return ![body, ...Object.values(overrides)].some((t) => t !== undefined && findUrls(t).some((u) => sameUrl(u, attached)));
 }

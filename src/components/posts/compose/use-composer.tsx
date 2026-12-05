@@ -40,7 +40,7 @@ import type { YouTubeChannelView } from "@/lib/sns/youtube/actions";
 import type { TikTokCreatorView } from "@/lib/sns/tiktok/actions";
 import { settingsProblem, type PrivacyLevel } from "@/lib/sns/tiktok/publish";
 import { findUrls, profileLinkLine, withDestinationUrl, withProfileLink, type ProfileLinkInfo } from "@/lib/posts/profile-link";
-import { initialShortLinks, replaceUrl, withoutUrl } from "@/lib/posts/link-step";
+import { followBodyAll, followsBody, initialShortLinks, linkDropped, replaceUrl, withoutUrl } from "@/lib/posts/link-step";
 import { type TimeBand } from "@/lib/metrics/time-bands";
 import { composeChanges, type ComposeSnapshot } from "@/lib/posts/compose-reset";
 import { hashtagInputProblem, hashtagLine, parseHashtagInput, splitTagsByText, withHashtags } from "@/lib/sns/hashtags";
@@ -218,6 +218,13 @@ export function useComposer({
   const [overrides, setOverrides] = useState<Partial<Record<SnsKey, string>>>(() =>
     Object.fromEntries(initial.targets.filter((t) => t.bodyOverride !== null).map((t) => [t.sns, t.bodyOverride!])),
   );
+  // 本文を直したら、利用者が自分で編集していない SNS ごとの文面（本文の写し・リンクの一言を足しただけ）も直す（6-9）。
+  // 描いている途中で合わせる（effect だと、1 回だけ古い文面の見え方が出る）。送り終えた SNS の文面は変えない
+  const [bodySeen, setBodySeen] = useState(body);
+  if (bodySeen !== body) {
+    setBodySeen(body);
+    setOverrides((o) => followBodyAll(o, bodySeen, body, (s) => LOCKED.has(results[s]?.status ?? "")));
+  }
   // 最初に見せる SNS: 文面を変えた SNS があればそれ、なければ並び順で最初に選ばれているもの。
   // 見え方と SNS ごとの文面は、送り先に選んだ SNS のタブで切り替える（選んだ SNS にない SNS を指していたら、最初のタブ。focus）
   const [picked, setFocus] = useState<SnsKey>(
@@ -263,8 +270,8 @@ export function useComposer({
   const [textOrigin, setTextOrigin] = useState<"self" | "ai">(initial.textOrigin ?? "self");
   // Instagram の文面を「プロフィールのリンクから」にした（したことを 1 行で知らせる）
   const [igLinked, setIgLinked] = useState(false);
-  // 「行き先の URL を入れる」で入れた URL（入れたことと、短縮リンクに置き換えることを 1 行で知らせる）
-  const [insertedUrl, setInsertedUrl] = useState<string | null>(null);
+  // ④ の「付ける」で付けた URL（本文の直しで本文から消えたら、① に「リンクを付け直す」を出す。2026-12-05 PM の依頼。6-8）
+  const [attachedLink, setAttachedLink] = useState<string | null>(null);
   const [result, setResult] = useState<SavePostResult>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmSend, setConfirmSend] = useState(false);
@@ -275,7 +282,15 @@ export function useComposer({
   // いまのステップ（docs/design/compose-steps.md）。URL の ?step に持つ（ブラウザの戻るで前のステップへ。読み込み直しても同じステップ）
   const searchParams = useSearchParams();
   const [firstStep] = useState(() => startStep({ saved: postId !== null, body: initial.body }));
-  const composeStep = parseStep(searchParams.get("step"), firstStep);
+  // ?step は、Next.js の searchParams ではなくブラウザの URL から読む。server action のあとの読み直し（refresh）が、
+  // ステップを移る前の URL で描き終わると、searchParams が古いステップに戻り、URL と画面がずれた（URL は ③ で、画面は ②。2026-12-05 の確かめで見つけた）。
+  // サーバーで描くときと、URL が変わったと知らせる前は searchParams
+  const stepParam = useSyncExternalStore(
+    subscribeStepUrl,
+    () => new URLSearchParams(window.location.search).get("step"),
+    () => searchParams.get("step"),
+  );
+  const composeStep = parseStep(stepParam, firstStep);
   // 一度開いたステップ（上の進みの ✓ と、問題の ● を出すかに使う）
   const [visited, setVisited] = useState<ReadonlySet<StepNo>>(() => new Set([composeStep]));
   // ステップを移る。replace: 履歴に足さない（書きかけを戻したとき・保存のエラーで移るとき）
@@ -285,6 +300,7 @@ export function useComposer({
     url.searchParams.set("step", String(n));
     if (opts.replace) window.history.replaceState(null, "", url);
     else window.history.pushState(null, "", url);
+    window.dispatchEvent(new Event(STEP_URL_EVENT));
   }
   // 押したボタン（押した瞬間から、そのボタンを「〜しています…」にし、ほかの操作を止める）。
   // 今すぐ送るでは、保存できたら sending に投稿の id と送る SNS を入れ、投稿の画面に移るまで進み具合を出す（4.36）
@@ -356,8 +372,12 @@ export function useComposer({
   useEffect(() => {
     pruneTabDrafts(draftBaseKey);
   }, [draftBaseKey]);
+  // 保存・予約・送信を押してから結果が返るまで、書きかけを控えない（押したときに消す。予約できるとカレンダーに移り、
+  // 投稿の画面の「保存して移ってきたら消す」が動かないため。通しの確認の 7-3）。失敗したら draftRound を進めて、もう一度控える
+  const saving = useRef(false);
+  const [draftRound, setDraftRound] = useState(0);
   useEffect(() => {
-    if (!found || found.draft) return;
+    if (!found || found.draft || saving.current) return;
     const now: PostDraft = { body, overrides, titles, hashtags: tagInputs, images: images.map(toDraftImage), video: video ? { id: video.id } : null };
     const step = draftStep({ same: samePostDraft(now, initialDraft), typed: typed.current });
     if (step === "clear") clearFormDraft(draftKey);
@@ -367,7 +387,7 @@ export function useComposer({
       const format = formatUse ? { id: formatUse.format.id, values: formatUse.values, roundIds } : null;
       writeFormDraft(draftKey, { ...now, step: composeStep, format }, draftBase);
     }
-  }, [body, overrides, titles, tagInputs, images, video, found, draftKey, initialDraft, draftBase, composeStep, formatUse, roundIds]);
+  }, [body, overrides, titles, tagInputs, images, video, found, draftKey, initialDraft, draftBase, composeStep, formatUse, roundIds, draftRound]);
   // 書きかけを戻したときに、戻せなかった画像の枚数（帯で知らせる）
   const [restoreMissing, setRestoreMissing] = useState(0);
   function restoreDraft() {
@@ -469,6 +489,7 @@ export function useComposer({
     setRoundIds([]);
     setTextOrigin(initial.textOrigin ?? "self");
     setIgLinked(false);
+    setAttachedLink(null);
     setResult({});
     setConfirmSend(false);
     setConfirmDelete(false);
@@ -713,7 +734,7 @@ export function useComposer({
       return next;
     });
     if (ig) setIgLinked(true);
-    setInsertedUrl(url);
+    setAttachedLink(url);
     clearFieldError("body");
   }
 
@@ -725,7 +746,7 @@ export function useComposer({
       for (const s of SNS_KEYS) if (next[s] !== undefined && !isLocked(s)) next[s] = withoutUrl(next[s]!, url);
       return next;
     });
-    setInsertedUrl(null);
+    setAttachedLink(null);
   }
 
   // ④ のリンク先を選び直す: 文面の URL を入れ替える。Instagram・X に入れた「▶︎ ご購入はプロフィールのリンクから」も、新しいリンク先の言い方にする
@@ -738,7 +759,12 @@ export function useComposer({
       for (const s of SNS_KEYS) if (next[s] !== undefined && !isLocked(s)) next[s] = replaceUrl(next[s]!, from, to).split(fromLine).join(toLine);
       return next;
     });
-    setInsertedUrl(to);
+    setAttachedLink(to);
+  }
+
+  // ① の「リンクを付け直す」: 本文の直しで消えた、④ で付けた URL を入れ直す（④ の「付ける」と同じ）
+  function reattachLink() {
+    if (attachedLink) insertDestination(attachedLink);
   }
 
   // X だけ URL を外す（X は本文に URL があると費用が上がる。D16）。外したあとは「プロフィールのリンクから」の一言にする
@@ -793,6 +819,9 @@ export function useComposer({
     // X を手で投稿するときは、送る進み具合に X を出さない（送らないので）
     const autoSns = toSend.filter((s) => !byHandOrManual(s));
     if (intent === "now") setSending({ postId: null, sns: autoSns });
+    // 書きかけの控えを消す（保存できたら画面が移る。できなければ下で控え直す）
+    saving.current = true;
+    clearFormDraft(draftKey);
     startTransition(async () => {
       const out = await callAction(() => savePost({
         projectId,
@@ -837,6 +866,8 @@ export function useComposer({
         return;
       }
       // 成功時はサーバーで画面を移るので、ここに来るのは失敗したときだけ。古い画面・通信が切れているときも、書いた内容は消さずに理由を出す（4.35）
+      saving.current = false;
+      setDraftRound((n) => n + 1);
       opts.onFail?.();
       if (!out.ok) setResult({ error: out.failure.message });
       else if (out.value) {
@@ -844,6 +875,9 @@ export function useComposer({
         // 欄のエラーは、その欄のあるステップに移って見せる
         const at = fieldErrorStep(out.value.fieldErrors ?? {});
         if (at && at !== composeStep) goStep(at, { replace: true });
+        // 本文のエラー（【】が残っているなど）は、本文の欄の下に出る。① の上にはフォーマットの欄などがあり、スマホでは見えないので、
+        // 本文の欄まで動かす（ステップを移ったときの「上に戻す」のあと。鍵盤が開かないようフォーカスは置かない。6-7）
+        if (at === 1) setTimeout(() => bodyRef.current?.scrollIntoView({ block: "center" }), 100);
       }
     });
   }
@@ -897,8 +931,10 @@ export function useComposer({
   const fe = result.fieldErrors ?? {};
   const focusLabel = SNS[focus].label;
   const hasOverride = overrides[focus] !== undefined;
-  // SNS ごとの文面で送る SNS（送り終えたものは除く）
-  const splitSns = toSend.filter((s) => overrides[s] !== undefined);
+  // 利用者が自分で編集した SNS ごとの文面か（本文の写し・リンクの一言を足しただけの文面は、本文についてくるので違う。6-9）
+  const ownText = (s: SnsKey) => overrides[s] !== undefined && !followsBody(overrides[s]!, body);
+  // 自分で編集した SNS ごとの文面で送る SNS（送り終えたものは除く。本文を直しても変わらない）
+  const splitSns = toSend.filter(ownText);
   // 送る SNS がすべて SNS ごとの文面（本文はどの SNS にも使わない）
   const bodyUnused = toSend.length > 0 && splitSns.length === toSend.length;
   // 本文の欄の字数は、本文で送る SNS で数える（いま見ている SNS が SNS ごとの文面なら、本文で送るほかの SNS で。なければそのまま）
@@ -998,7 +1034,7 @@ export function useComposer({
   return {
     composeStep,
     // URL に ?step があるか（予約済みの投稿は、ないときは詳細の画面、あるときは編集の画面）
-    stepInUrl: searchParams.get("step") !== null,
+    stepInUrl: stepParam !== null,
     scheduledSaved,
     autoRun,
     goStep,
@@ -1090,8 +1126,9 @@ export function useComposer({
     setTextOrigin,
     igLinked,
     setIgLinked,
-    insertedUrl,
-    setInsertedUrl,
+    attachedLink,
+    linkDropped: linkDropped(attachedLink, body, overrides),
+    reattachLink,
     result,
     setResult,
     confirmDelete,
@@ -1170,6 +1207,7 @@ export function useComposer({
     focusLabel,
     hasOverride,
     splitSns,
+    ownText,
     bodyUnused,
     bodySns,
     connectHref,
@@ -1198,6 +1236,17 @@ export function initialTagInputs(initial: ComposerInitial, postId: string | null
     return defaultTagInputs(defaults);
   }
   return Object.fromEntries(initial.targets.filter((t) => t.hashtags?.length).map((t) => [t.sns, hashtagLine(t.hashtags!)]));
+}
+
+// ?step を書き換えたとき（goStep）と、ブラウザの戻る・進むで、ステップを読み直す
+const STEP_URL_EVENT = "yabumi:compose-step";
+function subscribeStepUrl(cb: () => void) {
+  window.addEventListener("popstate", cb);
+  window.addEventListener(STEP_URL_EVENT, cb);
+  return () => {
+    window.removeEventListener("popstate", cb);
+    window.removeEventListener(STEP_URL_EVENT, cb);
+  };
 }
 
 // 投稿をつくるの書きかけの控え（4.35）

@@ -13,7 +13,7 @@ import { formatCount, type Composer } from "./use-composer";
 
 // SNS ごとの見え方と文面（タブ。compose-steps.md。PC は右の列）。切り替えはタブだけ（2026-11-21 オーナーの指摘で、下のカードはなくした）
 export function ComposePreview({ c }: { c: Composer }) {
-  const { projectName, accountNames, shownText, linkPreview, images, video, shortLinks, body, overrideRef, overrides, setOverrides, setFocus, titles, setTitles, markTyped, textFor, checks, isLocked, previewSns, focus, focusLabel, hasOverride } = c;
+  const { projectName, accountNames, shownText, linkPreview, images, video, shortLinks, body, overrideRef, overrides, setOverrides, setFocus, titles, setTitles, markTyped, textFor, checks, isLocked, previewSns, focus, focusLabel, hasOverride, ownText } = c;
   return (
     <>
       <section aria-label="SNS ごとの見え方と文面" className="overflow-hidden rounded-lg border border-border bg-surface">
@@ -22,7 +22,7 @@ export function ComposePreview({ c }: { c: Composer }) {
             {previewSns.map((sns) => (
               <button key={sns} type="button" role="tab" aria-selected={focus === sns} onClick={() => setFocus(sns)} className={tabClass(focus === sns)}>
                 {SNS[sns].label}
-                {overrides[sns] !== undefined && (
+                {ownText(sns) && (
                   <span className="ml-1">
                     ✎<span className="sr-only">文面を変えています</span>
                   </span>
@@ -102,6 +102,8 @@ export function ComposePreview({ c }: { c: Composer }) {
               <label htmlFor="override" className="text-[13px] font-bold">
                 {focusLabel} 用の文面
               </label>
+              {/* まだ自分で書き換えていない文面は、本文についてくる（6-9） */}
+              {!ownText(focus) && <p className="text-xs text-muted">本文を編集すると、この文面も変わります。ここを書き換えると、本文を編集しても、この文面は変わりません。</p>}
               <textarea
                 id="override"
                 ref={overrideRef}

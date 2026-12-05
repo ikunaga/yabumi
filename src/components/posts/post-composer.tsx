@@ -83,7 +83,17 @@ export function PostComposer(props: ComposerProps) {
   const notePicker = notesOpen && !postId && (
     <NotePicker projectId={projectId} bodyHasText={body.trim() !== ""} pickedIds={noteIds} onPick={pickNote} onClose={() => setNotesOpen(false)} />
   );
-  const start = !postId && <ComposeStart projectId={projectId} aiEnabled={aiCheckEnabled} notesOpen={notesOpen} onNotes={() => setNotesOpen((o) => !o)} formatsOpen={c.formatsOpen} onFormats={() => c.setFormatsOpen((o) => !o)} />;
+  const start = !postId && <ComposeStart projectId={projectId} aiEnabled={aiCheckEnabled} notesOpen={notesOpen} onNotes={() => {
+        // 書き方は 1 つだけ選ぶ（選んだ札を塗る。6-1）。フォーマットの欄は隠すだけなので、選んだフォーマットと変数の言葉は残る
+        setNotesOpen(true);
+        c.setFormatsOpen(false);
+      }} formatsOpen={c.formatsOpen} onFormats={() => {
+        c.setFormatsOpen(true);
+        setNotesOpen(false);
+      }} onSelf={() => {
+        c.setFormatsOpen(false);
+        setNotesOpen(false);
+      }} />;
 
   return (
     <>

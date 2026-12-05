@@ -24,7 +24,7 @@ import { instagramConfigured } from "@/lib/sns/instagram/config";
 import { readReplacedCookie, SNS_REPLACED_COOKIE } from "@/lib/sns/link";
 import { listProjectSnsAccounts } from "@/lib/sns/queries";
 import { threadsConfigured } from "@/lib/sns/threads/config";
-import { tiktokConfigured } from "@/lib/sns/tiktok/config";
+import { tiktokConnectableFor } from "@/lib/sns/tiktok/config";
 import { xConfigured } from "@/lib/sns/x/config";
 import { xSpendThisMonth } from "@/lib/sns/x/spend";
 import { createClient } from "@/lib/supabase/server";
@@ -41,6 +41,7 @@ export default async function ProjectSettingsPage(props: PageProps<"/projects/[i
   if (!project) notFound();
   const supabase = await createClient();
   const xReady = xConfigured();
+  const userId = (await supabase.auth.getClaims()).data?.claims?.sub;
   const [snsAccounts, { data: manualChannels }, xSpend, destinations, accountPlan] = await Promise.all([
     listProjectSnsAccounts(project.id),
     supabase.from("project_manual_channels").select("sns, profile_url").eq("project_id", project.id),
@@ -68,7 +69,7 @@ export default async function ProjectSettingsPage(props: PageProps<"/projects/[i
         projectId={project.id}
         accounts={snsAccounts}
         manualChannels={manualChannels ?? []}
-        connectable={{ threads: threadsConfigured(), x: xReady, instagram: instagramConfigured(), facebook: facebookConfigured(), tiktok: tiktokConfigured(), youtube: youtubeConfigured() }}
+        connectable={{ threads: threadsConfigured(), x: xReady, instagram: instagramConfigured(), facebook: facebookConfigured(), tiktok: tiktokConnectableFor(userId), youtube: youtubeConfigured() }}
         xSpend={xSpend}
         youtubeTesting={youtubeOAuthTesting()}
       />

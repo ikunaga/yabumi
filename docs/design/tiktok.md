@@ -186,6 +186,7 @@ TikTok を送り先に選んだ投稿の、⑤ 送る（と ② 送り先の Tik
     - 「いまは、yabumi が TikTok の審査を受けている途中のため、TikTok には『自分だけ』に見える投稿しかできません（yabumi の準備の都合で、あなたのアカウントの問題ではありません）。送る前に、TikTok のアカウントを非公開にしてください。審査が終わると、公開範囲を選べるようになります。」
   - 「TikTok は手で投稿する」（0. の B）を作るなら、帯に「公開で出したいときは、手で投稿するを選んでください」を添える
 - 審査のあと、TIKTOK_AUDITED を true にすれば、選べる公開範囲がふつうに戻る
+- 「つなぐ」を出すのは、審査の前は環境変数 `TIKTOK_TEST_USER_IDS`（yabumi のユーザー ID、カンマ区切り）に入れた利用者だけ（2026-12-05 オーナーの決定）。サンドボックスの鍵は TikTok に登録したテストのアカウントしか許可せず、ほかの人が押すと TikTok の画面でエラーになるため。ほかの人には「まだ使えません」を出し、/sns/tiktok/connect と callback もサーバーで断る（src/lib/sns/tiktok/config.ts の tiktokConnectableFor）。審査が済んで TIKTOK_AUDITED=true にすると全員に出る
 
 ## 10. AI で作ったものの印
 
@@ -269,6 +270,7 @@ TikTok を送り先に選んだ投稿の、⑤ 送る（と ② 送り先の Tik
   - `TIKTOK_CLIENT_KEY`
   - `TIKTOK_CLIENT_SECRET`
   - `TIKTOK_AUDITED`（審査の前は false。審査のあと true）
+  - `TIKTOK_TEST_USER_IDS`（審査の前に「つなぐ」を出す yabumi の利用者。9. のとおり）
 - ローカルの .env.local にも同じ名前で（サンドボックスの鍵）
 
 ## 16. 作る順と、テストの案

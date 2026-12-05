@@ -99,11 +99,15 @@ export async function writeTikTokConsent(
   if (e2) throw e2;
 }
 
-// 送った TikTok が下書き（受信箱。MEDIA_UPLOAD）だったか。投稿の画面の結果の札を分けるため（2026-11-21 PM の指示）。
+// 送った TikTok の送り方。draft: 下書き（受信箱。MEDIA_UPLOAD）、selfOnly: 直接投稿で公開範囲が「自分だけ」。
+// 投稿の画面の結果の札と説明を分けるため（2026-11-21 PM の指示。直接投稿を下書きと出していた 2026-12-05 の本番の確認で selfOnly を追加）。
 // post_target_tiktok はサーバーだけが読める表なので、本人の投稿の配信先であることを確かめてから読む（youtubeChoiceOf と同じ）
-export async function tiktokSentAsDraft(admin: SupabaseClient<Database>, postId: string, userId: string): Promise<boolean> {
+export async function tiktokSentKind(admin: SupabaseClient<Database>, postId: string, userId: string): Promise<{ draft: boolean; selfOnly: boolean }> {
+  const none = { draft: false, selfOnly: false };
   const { data: t } = await admin.from("post_targets").select("id").eq("post_id", postId).eq("owner_id", userId).eq("sns", "tiktok").maybeSingle();
-  if (!t) return false;
-  const { data: s } = await admin.from("post_target_tiktok").select("post_mode").eq("post_target_id", t.id).eq("owner_id", userId).maybeSingle();
-  return s?.post_mode === "MEDIA_UPLOAD";
+  if (!t) return none;
+  const { data: s } = await admin.from("post_target_tiktok").select("post_mode, privacy_level").eq("post_target_id", t.id).eq("owner_id", userId).maybeSingle();
+  if (!s) return none;
+  const draft = s.post_mode === "MEDIA_UPLOAD";
+  return { draft, selfOnly: !draft && s.privacy_level === "SELF_ONLY" };
 }

@@ -2,7 +2,7 @@
 // - new: まだどの SNS にも送っていない → 予約する・今すぐ送る・下書きに保存する
 // - partial: 一部の SNS だけ送った → 残りの SNS の分だけ予約・送る（送った SNS は送り直さない）
 // - all_sent: 選んだ SNS にすべて送った（送信中・取り消し済みを含む）→ ボタンを出さず、1 行の案内と「yabumi から削除する」
-import { weekdayLabel } from "@/lib/time";
+import { formatShort, weekdayLabel } from "@/lib/time";
 
 export type SendMode = "new" | "partial" | "all_sent";
 
@@ -48,10 +48,42 @@ export function sentStateOf(r: { status: SentStatus; errorMessage: string | null
 }
 
 // 見出し: 新しい投稿・下書き・予約した投稿・一部送った投稿・送った投稿（前は予約した投稿も「下書き・保存済み」だった。2026-11-13 PMO2 の確かめ）
-export function composeHeading(a: { postId: string | null; sentAny: boolean; mode: SendMode; savedStatus: "draft" | "scheduled" | null }): string {
+// failedSend: 送ろうとして送れなかった投稿（isFailedSend）。予約した投稿とは出さない（2026-12-05 本番の確認。今すぐ送るで送れなかった投稿が「予約した投稿」と出ていた）
+export function composeHeading(a: { postId: string | null; sentAny: boolean; mode: SendMode; savedStatus: "draft" | "scheduled" | null; failedSend?: boolean }): string {
   if (!a.postId) return "投稿をつくる";
   if (a.sentAny) return a.mode === "partial" ? "一部送信済みの投稿" : "送信済みの投稿";
+  if (a.failedSend) return "送れなかった投稿";
   return a.savedStatus === "scheduled" ? "予約した投稿" : "下書き";
+}
+
+// 予約（今すぐ送るも「いま送る予約」として保存する）の投稿で、送ろうとして送れなかった配信先があり、まだどこにも送れていないもの。
+// 送れなかったのは送る時刻が来たあとなので、今すぐ送ったものも、予約の時刻に送ったものも、もう「予約」ではない。
+// 予約の時刻・「予約を変更する」を出さず、「送れなかった投稿」として「今すぐ送る」か「予約する」で送り直してもらう。
+// 「手動で投稿する」を選んだ配信先（byHand）は失敗の扱いではないので数えない
+export function isFailedSend(a: {
+  postId: string | null;
+  savedStatus: "draft" | "scheduled" | null;
+  sentAny: boolean;
+  results: { status: SentStatus; byHand?: boolean }[];
+}): boolean {
+  return a.postId !== null && a.savedStatus === "scheduled" && !a.sentAny && a.results.some((r) => r.status === "failed" && !r.byHand);
+}
+
+// URL のない TikTok の送信済みの札と説明（docs/design/tiktok.md の 6. と 8.）。
+// draft: 下書き（受信箱）として送った。selfOnly: 直接投稿で公開範囲が「自分だけ」（審査の前は ID も URL も来ない）
+export function tiktokNoUrlText(a: { publishedAt: string | null; draft: boolean; selfOnly: boolean }): { head: string; note: string } {
+  if (a.draft) {
+    return {
+      head: a.publishedAt ? `${formatShort(a.publishedAt)} に TikTok の下書きへ送信` : "TikTok の下書きに送信済み",
+      note: "TikTok のアプリの受信箱に届いていれば、通知から開いて仕上げてください。取り消すときは TikTok のアプリから",
+    };
+  }
+  return {
+    head: a.publishedAt ? `${formatShort(a.publishedAt)} に TikTok へ投稿` : "送信済み",
+    note: a.selfOnly
+      ? "自分だけに見える投稿です。TikTok のアプリで、自分のプロフィールから見られます。取り消すときは、TikTok のアプリから"
+      : "TikTok のアプリで、自分のプロフィールから見られます。取り消すときは、TikTok のアプリから",
+  };
 }
 
 // 送信の結果を読み直す間隔と回数（SNS の側で画像・動画を処理している配信先があるあいだ。2026-11-18 PMO の付箋 25）。

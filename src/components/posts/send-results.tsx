@@ -3,7 +3,7 @@
 import { callAction } from "@/lib/client-errors";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { isProcessing, RESULT_POLL_MAX, RESULT_POLL_MS } from "@/lib/posts/send-mode";
+import { isProcessing, RESULT_POLL_MAX, RESULT_POLL_MS, tiktokNoUrlText } from "@/lib/posts/send-mode";
 import { Button, ButtonLink, buttonClass } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { deleteFromSns, markManualPosted, markRemovedOnSns } from "@/lib/posts/send-actions";
@@ -29,6 +29,8 @@ export type TargetResult = {
   postedByHand?: boolean;
   // TikTok を下書き（受信箱。MEDIA_UPLOAD）として送った。札を「TikTok の下書きに送信済み」にする（2026-11-21）
   tiktokDraft?: boolean;
+  // TikTok に直接投稿し、公開範囲が「自分だけ」（審査の前は URL がない。下書きと出さない。2026-12-05）
+  tiktokSelfOnly?: boolean;
   // yabumi の外（SNS の画面など）で消されていた。yabumi から取り消したときは false
   removedOnSns?: boolean;
 };
@@ -108,13 +110,7 @@ function ResultRow({ sns, r, projectId, postId, video }: { sns: SnsKey; r: Targe
             {/* TikTok の下書き（受信箱）と、TikTok の確かめが済む前の公開の投稿は、投稿の URL がない（docs/design/tiktok.md の 6. と 8.） */}
             <span className="text-muted">
               {sns === "tiktok" && !r.externalUrl && !r.postedByHand
-                ? r.tiktokDraft
-                  ? r.publishedAt
-                    ? `${formatShort(r.publishedAt)} に TikTok の下書きへ送信`
-                    : "TikTok の下書きに送信済み"
-                  : r.publishedAt
-                    ? `${formatShort(r.publishedAt)} に送信`
-                    : "送信済み"
+                ? tiktokNoUrlText({ publishedAt: r.publishedAt, draft: Boolean(r.tiktokDraft), selfOnly: Boolean(r.tiktokSelfOnly) }).head
                 : r.publishedAt
                   ? `${formatShort(r.publishedAt)} に投稿`
                   : "送信済み"}
@@ -127,9 +123,11 @@ function ResultRow({ sns, r, projectId, postId, video }: { sns: SnsKey; r: Targe
             {r.postedByHand ? (
               <span className="rounded-full border border-border px-2 py-0.5 text-xs text-muted">手動で投稿</span>
             ) : sns === "tiktok" ? (
-              // TikTok の API では投稿を消せない。受信箱に送った下書きは、利用者が TikTok のアプリで仕上げる
+              // TikTok の API では投稿を消せない。受信箱に送った下書きは、利用者が TikTok のアプリで仕上げる。直接投稿は下書きと出さない
               <span className="ml-auto text-xs text-muted">
-                {r.externalUrl ? "取り消すときは、TikTok のアプリから" : "TikTok のアプリの受信箱に届いていれば、通知から開いて仕上げてください。取り消すときは TikTok のアプリから"}
+                {r.externalUrl
+                  ? "取り消すときは、TikTok のアプリから"
+                  : tiktokNoUrlText({ publishedAt: r.publishedAt, draft: Boolean(r.tiktokDraft), selfOnly: Boolean(r.tiktokSelfOnly) }).note}
               </span>
             ) : sns === "youtube" ? (
               // YouTube は yabumi から取り消さない（youtube.upload では消せない。2026-11-15 オーナーの決定 Y5）
@@ -221,7 +219,7 @@ function ResultRow({ sns, r, projectId, postId, video }: { sns: SnsKey; r: Targe
         )}
       </div>
       {(r.status === "failed" || r.status === "pending") && r.errorMessage && <p className="text-muted wrap-anywhere">{r.errorMessage}</p>}
-      {r.status === "failed" && !r.byHand && <p className="text-xs text-muted">直してから「今すぐ送る」か「予約」で送り直せます。</p>}
+      {r.status === "failed" && !r.byHand && <p className="text-xs text-muted">理由を見て、必要なら投稿を編集してください。そのあと「今すぐ送る」か「予約する」で送り直せます。</p>}
       {r.status === "published" && (
         <RemovedOnSns label={label} onConfirm={() => markRemovedOnSns(projectId, postId, r.id)} />
       )}

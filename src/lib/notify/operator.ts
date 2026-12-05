@@ -9,13 +9,14 @@ export const RESEND_API_URL = "https://api.resend.com/emails";
 const DEFAULT_FROM = "yabumi <noreply@yabumi.app>";
 
 export type OperatorMail = { subject: string; text: string };
-export type OperatorNotifyDeps = { fetch?: typeof fetch; apiKey?: string | null; to?: string | null; from?: string };
+// to は 1 つのアドレスか、アドレスの並び（招待の申し込みの知らせは、運営者の画面に入れる人みんなに送る）
+export type OperatorNotifyDeps = { fetch?: typeof fetch; apiKey?: string | null; to?: string | string[] | null; from?: string };
 export type OperatorNotifyResult = "sent" | "logged" | "failed";
 
 export async function notifyOperator(mail: OperatorMail, deps: OperatorNotifyDeps = {}): Promise<OperatorNotifyResult> {
   const apiKey = deps.apiKey === undefined ? process.env.RESEND_API_KEY : deps.apiKey;
   const to = deps.to === undefined ? process.env.OPERATOR_EMAIL : deps.to;
-  if (!apiKey || !to) {
+  if (!apiKey || !to || (Array.isArray(to) && to.length === 0)) {
     console.warn("[operator] メールの設定がないので、ログにだけ残します", JSON.stringify(mail));
     return "logged";
   }
@@ -23,7 +24,7 @@ export async function notifyOperator(mail: OperatorMail, deps: OperatorNotifyDep
     const res = await (deps.fetch ?? fetch)(RESEND_API_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: deps.from ?? process.env.OPERATOR_EMAIL_FROM ?? DEFAULT_FROM, to: [to], subject: `【yabumi の運営】${mail.subject}`, text: mail.text }),
+      body: JSON.stringify({ from: deps.from ?? process.env.OPERATOR_EMAIL_FROM ?? DEFAULT_FROM, to: Array.isArray(to) ? to : [to], subject: `【yabumi の運営】${mail.subject}`, text: mail.text }),
       cache: "no-store",
       signal: AbortSignal.timeout(10_000),
     });

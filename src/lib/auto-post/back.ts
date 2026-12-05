@@ -24,3 +24,8 @@ export function readAutoBack(projectId: string, raw: unknown): { href: string; l
     ? { href: `/projects/${projectId}/auto/${m[2]}`, label: "自動投稿に戻る" }
     : { href: `/projects/${projectId}/auto/${m[2]}/edit`, label: "自動投稿の編集に戻る" };
 }
+
+// 一覧・詳しい画面の「編集」の道。?fresh=1 があると、ウィザードは前の途中の状態を使わずに「1 何を」から始める（2026-12-05 オーナーの指示）。
+// 別の画面から戻る道（readAutoBack の plan-edit）には付けない（戻ったときは、同じ段・同じ選択に戻す）
+export const EDIT_FRESH_PARAM = "fresh";
+export const autoEditHref = (projectId: string, planId: string) => `/projects/${projectId}/auto/${planId}/edit?${EDIT_FRESH_PARAM}=1`;

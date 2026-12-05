@@ -6,6 +6,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ErrorBanner } from "@/components/ui/feedback";
 import { deleteAutoPlan, pauseAllAutoPlans, setAutoPlanStatus, skipNextAutoRun } from "@/lib/auto-post/actions";
+import { autoEditHref } from "@/lib/auto-post/back";
 import type { AutoPlanStatus } from "@/lib/auto-post/types";
 
 // 作り終えてまだ送っていない予約をどうするか（止める・消す・全部止めるで選ぶ。初期値は下書きに戻す。2.3）
@@ -78,7 +79,7 @@ export function PlanControls({
             編集
           </Button>
         ) : (
-          <ButtonLink href={`/projects/${projectId}/auto/${planId}/edit`} variant="secondary" size="sm">
+          <ButtonLink href={autoEditHref(projectId, planId)} variant="secondary" size="sm">
             編集
           </ButtonLink>
         )}

@@ -49,6 +49,7 @@ import { formatsBackHref } from "@/lib/post-formats/back";
 import { withAutoBack, type AutoBack } from "@/lib/auto-post/back";
 import { ImagePicker } from "./image-picker";
 import { clearWizardSnapshot, readWizardSnapshot, writeWizardSnapshot } from "./wizard-snapshot";
+import { EDIT_FRESH_PARAM } from "@/lib/auto-post/back";
 import { SampleCard } from "./sample-card";
 import { AUTO_POST_ESTIMATE_USD } from "@/lib/ai/pricing";
 import { formatSns } from "@/lib/post-formats/targets";
@@ -131,7 +132,8 @@ type WizardSnapshot = {
 export function PlanWizard(p: Props) {
   const router = useRouter();
   const editing = !!p.plan;
-  const [step, setStep] = useState<Step>(editing ? "confirm" : "what");
+  // 編集も「1 何を」から（いまの設定を選んだ状態で）。確認の段から始めると、どこを直すのかわかりにくい（2026-12-05 オーナーの指示）
+  const [step, setStep] = useState<Step>("what");
   // フォーマットの画面へ（作ったら・編集したら、この画面に戻るリンクが出る）
   // ほかの画面（フォーマット・ネタ帳・アカウントの方針・プロジェクトの設定・お知らせ）へ移るときの戻り先（?back=。src/lib/auto-post/back.ts）
   const back: AutoBack = p.plan ? { kind: "plan-edit", planId: p.plan.id } : { kind: "auto-new" };
@@ -236,6 +238,14 @@ export function PlanWizard(p: Props) {
   // 戻し終わるまでは書かない（開いた直後の初めの値で、保存しておいた選択を上書きしないように）
   const [ready, setReady] = useState(false);
   useEffect(() => {
+    // 一覧・詳しい画面の「編集」から開いたとき（?fresh=1）は、前の途中の状態を使わずに「1 何を」から。
+    // 印は道から外す（このあと別の画面へ行ってブラウザの戻るで帰ったときは、途中の状態に戻すため）
+    const url = new URL(window.location.href);
+    if (url.searchParams.has(EDIT_FRESH_PARAM)) {
+      clearWizardSnapshot(p.projectId, planId);
+      url.searchParams.delete(EDIT_FRESH_PARAM);
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    }
     const snap = readWizardSnapshot<WizardSnapshot>(p.projectId, planId);
     if (snap) {
       // 消えたフォーマットを選んでいたら、フォーマットは選び直してもらう
@@ -320,6 +330,10 @@ export function PlanWizard(p: Props) {
     setError(null);
     setStep(s);
   };
+  // 上の段の番号で移れる段。前の段はいつでも。編集のときは、前の段がそろっていれば先の段にも（全部の段がもう埋まっているため）
+  const reach: Record<Step, boolean> = { what: true, where: whatOk, when: whatOk && whereOk, confirm: whatOk && whereOk && whenOk };
+  const stepIndex = (k: Step) => STEPS.findIndex((x) => x.key === k);
+  const canGo = (k: Step) => reach[k] && (editing || stepIndex(k) < stepIndex(step));
 
   const monthly = effectiveSchedule ? runsPerMonth(effectiveSchedule) : 0;
   // 「AI に考えてもらう」を選んだ「自分で入れる」変数の分を足す
@@ -346,9 +360,9 @@ export function PlanWizard(p: Props) {
         <h1 className="text-[28px] leading-tight font-bold max-sm:text-[24px]">{editing ? "自動投稿を編集" : "自動投稿をはじめる"}</h1>
         <div className="max-sm:hidden">
           {/* ステップの印は押せない。動くのは下の「次へ」「戻る」だけ（投稿をつくると同じ。2026-11-15 オーナーの指示） */}
-          <Steps steps={STEPS} current={step} canGo={() => false} onGo={() => {}} label="自動投稿の段取り" />
+          <Steps steps={STEPS} current={step} canGo={canGo} onGo={go} label="自動投稿の段取り" />
         </div>
-        <MobileSteps current={step} />
+        <MobileSteps current={step} canGo={canGo} onGo={go} />
       </div>
       {error && <ErrorBanner>{error}</ErrorBanner>}
 
@@ -970,8 +984,8 @@ function CustomSchedule({ value, onChange }: { value: AutoSchedule; onChange: (s
   );
 }
 
-// スマホのステップ: 「2/4 どこに」と点（投稿をつくるの step-nav と同じ形。1 行に収める）。いまどこかを見せるだけで、押しても移らない
-function MobileSteps({ current }: { current: Step }) {
+// スマホのステップ: 「2/4 どこに」と点（投稿をつくるの step-nav と同じ形。1 行に収める）。移れる段の点は押せる（上の段の番号と同じ決まり）
+function MobileSteps({ current, canGo, onGo }: { current: Step; canGo: (k: Step) => boolean; onGo: (k: Step) => void }) {
   const i = STEPS.findIndex((s) => s.key === current);
   return (
     <nav aria-label="自動投稿の段取り" className="flex items-center justify-between gap-3 sm:hidden">
@@ -984,12 +998,23 @@ function MobileSteps({ current }: { current: Step }) {
       <ol className="flex items-center gap-1">
         {STEPS.map((s, n) => {
           const on = s.key === current;
+          const dot = (
+            <>
+              <span className="sr-only">{`${n + 1} ${s.label}`}</span>
+              <span aria-hidden className={`block rounded-full ${on ? "size-3 bg-primary ring-2 ring-primary ring-offset-2 ring-offset-bg" : "size-2.5 border border-input bg-surface"}`} />
+            </>
+          );
           return (
             <li key={s.key}>
-              <span aria-current={on ? "step" : undefined} className="flex size-8 items-center justify-center">
-                <span className="sr-only">{`${n + 1} ${s.label}`}</span>
-                <span aria-hidden className={`block rounded-full ${on ? "size-3 bg-primary ring-2 ring-primary ring-offset-2 ring-offset-bg" : "size-2.5 border border-input bg-surface"}`} />
-              </span>
+              {!on && canGo(s.key) ? (
+                <button type="button" onClick={() => onGo(s.key)} className="flex size-11 items-center justify-center rounded-full hover:bg-subtle">
+                  {dot}
+                </button>
+              ) : (
+                <span aria-current={on ? "step" : undefined} className="flex size-11 items-center justify-center">
+                  {dot}
+                </span>
+              )}
             </li>
           );
         })}

@@ -13,6 +13,7 @@ import { SuccessBanner } from "@/components/ui/feedback";
 import { SnsTag } from "@/components/ui/marks";
 import { Metric } from "@/components/ui/metric";
 import { resolveXLinkTarget } from "@/lib/auto-post/x-link";
+import { autoEditHref } from "@/lib/auto-post/back";
 import { createClient } from "@/lib/supabase/server";
 import { X_LINK_NO_TARGET_PLAN, autoImageLabel, errorRunText, EXPIRED_TARGET_LABEL, kindSummary, RUN_REASON_TEXT, RUN_STATUS_LABELS, TARGET_MODE_LABELS } from "@/lib/auto-post/labels";
 import { getAutoPlan, getAutoPostHold, listAutoRuns, listUpcomingAutoRuns } from "@/lib/auto-post/queries";
@@ -210,7 +211,7 @@ function PlanImage({ projectId, planId, image, format }: { projectId: string; pl
         <span className="text-sm text-muted">
           いまの画像の設定は、フォーマット「{format.name}」と違います。この設定を編集して保存すると、フォーマットのとおりにつくります。
         </span>
-        <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/auto/${planId}/edit`} className="mt-1 self-start">
+        <ButtonLink variant="secondary" size="sm" href={autoEditHref(projectId, planId)} className="mt-1 self-start">
           設定を編集する →
         </ButtonLink>
       </span>

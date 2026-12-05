@@ -2,7 +2,7 @@
 // メールは送らない（送る部品を差し替える）。招待のメールはローカルの Supabase（Inbucket）に届くだけ
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { isOperatorEmail, operatorEmails } from "@/lib/waitlist/operator";
+import { isOperatorEmail } from "@/lib/waitlist/operator";
 import { ALL_PER_HOUR, PER_IP_PER_HOUR, cleanNote, normalizeEmail } from "@/lib/waitlist/rules";
 import { APPLIED_NOTICE_KEY, appliedOperatorMail, applyWaitlist, cancelWaitlist, confirmationMail, declineWaitlist, inviteFromWaitlist, ipHash, notifyWaitlistApplied, sha256, type ApplyDeps } from "@/lib/waitlist/store";
 import { holdLockDuringFile } from "./helpers/lock";
@@ -204,17 +204,17 @@ describe("運営者への知らせ（2026-12-05 オーナーの指示）", () =>
     expect(m.text).not.toMatch(/@/);
   });
 
-  it("宛先は OPERATOR_ADMIN_EMAILS のアドレスみんな。未設定なら送らない。1 時間に 1 通まで", async () => {
-    expect(operatorEmails(" Owner@Example.com, ops@example.com ,")).toEqual(["owner@example.com", "ops@example.com"]);
-    expect(await notifyWaitlistApplied(admin, "https://yabumi.test", undefined)).toBe("no_address");
-    expect(await notifyWaitlistApplied(admin, "https://yabumi.test", " , ")).toBe("no_address");
-
+  it("宛先は OPERATOR_EMAIL（ほかの運営者への知らせと同じ）。未設定なら送らない。1 時間に 1 通まで", async () => {
     await admin.from("operator_notifications").delete().eq("key", APPLIED_NOTICE_KEY);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await notifyWaitlistApplied(admin, "https://yabumi.test", { to: null, apiKey: "test-key" })).toBe("logged");
+    warn.mockRestore();
+    // ログにだけ残したときは記録を消すので、次はまた知らせる
     const fetch = vi.fn(async () => new Response("{}", { status: 200 }));
-    const send = () => notifyWaitlistApplied(admin, "https://yabumi.test", "owner@example.com,ops@example.com", { fetch: fetch as unknown as typeof globalThis.fetch, apiKey: "test-key" });
+    const send = () => notifyWaitlistApplied(admin, "https://yabumi.test", { fetch: fetch as unknown as typeof globalThis.fetch, apiKey: "test-key", to: "ops@example.com" });
     expect(await send()).toBe("sent");
     const body = JSON.parse((fetch.mock.calls[0] as unknown as [string, { body: string }])[1].body);
-    expect(body.to).toEqual(["owner@example.com", "ops@example.com"]);
+    expect(body.to).toEqual(["ops@example.com"]);
     expect(body.subject).toBe("【yabumi の運営】招待の申し込みがありました");
     expect(await send()).toBe("skipped");
     expect(fetch).toHaveBeenCalledTimes(1);
@@ -223,7 +223,7 @@ describe("運営者への知らせ（2026-12-05 オーナーの指示）", () =>
     await admin.from("operator_notifications").delete().eq("key", APPLIED_NOTICE_KEY);
     const failing = vi.fn(async () => new Response("no", { status: 500 }));
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await notifyWaitlistApplied(admin, "https://yabumi.test", "owner@example.com", { fetch: failing as unknown as typeof globalThis.fetch, apiKey: "test-key" })).toBe("failed");
+    expect(await notifyWaitlistApplied(admin, "https://yabumi.test", { fetch: failing as unknown as typeof globalThis.fetch, apiKey: "test-key", to: "ops@example.com" })).toBe("failed");
     err.mockRestore();
     expect((await admin.from("operator_notifications").select("key").eq("key", APPLIED_NOTICE_KEY)).data).toEqual([]);
   });

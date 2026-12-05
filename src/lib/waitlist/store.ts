@@ -3,7 +3,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { type UserMailDeps, type UserMailResult, sendUserMail } from "@/lib/notify/user-mail";
 import { notifyOperatorWithin, type OperatorNotifyDeps } from "@/lib/notify/operator";
 import type { Database } from "@/lib/supabase/database.types";
-import { operatorEmails } from "./operator";
 import { ALL_PER_HOUR, PER_IP_PER_HOUR, cleanNote, normalizeEmail } from "./rules";
 
 // 招待の申し込み（F19、決定 D30。docs/architecture.md の 4.29）。読み書きはサーバー（secret キー）だけ。
@@ -78,11 +77,10 @@ export function appliedOperatorMail(appUrl: string) {
   };
 }
 
-// 宛先は運営者の画面に入れる人（OPERATOR_ADMIN_EMAILS）。未設定なら送らない
-export async function notifyWaitlistApplied(admin: Db, appUrl: string, raw: string | undefined = process.env.OPERATOR_ADMIN_EMAILS, deps: OperatorNotifyDeps = {}) {
-  const to = operatorEmails(raw);
-  if (to.length === 0) return "no_address" as const;
-  return notifyOperatorWithin(admin, APPLIED_NOTICE_KEY, APPLIED_NOTICE_WINDOW, appliedOperatorMail(appUrl), { ...deps, to });
+// 宛先はほかの運営者への知らせと同じ OPERATOR_EMAIL（notifyOperator。2026-12-05 オーナーの指示で 1 つにそろえた）。
+// OPERATOR_EMAIL か RESEND_API_KEY がなければ送らず、ログにだけ残す
+export async function notifyWaitlistApplied(admin: Db, appUrl: string, deps: OperatorNotifyDeps = {}) {
+  return notifyOperatorWithin(admin, APPLIED_NOTICE_KEY, APPLIED_NOTICE_WINDOW, appliedOperatorMail(appUrl), deps);
 }
 
 export async function applyWaitlist(admin: Db, input: ApplyInput, deps: ApplyDeps): Promise<ApplyResult> {

@@ -4,7 +4,7 @@ import { getProject } from "@/lib/projects/queries";
 import { newOAuthState, OAUTH_STATE_MAX_AGE, serializeOAuthState } from "@/lib/sns/oauth-state";
 import { authorizeUrl } from "@/lib/sns/tiktok/api";
 import { appUrl } from "@/lib/sns/threads/config";
-import { TIKTOK_PATHS, tiktokConfig, tiktokConfigured } from "@/lib/sns/tiktok/config";
+import { TIKTOK_PATHS, tiktokConfig, tiktokConfigured, tiktokConnectableFor } from "@/lib/sns/tiktok/config";
 import { TIKTOK_STATE_COOKIE } from "@/lib/sns/tiktok/cookie";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/uuid";
@@ -31,6 +31,11 @@ export async function GET(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
   if (!userId) return NextResponse.redirect(new URL("/login", request.url));
+  // 審査の前は、テストの利用者だけ（サンドボックスはテストのアカウントしか許可しないため。config.ts）
+  if (!tiktokConnectableFor(userId)) {
+    back.searchParams.set("sns_error", "not_configured");
+    return NextResponse.redirect(back);
+  }
   // 自分のプロジェクトであること（RLS で他人のものは読めない）
   if (!(await getProject(projectId))) return NextResponse.redirect(new URL("/projects", request.url));
 

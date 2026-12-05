@@ -6,7 +6,8 @@ import { Columns } from "@/components/ui/columns";
 import { SnsMark } from "@/components/ui/marks";
 import { PageHeader } from "@/components/ui/page-header";
 import { getProject } from "@/lib/projects/queries";
-import { tiktokAudited, tiktokConfigured } from "@/lib/sns/tiktok/config";
+import { tiktokAudited, tiktokConnectableFor } from "@/lib/sns/tiktok/config";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "TikTok をつなぐ" };
 
@@ -15,7 +16,8 @@ export default async function ConnectTikTokPage(props: PageProps<"/projects/[id]
   const { id } = await props.params;
   const project = await getProject(id);
   if (!project) notFound();
-  const ready = tiktokConfigured();
+  const supabase = await createClient();
+  const ready = tiktokConnectableFor((await supabase.auth.getClaims()).data?.claims?.sub);
   const audited = tiktokAudited();
 
   return (

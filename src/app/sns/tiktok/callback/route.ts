@@ -5,7 +5,7 @@ import { linkAccountToProject, replacedCookie, type ReplacedAccount } from "@/li
 import { saveConnectedAccount } from "@/lib/sns/accounts";
 import { verifyOAuthState } from "@/lib/sns/oauth-state";
 import { connectedProfile, exchangeCode } from "@/lib/sns/tiktok/api";
-import { TIKTOK_PATHS, tiktokConfig } from "@/lib/sns/tiktok/config";
+import { TIKTOK_PATHS, tiktokConfig, tiktokConnectableFor } from "@/lib/sns/tiktok/config";
 import { TIKTOK_STATE_COOKIE } from "@/lib/sns/tiktok/cookie";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -33,6 +33,10 @@ export async function GET(request: NextRequest) {
   }
 
   const back = new URL(projectSettingsHref(saved.projectId), request.url);
+  if (!tiktokConnectableFor(userId)) {
+    back.searchParams.set("sns_error", "not_configured");
+    return finish(back);
+  }
   const code = params.get("code");
   if (!code) {
     back.searchParams.set("sns_error", params.get("error") === "access_denied" ? "denied" : "failed");

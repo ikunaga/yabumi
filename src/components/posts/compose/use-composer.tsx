@@ -33,7 +33,7 @@ import { type TargetResult } from "../send-results";
 import { previewTabs } from "@/lib/sns/preview";
 import { ISSUE_LABEL, MANUAL_SNS_KEYS, SNS, SNS_KEYS, checkTarget, hasTitleField, isManualSns, type SnsKey, type TargetIssue } from "@/lib/sns";
 import { projectSettingsHref } from "@/lib/projects/paths";
-import { TARGET_STATE, sendLabels, sendMode, sentStateOf } from "@/lib/posts/send-mode";
+import { TARGET_STATE, isFailedSend, sendLabels, sendMode, sentStateOf } from "@/lib/posts/send-mode";
 import type { TikTokChoice } from "@/lib/sns/tiktok/choice";
 import { EMPTY_YOUTUBE_CHOICE, youtubeChoiceProblem, type YouTubeChoice } from "@/lib/sns/youtube/choice";
 import type { YouTubeChannelView } from "@/lib/sns/youtube/actions";
@@ -973,7 +973,9 @@ export function useComposer({
   // X を手で投稿するときは、自動で送る数に X を数えない
   const autoCount = toSend.filter((s) => !byHandOrManual(s)).length + toSend.filter(isManualSns).length;
   // 予約済みの投稿を編集しているとき（保存のボタンは「予約を変更する」。2026-11-21 オーナーの指摘）
-  const scheduledSaved = postId !== null && savedStatus === "scheduled" && !sentAny;
+  // 送ろうとして送れなかった投稿（今すぐ送るで送れなかったものを含む）は、予約済みとして扱わない（見出し・予約の時刻・「予約を変更する」。2026-12-05 本番の確認）
+  const failedSend = isFailedSend({ postId, savedStatus, sentAny, results: SNS_KEYS.flatMap((s) => (results[s] ? [results[s]] : [])) });
+  const scheduledSaved = postId !== null && savedStatus === "scheduled" && !sentAny && !failedSend;
   const labels = sendLabels(mode, autoCount, scheduledSaved);
   const sentLabels = chosen.filter((s) => isLocked(s)).map((s) => SNS[s].label).join("・");
 
@@ -1036,6 +1038,7 @@ export function useComposer({
     // URL に ?step があるか（予約済みの投稿は、ないときは詳細の画面、あるときは編集の画面）
     stepInUrl: stepParam !== null,
     scheduledSaved,
+    failedSend,
     autoRun,
     goStep,
     visited,

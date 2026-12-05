@@ -1,6 +1,6 @@
 // 投稿の画面の下のボタンの出し分け（送った投稿で押せない「予約する」を出さない）
 import { describe, expect, it } from "vitest";
-import { sendLabels, sendMode, sentStateOf, composeHeading, scheduledSentence, dayWithWeekday } from "@/lib/posts/send-mode";
+import { sendLabels, sendMode, sentStateOf, composeHeading, scheduledSentence, dayWithWeekday, isFailedSend, tiktokNoUrlText, failedSendLine } from "@/lib/posts/send-mode";
 
 describe("sendMode", () => {
   it("まだ送っていなければ new、一部だけ送ったら partial、選んだ SNS にすべて送ったら all_sent", () => {
@@ -63,5 +63,52 @@ describe("投稿をつくるの見出し", () => {
     expect(composeHeading({ postId: "p", sentAny: false, mode: "new", savedStatus: "scheduled" })).toBe("予約した投稿");
     expect(composeHeading({ postId: "p", sentAny: true, mode: "partial", savedStatus: "scheduled" })).toBe("一部送信済みの投稿");
     expect(composeHeading({ postId: "p", sentAny: true, mode: "all_sent", savedStatus: "draft" })).toBe("送信済みの投稿");
+  });
+  it("送ろうとして送れなかった投稿は「予約した投稿」と出さない（2026-12-05 本番の確認）", () => {
+    expect(composeHeading({ postId: "p", sentAny: false, mode: "new", savedStatus: "scheduled", failedSend: true })).toBe("送れなかった投稿");
+    expect(composeHeading({ postId: "p", sentAny: true, mode: "partial", savedStatus: "scheduled", failedSend: true })).toBe("一部送信済みの投稿");
+  });
+});
+
+describe("isFailedSend", () => {
+  const base = { postId: "p", savedStatus: "scheduled" as const, sentAny: false };
+  it("予約（今すぐ送るを含む）の投稿で、送れなかった配信先があれば true", () => {
+    expect(isFailedSend({ ...base, results: [{ status: "failed" }] })).toBe(true);
+    expect(isFailedSend({ ...base, results: [{ status: "pending" }, { status: "failed" }] })).toBe(true);
+  });
+  it("まだ送る前の予約・手動で投稿する印・下書き・一部送った投稿・新しい投稿は false", () => {
+    expect(isFailedSend({ ...base, results: [{ status: "pending" }, { status: "awaiting_approval" }] })).toBe(false);
+    expect(isFailedSend({ ...base, results: [{ status: "failed", byHand: true }] })).toBe(false);
+    expect(isFailedSend({ ...base, savedStatus: "draft", results: [{ status: "failed" }] })).toBe(false);
+    expect(isFailedSend({ ...base, sentAny: true, results: [{ status: "published" }, { status: "failed" }] })).toBe(false);
+    expect(isFailedSend({ ...base, postId: null, results: [{ status: "failed" }] })).toBe(false);
+  });
+});
+
+describe("failedSendLine", () => {
+  it("保存した送る時刻（日本時間）を「M/D HH:MM に送れませんでした」にする", () => {
+    expect(failedSendLine("2026-12-05T14:10")).toBe("12/5 14:10 に送れませんでした");
+    expect(failedSendLine("")).toBeNull();
+    expect(failedSendLine(null)).toBeNull();
+  });
+});
+
+describe("tiktokNoUrlText", () => {
+  const at = "2026-12-05T05:43:00Z";
+  it("下書き（受信箱）は、下書きへ送信と受信箱の案内", () => {
+    const t = tiktokNoUrlText({ publishedAt: at, draft: true, selfOnly: false });
+    expect(t.head).toMatch(/に TikTok の下書きへ送信$/);
+    expect(t.note).toContain("受信箱");
+  });
+  it("直接投稿は、下書きと出さず「TikTok へ投稿」。自分だけのときはそう書く（2026-12-05 本番の確認）", () => {
+    const self = tiktokNoUrlText({ publishedAt: at, draft: false, selfOnly: true });
+    expect(self.head).toMatch(/に TikTok へ投稿$/);
+    expect(self.head).not.toContain("下書き");
+    expect(self.note).not.toContain("受信箱");
+    expect(self.note).toContain("自分だけに見える投稿です。");
+    const pub = tiktokNoUrlText({ publishedAt: null, draft: false, selfOnly: false });
+    expect(pub.head).toBe("送信済み");
+    expect(pub.note).not.toContain("自分だけ");
+    expect(pub.note).not.toContain("受信箱");
   });
 });

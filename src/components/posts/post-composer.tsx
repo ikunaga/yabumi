@@ -105,7 +105,7 @@ export function PostComposer(props: ComposerProps) {
       <div className="flex flex-col gap-4" inert={busy !== null || undefined} aria-busy={busy !== null || undefined}>
       {/* 見出し。下書きに保存する・リセットは、どのステップでも押せるようここに置く */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h1 className="text-[26px] font-bold max-sm:text-[22px]">{waitingReview ? "送る前に見てほしい投稿" : composeHeading({ postId, sentAny, mode, savedStatus: props.savedStatus ?? null })}</h1>
+        <h1 className="text-[26px] font-bold max-sm:text-[22px]">{waitingReview ? "送る前に見てほしい投稿" : composeHeading({ postId, sentAny, mode, savedStatus: props.savedStatus ?? null, failedSend: c.failedSend })}</h1>
         {!steps && !detail && start}
         {/* 予約済みの投稿を編集している間は、詳細の画面に戻れる（保存していない変更は残らない） */}
         {c.scheduledSaved && c.stepInUrl && (

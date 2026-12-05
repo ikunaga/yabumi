@@ -21,7 +21,8 @@ export function ComposeStepSend({ c, steps = false, previewBelow = false }: { c:
   // いつ送るか: 「今すぐ送る」と「予約する」を先に選ぶ（前は日時の欄が空のまま「今すぐ送る」が並び、どちらになるか迷った。2026-11-18 PMO の付箋 23）。
   // 選ぶまでは、日時が入っていれば予約、空なら今すぐ（下書きを開いたとき・書きかけを戻したときも、日時に合わせる）
   const [whenPick, setWhenPick] = useState<"now" | "schedule" | null>(null);
-  const nowMain = (whenPick ?? (plannedAt ? "schedule" : "now")) === "now";
+  // 送れなかった投稿は、もとの予約の時刻が過ぎているので、はじめは「今すぐ送る」を選んでおく（2026-12-05 本番の確認）
+  const nowMain = (whenPick ?? (plannedAt && !c.failedSend ? "schedule" : "now")) === "now";
   const pickWhen = (w: "now" | "schedule") => {
     setWhenPick(w);
     setConfirmSend(false);

@@ -1,5 +1,6 @@
 "use server";
 
+import { samePlanFields } from "./edit-same";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -19,7 +20,7 @@ import { resolveXLinkTarget, xLinkSuffix } from "./x-link";
 import { X_FIXED_BODY, fixedBodySeries, isSeries, readPlanVars, seriesForPlan, undecidedPlanVars } from "@/lib/post-formats/series";
 import { getAutoPlan, listProjectEvents, loadTargetPreviews } from "./queries";
 import { autoPlanInputSchema, eventInputSchema, instructionSchema, instructionsSchema } from "./schema";
-import type { AutoPlan, AutoPlanInput, AutoResult, AutoSample, ProjectEvent } from "./types";
+import type { AutoImage, AutoMaterials, AutoPlan, AutoPlanInput, AutoResult, AutoSample, AutoSchedule, AutoTargets, ProjectEvent } from "./types";
 import { LEGAL, orPending } from "@/lib/legal/info";
 
 // 自動の投稿の操作（利用者の権限で。書き込みは DB の関数が確かめる。docs/design/auto-post.md、src/lib/auto-post/README.md）
@@ -114,6 +115,36 @@ export async function saveAutoPlan(projectId: string, input: AutoPlanInput): Pro
   }
   // X に付けるリンクの行き先がない（画面でも選べない。2026-11-30）
   if (v.targets.x && v.xLink === "always" && !(await resolveXLinkTarget(db, projectId))) return { ok: false, error: X_LINK_NO_TARGET };
+  // 編集で何も変えずに保存したら、DB を書かない（save_auto_plan は、まだ作っていない回を消して作り直す。
+  // 2026-12-05 本番: 開いて何も変えずに保存したら、送る時刻が変わって回ができた）。フォーマットの変更で止めた回し方は、保存で動かし直すので書く
+  if (v.id) {
+    const { data: saved } = await db
+      .from("auto_plans")
+      .select("name, kind, materials, targets, x_link, schedule, instructions, image, lead_hours, stop_reason")
+      .eq("id", v.id)
+      .eq("project_id", projectId)
+      .maybeSingle();
+    if (
+      saved &&
+      saved.stop_reason !== "format_changed" &&
+      samePlanFields(
+        {
+          name: saved.name,
+          kind: saved.kind,
+          materials: saved.materials as AutoMaterials,
+          targets: saved.targets as AutoTargets,
+          xLink: saved.x_link,
+          schedule: saved.schedule as AutoSchedule,
+          instructions: (saved.instructions ?? []) as string[],
+          image: saved.image as AutoImage | null,
+          leadHours: saved.lead_hours,
+        },
+        { name: v.name, kind: v.kind, materials: v.materials, targets: v.targets, xLink: v.xLink, schedule: v.schedule, instructions: v.instructions, image: v.image ?? null, leadHours: v.leadHours },
+      )
+    ) {
+      return { ok: true, data: { id: v.id } };
+    }
+  }
   const { data, error } = await db.rpc("save_auto_plan", {
     p_plan_id: (v.id ?? null) as string,
     p_project_id: projectId,

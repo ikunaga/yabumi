@@ -172,7 +172,9 @@ export function PlanWizard(p: Props) {
     setMaterials(original ? p.plan!.materials : c.formatId ? { format_id: c.formatId } : {});
     // 選び直したら、画像の設定も選び直してもらう（フォーマットの画像・商品の紹介の写真は、選んだもので選べるかが変わる）
     setImage(original ? (p.plan!.image ?? null) : null);
-    setSchedule(null);
+    // 始めるときは、選んだものに合う「どのくらい」の案を出し直す。編集では、保存してある時刻を利用者が変えるまで残す
+    // （空にすると案の 1 つ目がそのまま保存され、送る時刻が変わっていた。2026-12-05 本番）
+    if (!editing) setSchedule(null);
   };
   const pick = (c: KindChoice) => {
     if (c.kind === kind) return;
@@ -295,6 +297,8 @@ export function PlanWizard(p: Props) {
     start: s.start || p.today,
   });
   const effectiveSchedule = schedule ?? (options[0] ? withStart(options[0].schedule) : null);
+  // 編集で、保存してある時刻が案のどれとも同じでないとき（「どのくらい」のいちばん上に「いまの設定」として出す）
+  const current = editing && !options.some((o) => sameSchedule(withStart(o.schedule), p.plan!.schedule)) ? p.plan!.schedule : null;
 
   const whatOk =
     !!kind &&
@@ -454,7 +458,8 @@ export function PlanWizard(p: Props) {
                           else delete next[s];
                           setTargets(next);
                           setTargetsTouched(true);
-                          setSchedule(null);
+                          // 始めるときは、送り先に合う時刻の案を出し直す。編集では、保存してある時刻を残す（2026-12-05 本番）
+                          if (!editing) setSchedule(null);
                         }}
                       />
                       <SnsTag sns={s} />
@@ -553,6 +558,23 @@ export function PlanWizard(p: Props) {
       {step === "when" && (
         <>
           <div className="flex flex-col gap-3" role="radiogroup" aria-label="回数と時刻の案">
+            {/* 編集: 保存してある時刻が案にないときは、「いまの設定」としていちばん上に出し、選んだ状態にする（2026-12-05 本番。
+                前は何も選ばれていないように見え、案を押すと送る時刻が変わった） */}
+            {current && (
+              <button
+                type="button"
+                role="radio"
+                aria-checked={!custom && !!effectiveSchedule && sameSchedule(effectiveSchedule, current)}
+                onClick={() => {
+                  setCustom(false);
+                  setSchedule(current);
+                }}
+                className={`flex flex-col items-start gap-1 rounded-lg border bg-surface px-5 py-4 text-left max-sm:px-4 ${!custom && !!effectiveSchedule && sameSchedule(effectiveSchedule, current) ? "border-primary shadow-[0_0_0_1px_var(--primary)]" : "border-border hover:border-input"}`}
+              >
+                <span className="num text-[17px] font-bold">{scheduleText(current)}</span>
+                <span className="text-[14px] text-muted">いまの設定です</span>
+              </button>
+            )}
             {options.map((o) => {
               const s = withStart(o.schedule);
               const on = !custom && !!effectiveSchedule && sameSchedule(effectiveSchedule, s);

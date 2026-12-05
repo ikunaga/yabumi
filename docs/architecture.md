@@ -2161,14 +2161,14 @@ Facebook ページ（graph.facebook.com）:
 ```
 トップのフォーム → applyAction（server action。ログインなし）→ applyWaitlist（src/lib/waitlist/store.ts）
   → 確かめる（人に見えない欄・Turnstile・メールアドレスの形・上限）→ waitlist に入れる → 確認のメール（Resend）
-  → 運営者への知らせ（OPERATOR_ADMIN_EMAILS のアドレスみんなへ。1 時間に 1 通まで）
+  → 運営者への知らせ（OPERATOR_EMAIL へ。1 時間に 1 通まで）
 運営者 → /admin/waitlist → 「招待する」: Supabase の招待のメール（supabase/templates/invite.html。パスワードを決めて始める）→ 申し込みを消す
                        → 「お断りする」: メールは送らずに申し込みを消す
 本人 → 確認のメールのリンク /waitlist/cancel?t=… → 「申し込みを取り消す」を押す → すぐ消す
 ```
 
 - **確認のメール**: 件名「yabumi の招待の申し込みを受け付けました」。招待制であること、申し込みの順に案内すること（時期は決まっていない。お断りすることもある。規約と同じ）、取り消しのリンク。RESEND_API_KEY がなければ送らず、画面に「受け付けました」だけを出す
-- **運営者への知らせ**（2026-12-05 オーナーの指示）: 新しく受け付けたときだけ、OPERATOR_ADMIN_EMAILS（運営者の画面に入れる人と同じ設定）のアドレスみんなに、件名「【yabumi の運営】招待の申し込みがありました」を送る（notifyWaitlistApplied。src/lib/notify/operator.ts の notifyOperatorWithin、鍵 `waitlist-applied`）。本文は「招待の申し込みが 1 件ありました。」と /admin/waitlist への道、このあと 1 時間は送らないことだけで、申し込んだ人のアドレスや一言は入れない。申し込み済み・ロボット・上限で断ったときは送らない。OPERATOR_ADMIN_EMAILS か RESEND_API_KEY がなければ送らない。送れなくても申し込みは受け付ける（送れなかったときは記録を消し、次の申し込みでまた知らせる）
+- **運営者への知らせ**（2026-12-05 オーナーの指示）: 新しく受け付けたときだけ、ほかの運営者への知らせと同じ OPERATOR_EMAIL に（2026-12-05 オーナーの指示で宛先を 1 つにそろえた。OPERATOR_ADMIN_EMAILS は運営者の判定だけに使う）、件名「【yabumi の運営】招待の申し込みがありました」を送る（notifyWaitlistApplied。src/lib/notify/operator.ts の notifyOperatorWithin、鍵 `waitlist-applied`）。本文は「招待の申し込みが 1 件ありました。」と /admin/waitlist への道、このあと 1 時間は送らないことだけで、申し込んだ人のアドレスや一言は入れない。申し込み済み・ロボット・上限で断ったときは送らない。OPERATOR_EMAIL か RESEND_API_KEY がなければ送らず、ログにだけ残す。送れなくても申し込みは受け付ける（送れなかったときは記録を消し、次の申し込みでまた知らせる）
   - **1 時間に 1 通まで**: 申し込みは全員で 1 時間に 30 件まで（ALL_PER_HOUR）受けるので、まとめないとロボットにまとめて入れられたときに 1 時間に 30 通届く。知らせは一覧を開くきっかけで、まとめた間の申し込みも一覧に並ぶので、1 通で足りる。1 日にすると、朝の申し込みを夜まで知らない
 - **二重の申し込み**: メールアドレスは小文字にそろえて一意。すでに申し込み済みでも同じ「受け付けました」を返し、確認のメールは送り直さない（他人のアドレスが申し込み済みかを知られない。他人のアドレスに何度もメールを送らせない）
 - **ロボット対策と上限**: 人には見えない欄（入っていれば受けない）。Turnstile は、NEXT_PUBLIC_TURNSTILE_SITE_KEY（画面）と TURNSTILE_SECRET_KEY（サーバーで確かめる。https://challenges.cloudflare.com/turnstile/v0/siteverify）がそろっているときだけ。上限は同じ IP から 1 時間に 3 回、全員で 1 時間に 30 件（確認のメールを大量に送らせない）。全員の上限に達している間は、ほかの人も申し込めない（1 時間で戻る。Turnstile があれば、ロボットにまとめて入れられることはまずない）

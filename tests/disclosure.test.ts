@@ -1,4 +1,4 @@
-// 開く欄の共通の部品（src/components/ui/disclosure.tsx。2026-11-20 オーナーの指示・案 E）:
+// 開く欄の共通の部品（src/components/ui/disclosure.tsx。2026-11-20 オーナーの指示・案 E。ボタンの幅は 2026-12-06 に中身の幅へ）:
 // <details> と <summary> で組むこと（キーボード・読み上げで開け閉めできる）、件数・開いた状態・地の色の出し分け、
 // 画面に「▸」「▶」の開く欄が残っていないこと
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -38,13 +38,24 @@ describe("DisclosureBox", () => {
     expect(html({ onSubtle: true })).toContain("bg-surface hover:bg-subtle");
   });
 
+  it("ボタンは中身の幅（左寄せ）で、幅いっぱいに広げない（2026-12-06 オーナーの指摘）", () => {
+    const summary = html({}).match(/<summary class="([^"]*)"/)![1].split(" ");
+    expect(summary).toContain("inline-flex");
+    expect(summary).toContain("max-w-full");
+    expect(summary).toContain("text-left");
+    expect(summary).not.toContain("flex");
+    expect(summary).not.toContain("w-full");
+    expect(summary).not.toContain("justify-center");
+  });
+
   it("枠は一段濃い border-input（ライトで地と区別がつくように）", () => {
     expect(html({})).toContain("border-input");
   });
 
   it("size=sm は高さを抑えて文字を小さくし、中身を補足の文の見た目にする", () => {
     const sm = html({ size: "sm" });
-    expect(sm).toContain("py-1.5 text-xs");
+    expect(sm).toContain("min-h-8 px-3.5 py-1 text-xs");
+    expect(html({})).toContain("min-h-11 px-[22px] py-2 text-[13px]");
     expect(sm).toContain('<div class="mt-2 text-[14px] leading-[1.75] text-muted"><p>中身</p></div>');
     expect(html({})).toContain('<div class="mt-2"><p>中身</p></div>');
     expect(html({ size: "sm", bodyClassName: "mt-3" })).toContain('<div class="mt-3">');

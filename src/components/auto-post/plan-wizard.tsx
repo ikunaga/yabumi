@@ -13,6 +13,7 @@ import { DisclosureBox } from "@/components/ui/disclosure";
 import { SnsTag } from "@/components/ui/marks";
 import { Steps } from "@/components/ui/steps";
 import { saveAutoPlan } from "@/lib/auto-post/actions";
+import { pickSchedule, sameSchedule, scheduleAfterChange } from "@/lib/auto-post/schedule-pick";
 import { IG_LINK_NO_TARGET, igLinkLineText, isReviewOnlySns, KIND_LABELS, kindSummary, manualSnsNote, TARGET_MODE_LABELS, X_LINK_NO_TARGET, X_LINK_ROOM_NOTE, xLinkNoRoomText, xLinkTargetText } from "@/lib/auto-post/labels";
 import { seriesLength } from "@/lib/auto-post/series-length";
 import { xLinkSuffix } from "@/lib/auto-post/x-link";
@@ -123,6 +124,8 @@ type WizardSnapshot = {
   targetsTouched: boolean;
   xLink: "never" | "always";
   schedule: AutoSchedule | null;
+  // 利用者が「どのくらい」を選んだか（前の版の途中の状態にはないので、ないときは schedule があるかで決める）
+  scheduleTouched?: boolean;
   custom: boolean;
   instructions: string[];
   image: AutoImage | null;
@@ -172,9 +175,9 @@ export function PlanWizard(p: Props) {
     setMaterials(original ? p.plan!.materials : c.formatId ? { format_id: c.formatId } : {});
     // 選び直したら、画像の設定も選び直してもらう（フォーマットの画像・商品の紹介の写真は、選んだもので選べるかが変わる）
     setImage(original ? (p.plan!.image ?? null) : null);
-    // 始めるときは、選んだものに合う「どのくらい」の案を出し直す。編集では、保存してある時刻を利用者が変えるまで残す
-    // （空にすると案の 1 つ目がそのまま保存され、送る時刻が変わっていた。2026-12-05 本番）
-    if (!editing) setSchedule(null);
+    // 「どのくらい」を選ぶ前なら、選んだものに合う案を出し直す。選んだあと（編集では保存してある設定）は残す
+    // （空にすると案の 1 つ目がそのまま保存され、送る時刻が変わっていた。2026-12-05 本番の編集・2026-12-06 本番の新しく作るとき）
+    setSchedule((s) => scheduleAfterChange(s, scheduleTouched));
   };
   const pick = (c: KindChoice) => {
     if (c.kind === kind) return;
@@ -219,6 +222,8 @@ export function PlanWizard(p: Props) {
   const xLinkNoRoom = !!xLen && xLen.fixedLength >= xLen.max;
   const canXLink = !!p.xLinkTarget && !xLinkNoRoom;
   const [schedule, setSchedule] = useState<AutoSchedule | null>(p.plan?.schedule ?? null);
+  // 利用者が「どのくらい」を選んだか。編集では保存してある設定を選んだものとして扱う（送り先などを変えても残す。schedule-pick.ts）
+  const [scheduleTouched, setScheduleTouched] = useState(!!p.plan);
   const [custom, setCustom] = useState(false);
   const [instructions, setInstructions] = useState<string[]>(p.plan?.instructions ?? []);
   const [picked, setImage] = useState<AutoImage | null>(p.plan?.image ?? null);
@@ -260,6 +265,7 @@ export function PlanWizard(p: Props) {
       setTargetsTouched(snap.targetsTouched);
       setXLink(snap.xLink);
       setSchedule(snap.schedule);
+      setScheduleTouched(snap.scheduleTouched ?? (editing || snap.schedule != null));
       setCustom(snap.custom);
       setInstructions(snap.instructions);
       setImage(snap.image);
@@ -272,9 +278,9 @@ export function PlanWizard(p: Props) {
   }, []);
   useEffect(() => {
     if (!ready) return;
-    const snap: WizardSnapshot = { step, kind, materials, targets: rawTargets, targetsTouched, xLink, schedule, custom, instructions, image: picked, name };
+    const snap: WizardSnapshot = { step, kind, materials, targets: rawTargets, targetsTouched, xLink, schedule, scheduleTouched, custom, instructions, image: picked, name };
     writeWizardSnapshot(p.projectId, planId, snap);
-  }, [ready, p.projectId, planId, step, kind, materials, rawTargets, targetsTouched, xLink, schedule, custom, instructions, picked, name]);
+  }, [ready, p.projectId, planId, step, kind, materials, rawTargets, targetsTouched, xLink, schedule, scheduleTouched, custom, instructions, picked, name]);
   const [pending, start] = useTransition();
 
   const snsList = Object.keys(targets) as SnsKey[];
@@ -296,9 +302,8 @@ export function PlanWizard(p: Props) {
     ...s,
     start: s.start || p.today,
   });
-  const effectiveSchedule = schedule ?? (options[0] ? withStart(options[0].schedule) : null);
-  // 編集で、保存してある時刻が案のどれとも同じでないとき（「どのくらい」のいちばん上に「いまの設定」として出す）
-  const current = editing && !options.some((o) => sameSchedule(withStart(o.schedule), p.plan!.schedule)) ? p.plan!.schedule : null;
+  // 使う設定と、案の上に出す札（編集の「いまの設定」・案から消えた「選んだもの」。schedule-pick.ts）
+  const { effective: effectiveSchedule, pinned } = pickSchedule({ chosen: schedule, custom, options: options.map((o) => withStart(o.schedule)), saved: p.plan?.schedule ?? null });
 
   const whatOk =
     !!kind &&
@@ -458,8 +463,8 @@ export function PlanWizard(p: Props) {
                           else delete next[s];
                           setTargets(next);
                           setTargetsTouched(true);
-                          // 始めるときは、送り先に合う時刻の案を出し直す。編集では、保存してある時刻を残す（2026-12-05 本番）
-                          if (!editing) setSchedule(null);
+                          // 「どのくらい」を選ぶ前なら、送り先に合う案を出し直す。選んだあとは残す（2026-12-05・12-06 本番）
+                          setSchedule((cur) => scheduleAfterChange(cur, scheduleTouched));
                         }}
                       />
                       <SnsTag sns={s} />
@@ -558,23 +563,28 @@ export function PlanWizard(p: Props) {
       {step === "when" && (
         <>
           <div className="flex flex-col gap-3" role="radiogroup" aria-label="回数と時刻の案">
-            {/* 編集: 保存してある時刻が案にないときは、「いまの設定」としていちばん上に出し、選んだ状態にする（2026-12-05 本番。
-                前は何も選ばれていないように見え、案を押すと送る時刻が変わった） */}
-            {current && (
-              <button
-                type="button"
-                role="radio"
-                aria-checked={!custom && !!effectiveSchedule && sameSchedule(effectiveSchedule, current)}
-                onClick={() => {
-                  setCustom(false);
-                  setSchedule(current);
-                }}
-                className={`flex flex-col items-start gap-1 rounded-lg border bg-surface px-5 py-4 text-left max-sm:px-4 ${!custom && !!effectiveSchedule && sameSchedule(effectiveSchedule, current) ? "border-primary shadow-[0_0_0_1px_var(--primary)]" : "border-border hover:border-input"}`}
-              >
-                <span className="num text-[17px] font-bold">{scheduleText(current)}</span>
-                <span className="text-[14px] text-muted">いまの設定です</span>
-              </button>
-            )}
+            {/* 案にない設定を、いちばん上に選べる札として出す。編集の保存してある設定は「いまの設定」（2026-12-05 本番。
+                前は何も選ばれていないように見え、案を押すと送る時刻が変わった）。案から選んだあと、送り先などを変えて案から消えたものは「選んだもの」（2026-12-06） */}
+            {pinned.map(({ schedule: s, from }) => {
+              const on = !custom && !!effectiveSchedule && sameSchedule(effectiveSchedule, s);
+              return (
+                <button
+                  key={from}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => {
+                    setCustom(false);
+                    setSchedule(s);
+                    setScheduleTouched(true);
+                  }}
+                  className={`flex flex-col items-start gap-1 rounded-lg border bg-surface px-5 py-4 text-left max-sm:px-4 ${on ? "border-primary shadow-[0_0_0_1px_var(--primary)]" : "border-border hover:border-input"}`}
+                >
+                  <span className="num text-[17px] font-bold">{scheduleText(s)}</span>
+                  <span className="text-[14px] text-muted">{from === "saved" ? "いまの設定です" : "送り先などを変える前に選んだ回数と時刻です"}</span>
+                </button>
+              );
+            })}
             {options.map((o) => {
               const s = withStart(o.schedule);
               const on = !custom && !!effectiveSchedule && sameSchedule(effectiveSchedule, s);
@@ -587,6 +597,7 @@ export function PlanWizard(p: Props) {
                   onClick={() => {
                     setCustom(false);
                     setSchedule(s);
+                    setScheduleTouched(true);
                   }}
                   className={`flex flex-col items-start gap-1 rounded-lg border bg-surface px-5 py-4 text-left max-sm:px-4 ${on ? "border-primary shadow-[0_0_0_1px_var(--primary)]" : "border-border hover:border-input"}`}
                 >
@@ -616,6 +627,7 @@ export function PlanWizard(p: Props) {
               onChange={(s) => {
                 setCustom(true);
                 setSchedule(s);
+                setScheduleTouched(true);
               }}
             />
           </DisclosureBox>
@@ -816,10 +828,6 @@ function SaveNotice({
       )}
     </ConfirmDialog>
   );
-}
-
-function sameSchedule(a: AutoSchedule, b: AutoSchedule) {
-  return a.time === b.time && a.every_weeks === b.every_weeks && [...a.weekdays].sort().join() === [...b.weekdays].sort().join();
 }
 
 // 下の帯（docs/design/ui-writing.md の決まり 10）。「キャンセル」は主ボタンの左に並べて右寄せ。

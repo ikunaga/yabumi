@@ -42,8 +42,10 @@ describe("何も変えずに保存したか", () => {
 
   it("編集のウィザードは、送り先の切り替え・選び直しで、保存してある時刻を空にしない。「どのくらい」に「いまの設定」を出す", () => {
     const s = readFileSync(new URL("../src/components/auto-post/plan-wizard.tsx", import.meta.url), "utf8");
-    expect(s.match(/setSchedule\(null\)/g)).toHaveLength(2);
-    expect(s.match(/if \(!editing\) setSchedule\(null\);/g)).toHaveLength(2);
+    // 空にするのは「どのくらい」を選ぶ前だけ（scheduleAfterChange。編集は保存してある設定を選んだものとして始める。2026-12-06 に新しく作るときも同じにした）
+    expect(s).not.toMatch(/setSchedule\(null\)/);
+    expect(s.match(/scheduleAfterChange\(/g)).toHaveLength(2);
+    expect(s).toContain("useState(!!p.plan)");
     expect(s).toContain("いまの設定です");
     const actions = readFileSync(new URL("../src/lib/auto-post/actions.ts", import.meta.url), "utf8");
     expect(actions).toContain("samePlanFields(");

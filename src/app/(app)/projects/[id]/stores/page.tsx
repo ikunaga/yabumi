@@ -315,7 +315,7 @@ export default async function StoresPage(props: PageProps<"/projects/[id]/stores
         )}
       </StoreCard>
 
-      <StoreCard title="RevenueCat" gets="アプリ内課金の売上。RevenueCat を使う人向け" state={stateOf(rc)}>
+      <StoreCard title="RevenueCat" gets="定期購入の続いている人数など。売上は App Store をつなぐと見られます" state={stateOf(rc)}>
         {rc ? (
           <>
             <Connected s={rc} remove={removeStoreCredential.bind(null, project.id, "revenuecat")} note="外すと、新しい数字が入らなくなります。これまでに取り込んだ数字は残ります。" />

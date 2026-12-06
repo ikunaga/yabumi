@@ -79,7 +79,7 @@ const moreFeatures = [
 const appFeatures = [
   { title: "GitHub の更新から下書き", body: "リポジトリをつなぐと、紹介文や、更新を伝える投稿の案を AI がつくります。" },
   { title: "ストアの数字", body: "App Store と Google Play の数字を取り込みます。投稿の効果と並べて見られます。" },
-  { title: "アプリの課金の数字", body: "課金のしくみに RevenueCat を使っていれば、課金の数字も並べて見られます。" },
+  { title: "アプリの課金の数字", body: "アプリ内課金の売上は、App Store をつなぐと見られます。RevenueCat をつなぐと、定期購入の続いている人数も見られます。" },
 ];
 
 const sns: { group: string; items: SnsKey[]; ready: boolean }[] = [

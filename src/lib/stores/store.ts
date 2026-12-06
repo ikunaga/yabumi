@@ -79,6 +79,10 @@ async function upsertDaily(admin: Admin, row: { projectId: string; ownerId: stri
 // 最初に取り込む日数と、1 回の取り込みで読む日数の上限
 export const FIRST_IMPORT_DAYS = 14;
 export const MAX_DAYS_PER_RUN = 7;
+// 毎回読み直す直近の日数（太平洋時間の昨日から）。Apple のレポートが遅れて 404 だった日を、あとから届いた数に直す
+export const REREAD_DAYS = 3;
+// この時間の中で一度確かめていたら、直近の日は読み直さない（毎日 3 回のジョブで同じ日を 3 回読まない）
+const RECHECK_AFTER_MS = 2 * 3_600_000;
 
 export type ImportOutcome = { credentialId: string; provider: Provider; result: "imported" | "skipped" | "failed"; days?: number; message?: string; cut?: boolean };
 
@@ -86,7 +90,10 @@ export type ImportOutcome = { credentialId: string; provider: Provider; result: 
 type Deadline = { deadlineMs?: number };
 const pastDeadline = (d: Deadline) => Boolean(d.deadlineMs && Date.now() > d.deadlineMs);
 
-// 1 つの鍵で取り込む。App Store は、取り込んだ日の次の日から、太平洋時間の昨日までを、1 回に MAX_DAYS_PER_RUN 日まで。
+// 1 つの鍵で取り込む。App Store は、確定した日（last_imported_day）の次の日から、太平洋時間の昨日までを読む。
+// まだ確定していない日を 1 回に MAX_DAYS_PER_RUN 日までと、直近 REREAD_DAYS 日（毎回読み直して上書きする）。
+// Apple のレポートが遅れた日は 404 が返り、0 として残る。直近の日は読み直すので、あとから届いた数に直る（2026-12-06 PM の依頼）。
+// last_imported_day は「確定した日」で、直近 REREAD_DAYS 日より前だけを進める（戻すことはしない）。
 // 1 日読むごとに last_imported_day を進め、日と日の間でも締め切りを見る（まとめて最後に進めると、関数が 60 秒で打ち切られたとき
 // 何も残らず、次の回は読む日が増えてさらに打ち切られ、エラーも出ないまま止まり続ける。2026-12-06 本番で 11/27 から進まなかった件）。
 // RevenueCat は、今日（日本時間）の概要を 1 回
@@ -108,23 +115,31 @@ export async function importForCredential(admin: Admin, row: CredentialRow, deps
       const cred = await openStoredCredential(admin, row as CredentialRow & { provider: "app_store_connect" }, deps);
       const { data: project } = await admin.from("projects").select("app_store_url").eq("id", row.project_id).single();
       const appleId = appleIdFromUrl(project?.app_store_url ?? null);
-      const yesterday = pacificDate(now, 1);
-      const days: string[] = [];
-      for (let i = FIRST_IMPORT_DAYS; i >= 1; i--) {
+      // この日までは確定（読み直さない）。それより後の直近 REREAD_DAYS 日は、毎回読み直す
+      const confirmedUntil = pacificDate(now, REREAD_DAYS + 1);
+      const pending: string[] = [];
+      for (let i = FIRST_IMPORT_DAYS; i > REREAD_DAYS; i--) {
         const d = pacificDate(now, i);
-        if ((!row.last_imported_day || d > row.last_imported_day) && d <= yesterday) days.push(d);
+        if (!row.last_imported_day || d > row.last_imported_day) pending.push(d);
       }
-      if (!days.length) return skipped();
-      const batch = days.slice(0, MAX_DAYS_PER_RUN);
+      // 同じ日のジョブ（3:00・3:10・3:20）で読み直しを繰り返さない。確定していない日が残っていれば読む。
+      // 保存したばかり（まだ一度も取り込んでいない。保存のときに確かめた日時が入る）なら読む
+      const sinceChecked = row.last_checked_at ? now.getTime() - new Date(row.last_checked_at).getTime() : null;
+      const checkedRecently = Boolean(row.last_imported_day) && sinceChecked !== null && sinceChecked >= 0 && sinceChecked < RECHECK_AFTER_MS;
+      const recent = checkedRecently ? [] : Array.from({ length: REREAD_DAYS }, (_, n) => pacificDate(now, REREAD_DAYS - n));
+      const batch = [...pending.slice(0, MAX_DAYS_PER_RUN), ...recent];
+      if (!batch.length) return skipped();
       let done = 0;
+      let last = row.last_imported_day;
       for (const day of batch) {
         if (done > 0 && pastDeadline(deps)) break;
         const rows = await fetchDailySales(cred, day, deps.fetch, now);
         const summary = rows ? summarizeSales(rows, appleId) : { downloads: 0, redownloads: 0, updates: 0, iap_units: 0, proceeds: {} };
         await upsertDaily(admin, { projectId: row.project_id, ownerId: row.owner_id, source: "app_store", day, values: summary as unknown as Json });
+        if (day <= confirmedUntil && (!last || day > last)) last = day;
         const { error } = await admin
           .from("store_credentials")
-          .update({ status: "ok", last_error: null, last_checked_at: now.toISOString(), last_imported_day: day })
+          .update({ status: "ok", last_error: null, last_checked_at: now.toISOString(), last_imported_day: last })
           .eq("id", row.id);
         if (error) throw error;
         done++;

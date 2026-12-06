@@ -94,13 +94,17 @@ function RemoveForm({ action, label, note }: { action: () => Promise<void>; labe
 }
 
 // つないだあとの状態（取り込んだ日・エラー・外す）
-function Connected({ s, remove, note }: { s: CredentialStatus; remove: () => Promise<void>; note: string }) {
+// latestDay: 取り込んだ数字のいちばん新しい日（App Store は、確定した日 lastImportedDay より新しい直近の日も読み直して入れるので、こちらを出す）。
+// recentNote: 直近の日の数があとから変わることの 1 行
+function Connected({ s, remove, note, latestDay, recentNote }: { s: CredentialStatus; remove: () => Promise<void>; note: string; latestDay?: string | null; recentNote?: string }) {
+  const day = latestDay ?? s.lastImportedDay;
   return (
     <div className="flex flex-col gap-1 rounded-md bg-surface2 px-4 py-3 text-sm">
       <p>
         <span className="text-muted">{s.hint}</span>
-        <span className="num ml-2 text-faint">{s.lastImportedDay ? `${s.lastImportedDay} の分まで取り込みました` : "まだ取り込んでいません"}</span>
+        <span className="num ml-2 text-faint">{day ? `${day} の分まで取り込みました` : "まだ取り込んでいません"}</span>
       </p>
+      {day && recentNote && <p className="text-faint">{recentNote}</p>}
       {s.status === "error" && s.lastError && <p className="text-danger wrap-anywhere">{s.lastError}</p>}
       <RemoveForm action={remove} label="外す" note={note} />
     </div>
@@ -135,9 +139,11 @@ export default async function StoresPage(props: PageProps<"/projects/[id]/stores
   const ready = credentialsConfigured();
   const statuses: Partial<Record<Provider, CredentialStatus>> = ready ? await credentialStatuses(admin, ownerId, project.id) : {};
   const playReady = googlePlayConfigured();
-  const [{ data: play }, { data: views }] = await Promise.all([
+  const [{ data: play }, { data: views }, { data: ascLatest }] = await Promise.all([
     admin.from("play_connections").select("service_account_email, bucket, package_name, status, last_error, last_checked_at").eq("project_id", project.id).eq("owner_id", ownerId).maybeSingle(),
     admin.from("app_store_report_requests").select("status, last_error, last_imported_day").eq("project_id", project.id).eq("owner_id", ownerId).maybeSingle(),
+    // App Store の数字のいちばん新しい日（直近 3 日は毎回読み直すので、確定した日より新しい。2026-12-06 PM の依頼）
+    admin.from("store_daily").select("day").eq("project_id", project.id).eq("owner_id", ownerId).eq("source", "app_store").order("day", { ascending: false }).limit(1).maybeSingle(),
   ]);
   const asc = statuses.app_store_connect;
   const rc = statuses.revenuecat;
@@ -215,7 +221,13 @@ export default async function StoresPage(props: PageProps<"/projects/[id]/stores
           <>
             {/* 外す・止めるの添え書きは、押したあとの状態で書く（「明日から」のような日付で書かない。2026-12-06 オーナーの指摘）。
                 見た人の数も、保存したこのキーで読むので、外すと止まる */}
-            <Connected s={asc} remove={removeStoreCredential.bind(null, project.id, "app_store_connect")} note="外すと、見た人の数を含めて、新しい数字が入らなくなります。これまでに取り込んだ数字は残ります。" />
+            <Connected
+              s={asc}
+              remove={removeStoreCredential.bind(null, project.id, "app_store_connect")}
+              note="外すと、見た人の数を含めて、新しい数字が入らなくなります。これまでに取り込んだ数字は残ります。"
+              latestDay={ascLatest?.day ?? null}
+              recentNote="直近 3 日の数は 0 でも、Apple から届けば自動で入ります。"
+            />
             {ready && (
               <DisclosureBox label="App Store Connect のキーを入れ替える欄を表示" bodyClassName="mt-2 text-[14px] leading-[1.75] text-muted">
                 <div className="flex flex-col gap-4 text-fg">

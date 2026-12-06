@@ -65,6 +65,22 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
   );
 }
 
+// ストアのページを見た人の数の依頼が済んだあとの、Admin のキーの片付けの案内
+function AdminKeyDone() {
+  return (
+    <div className="mt-1 mb-3 flex flex-col gap-1 rounded-md bg-surface2 px-4 py-3 leading-[1.75]">
+      <p className="font-bold">アクセスが「Admin」のキーは、もう使いません。</p>
+      <p>
+        <ExternalLink href="https://appstoreconnect.apple.com/access/integrations/api">App Store Connect ↗</ExternalLink> で、取り消してかまいません。
+      </p>
+      <p>取り消しても、見た人の数は毎日入ります。</p>
+      <p>Admin のキーの .p8 ファイルも、削除してかまいません。</p>
+      <p className="mt-1 font-bold">アクセスが「Sales and Reports」のキーは、取り消さないでください。</p>
+      <p>取り消すと、App Store の数字がすべて入らなくなります。</p>
+    </div>
+  );
+}
+
 // 外す・止めるのボタンと、押すとどうなるかの 1 行（かっこ書きにしない。2026-11-21）
 function RemoveForm({ action, label, note }: { action: () => Promise<void>; label: string; note: string }) {
   return (
@@ -78,7 +94,7 @@ function RemoveForm({ action, label, note }: { action: () => Promise<void>; labe
 }
 
 // つないだあとの状態（取り込んだ日・エラー・外す）
-function Connected({ s, remove }: { s: CredentialStatus; remove: () => Promise<void> }) {
+function Connected({ s, remove, note }: { s: CredentialStatus; remove: () => Promise<void>; note: string }) {
   return (
     <div className="flex flex-col gap-1 rounded-md bg-surface2 px-4 py-3 text-sm">
       <p>
@@ -86,7 +102,7 @@ function Connected({ s, remove }: { s: CredentialStatus; remove: () => Promise<v
         <span className="num ml-2 text-faint">{s.lastImportedDay ? `${s.lastImportedDay} の分まで取り込みました` : "まだ取り込んでいません"}</span>
       </p>
       {s.status === "error" && s.lastError && <p className="text-danger wrap-anywhere">{s.lastError}</p>}
-      <RemoveForm action={remove} label="外す" note="保存したキーを消します。取り込んだ数字は残ります。" />
+      <RemoveForm action={remove} label="外す" note={note} />
     </div>
   );
 }
@@ -197,7 +213,9 @@ export default async function StoresPage(props: PageProps<"/projects/[id]/stores
       >
         {asc ? (
           <>
-            <Connected s={asc} remove={removeStoreCredential.bind(null, project.id, "app_store_connect")} />
+            {/* 外す・止めるの添え書きは、押したあとの状態で書く（「明日から」のような日付で書かない。2026-12-06 オーナーの指摘）。
+                見た人の数も、保存したこのキーで読むので、外すと止まる */}
+            <Connected s={asc} remove={removeStoreCredential.bind(null, project.id, "app_store_connect")} note="外すと、見た人の数を含めて、新しい数字が入らなくなります。これまでに取り込んだ数字は残ります。" />
             {ready && (
               <DisclosureBox label="App Store Connect のキーを入れ替える欄を表示" bodyClassName="mt-2 text-[14px] leading-[1.75] text-muted">
                 <div className="flex flex-col gap-4 text-fg">
@@ -215,7 +233,10 @@ export default async function StoresPage(props: PageProps<"/projects/[id]/stores
                 <div className="flex flex-col gap-1 text-sm">
                   <p className="num text-faint">{views.last_imported_day ? `${views.last_imported_day} の分まで取り込みました` : "Apple がレポートを作り始めるまで 1〜2 日かかります"}</p>
                   {views.status === "error" && views.last_error && <p className="text-danger">{views.last_error}</p>}
-                  <RemoveForm action={removeAppStorePageViews.bind(null, project.id)} label="見た人の数の取り込みを止める" note="取り込んだ数字は残ります。明日からの数は入りません。" />
+                  {/* 依頼のあとは Admin のキーを使わない。いつ消してよいかを、つないでいる間は見せておく（畳まない。2026-12-06 オーナーの指示）。
+                      保存してある読むだけのキーと、下の「取り込みを止める」とは別だとわかるようにする */}
+                  <AdminKeyDone />
+                  <RemoveForm action={removeAppStorePageViews.bind(null, project.id)} label="見た人の数の取り込みを止める" note="止めたあとは、見た人の数が入らなくなります。これまでに取り込んだ数は残ります。また始めるには、Admin のキーをもう一度作ります。" />
                 </div>
               ) : (
                 <DisclosureBox label="ストアのページを見た人の数を取り込む手順を表示" bodyClassName="mt-2 text-[14px] leading-[1.75] text-muted">
@@ -244,7 +265,7 @@ export default async function StoresPage(props: PageProps<"/projects/[id]/stores
           <div className="flex flex-col gap-1 rounded-md bg-surface2 px-4 py-3 text-sm">
             {play.package_name && <p className="text-muted">{play.package_name}</p>}
             {play.status === "error" && play.last_error && <p className="text-danger">{play.last_error}</p>}
-            <RemoveForm action={removeGooglePlay.bind(null, project.id)} label="外す" note="読み取り用のアカウントを消します。取り込んだ数字は残ります。" />
+            <RemoveForm action={removeGooglePlay.bind(null, project.id)} label="外す" note="外すと、新しい数字が入らなくなります。これまでに取り込んだ数字は残ります。Play Console に招待したアカウントは、削除してかまいません。" />
           </div>
         )}
         {!playReady ? (
@@ -285,7 +306,7 @@ export default async function StoresPage(props: PageProps<"/projects/[id]/stores
       <StoreCard title="RevenueCat" gets="アプリ内課金の売上。RevenueCat を使う人向け" state={stateOf(rc)}>
         {rc ? (
           <>
-            <Connected s={rc} remove={removeStoreCredential.bind(null, project.id, "revenuecat")} />
+            <Connected s={rc} remove={removeStoreCredential.bind(null, project.id, "revenuecat")} note="外すと、新しい数字が入らなくなります。これまでに取り込んだ数字は残ります。" />
             {ready && (
               <DisclosureBox label="RevenueCat のキーを入れ替える欄を表示" bodyClassName="mt-2 text-[14px] leading-[1.75] text-muted">
                 <div className="flex flex-col gap-4 text-fg">

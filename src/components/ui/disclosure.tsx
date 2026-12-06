@@ -1,7 +1,9 @@
 import type { ComponentProps, ReactNode } from "react";
 
-// 開く欄（一覧の続き・任意の設定・例・長い説明や手順など）。幅いっぱいのボタンの中央に「〇〇を表示（件数）⌄」を出し、開くと ⌃ にする。
-// 中身はボタンの下に出す。<details> なので、キーボード（Enter・Space）と読み上げで開け閉めできる（2026-11-20 オーナーの指示・案 E）
+// 開く欄（一覧の続き・任意の設定・例・長い説明や手順など）。中身の幅のボタン（左寄せ）に「〇〇を表示（件数）⌄」を出し、開くと ⌃ にする。
+// ボタンは幅いっぱいに広げない（PC でも、スマホでも。文が長くて 1 行に収まらないときだけ折り返す）。高さと左右の余白は Button の secondary と同じ
+// （2026-12-06 オーナーの指摘「異常に横に長いボタンはやめてほしい」。前は 11-20 の案 E の幅いっぱいのボタン）
+// 中身はボタンの下に、幅いっぱいで出す。<details> なので、キーボード（Enter・Space）と読み上げで開け閉めできる
 // label: 中身がわかる「〇〇を表示」「〇〇の説明を表示」の形で書く（「くわしく」だけにしない）。count: 件数（任意）
 // size: sm は文の補足向け（高さを抑え、文字を小さく）。中身も補足の文の見た目（14px・muted）にする
 // onSubtle: 置く面が bg-subtle のとき（地と区別がつくように、ボタンを bg-surface にする）
@@ -28,7 +30,7 @@ export function DisclosureBox({
   return (
     <details className={className} {...rest}>
       <summary
-        className={`flex cursor-pointer list-none items-center justify-center gap-1.5 border border-input text-center font-semibold text-fg [&::-webkit-details-marker]:hidden ${sm ? "rounded-md px-3 py-1.5 text-xs" : "rounded-lg px-4 py-2.5 text-[13px]"} ${onSubtle ? "bg-surface hover:bg-subtle" : "bg-subtle hover:bg-subtle-hover"}`}
+        className={`inline-flex max-w-full cursor-pointer list-none items-center gap-1.5 rounded-md border border-input text-left font-semibold text-fg [&::-webkit-details-marker]:hidden ${sm ? "min-h-8 px-3.5 py-1 text-xs" : "min-h-11 px-[22px] py-2 text-[13px]"} ${onSubtle ? "bg-surface hover:bg-subtle" : "bg-subtle hover:bg-subtle-hover"}`}
       >
         <span className="min-w-0">
           {label}

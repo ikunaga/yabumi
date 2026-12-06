@@ -79,11 +79,12 @@ export const KPIS: Record<KpiKey, KpiDef> = {
   },
   revenue: {
     label: "課金の売上",
-    meaning: "直近 28 日に払ってもらった金額。RevenueCat の数字です。",
+    // 画面のカードでは、つないでいるほうに合わせた説明に変える（metrics/page.tsx の REVENUE_MEANING。2026-12-06 PM の依頼）
+    meaning: "アプリ内課金の額です。App Store の数字は、Apple の手数料を引いたあとです。",
     term: "conversion",
     availability: "connect",
     connectTo: "stores",
-    howToGet: "RevenueCat をつなぐと出ます",
+    howToGet: "RevenueCat か App Store をつなぐと出ます。両方つないだときは RevenueCat の数字です。",
   },
 };
 

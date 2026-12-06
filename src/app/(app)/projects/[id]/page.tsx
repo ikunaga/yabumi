@@ -132,6 +132,8 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
   const isApp = isAppProject(project);
   const clicks = clickLabel(project.product_type);
   const chartName = numbers.chart?.kind === "downloads" ? "ダウンロード" : clicks;
+  // グラフの数の単位（ダウンロードは「件」、クリックは「回」。分析の画面の日ごとの数と同じ）
+  const chartUnit = numbers.chart?.kind === "downloads" ? "件" : "回";
   // 遅れて届くダウンロードは、届いている日で終わる期間の棒にする（大きな数字・カードと同じ期間。chartWindow）
   const arrived = numbers.chart?.arrived;
   const win14 = numbers.chart ? chartWindow(numbers.chart.rows, numbers.today, CHART_DAYS, arrived) : null;
@@ -209,7 +211,7 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
 
       {/* スマホ（見本 D の右）: 大きな数字 1 つと 7 日の棒 */}
       <div className="sm:hidden">
-        <MobileHero name={chartName} win={win7} arrived={arrived} hero={numbers.hero7} today={numbers.today} source={numbers.chart?.rows ?? null} empty={emptyChart} />
+        <MobileHero name={chartName} unit={chartUnit} win={win7} arrived={arrived} hero={numbers.hero7} today={numbers.today} source={numbers.chart?.rows ?? null} empty={emptyChart} />
       </div>
 
       <OverviewCards cards={numbers.cards} mobileHidden={numbers.chart?.kind} draftsHref={`${base}/drafts`} />
@@ -221,7 +223,7 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
             <Panel
               className="max-sm:hidden"
               title={numbers.chart ? `${chartName}の推移` : "毎日のクリック数"}
-              aside={win14 ? `${win14.until ? "" : `直近 ${CHART_DAYS} 日 / `}合計 ${total14.toLocaleString("ja-JP")} / ${latestAside(win14.rows, arrived)}` : undefined}
+              aside={win14 ? `${win14.until ? "" : `直近 ${CHART_DAYS} 日 / `}合計 ${total14.toLocaleString("ja-JP")} ${chartUnit} / ${latestAside(win14.rows, arrived, chartUnit)}` : undefined}
             >
               {win14 ? (
                 <DailyBars rows={win14.rows} note={win14.note} label={`${chartName}の日ごとの数・${periodLabel(CHART_DAYS, win14.until)}`} />
@@ -296,7 +298,7 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
 // スマホの大きな数字（見本 D の右の「きょうの DL」）。その日だけだと 0 が多いので、直近 7 日の合計と、その前の 7 日との比べ。
 // ダウンロードは数日遅れて届くので、届いている日で終わる 7 日（hero。「10/30 までの 7 日・その前の 7 日比」）。どこからも届いていなければ数を出さない
 // グラフも同じ期間（win。届いていない日があれば「10/24〜10/30」の 7 本と「11/3 までの 4 日はまだ届いていません」）
-function MobileHero({ name, win, arrived, hero, source, today, empty }: { name: string; win: ReturnType<typeof chartWindow>; arrived?: string | null; hero?: WeekValue; source: Daily[] | null; today: string; empty: React.ReactNode }) {
+function MobileHero({ name, unit, win, arrived, hero, source, today, empty }: { name: string; unit: string; win: ReturnType<typeof chartWindow>; arrived?: string | null; hero?: WeekValue; source: Daily[] | null; today: string; empty: React.ReactNode }) {
   if (source && (!win || hero?.notArrived)) {
     return (
       <Panel title={name}>
@@ -317,13 +319,13 @@ function MobileHero({ name, win, arrived, hero, source, today, empty }: { name: 
   const delta = v.noPrev || v.notArrived ? null : pctChange(v.thisWeek, v.lastWeek);
   const prefix = v.until ? `${periodLabel(CHART_DAYS_MOBILE, v.until)}・` : "";
   return (
-    <Panel title={name} aside={`${win.until ? "" : `直近 ${CHART_DAYS_MOBILE} 日 / `}${latestAside(win.rows, arrived)}`}>
+    <Panel title={name} aside={`${win.until ? "" : `直近 ${CHART_DAYS_MOBILE} 日 / `}${latestAside(win.rows, arrived, unit)}`}>
       <p className="num text-[40px] leading-none font-bold">{v.notArrived ? "—" : v.thisWeek.toLocaleString("ja-JP")}</p>
       <p className="mt-2 flex flex-wrap items-baseline gap-x-1.5 text-sm text-faint">
         {v.notArrived ? (
           NOT_ARRIVED
         ) : v.noPrev ? (
-          `${v.until ? periodLabel(CHART_DAYS_MOBILE, v.until) : `直近 ${CHART_DAYS_MOBILE} 日`}・${notComparedNote(CHART_DAYS_MOBILE, v.comparableFrom)}`
+          `${v.until ? periodLabel(CHART_DAYS_MOBILE, v.until) : `直近 ${CHART_DAYS_MOBILE} 日`}・${notComparedNote(CHART_DAYS_MOBILE, v.comparableFrom, today)}`
         ) : delta !== null ? (
           <>
             <Delta value={delta} unit="%" /> {prefix}

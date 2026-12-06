@@ -12,6 +12,8 @@ export const UI_WORD_RULES: UiWordRule[] = [
   // 助詞のあとの「直す」だけ。「つなぎ直す」「入れ直す」のような、やり直しの意味は使ってよい
   { id: "naosu", pattern: /(^|[をでがはもとへ、。「」\s（])直[すしせさ]/ },
   { id: "okyaku", pattern: /お客さん/ },
+  // 「比べは 12/11 から」（何と比べるかを書く。2026-12-06 PM の依頼）
+  { id: "kurabe", pattern: /比べは/ },
   { id: "renkei", pattern: /連携|接続/ },
   { id: "zumi", pattern: /公開済み|投稿済み|送った投稿|^送った$/ },
   { id: "jidou", pattern: /自動の投稿/ },
@@ -85,4 +87,4 @@ export const UI_WORD_RULES: UiWordRule[] = [
 ];
 
 // 表にあるが、見つける形を決められない行（確認役が文の意味から見る）
-export const UI_WORD_RULES_WITHOUT_PATTERN = ["unei", "project", "term", "okane", "hazusu", "moji", "tsunageru", "nini", "etsuran", "yakuwari", "komiai", "hinagata", "dnswords", "kuuran", "browser", "imayaru", "kasanaru", "xprofile", "urllink", "honbun"];
+export const UI_WORD_RULES_WITHOUT_PATTERN = ["unei", "project", "term", "okane", "hazusu", "moji", "tsunageru", "nini", "etsuran", "yakuwari", "komiai", "hinagata", "dnswords", "kuuran", "browser", "imayaru", "kasanaru", "xprofile", "urllink", "honbun", "uketori", "naoru", "nenmatagi", "tanni"];

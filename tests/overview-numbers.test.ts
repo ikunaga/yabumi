@@ -74,6 +74,13 @@ describe("概要: 数字のカード 4 枚（出せるものから。準備中�
     const cards = pickOverviewCards({ ...empty, downloads: { thisWeek: 0, lastWeek: 0 }, clicks: [], kpis: ["revenue"], kpiValues: { revenue: { thisWeek: 12000, lastWeek: 10000, unit: "JPY" } } });
     expect(cards[3]).toMatchObject({ kpi: "revenue", currency: "JPY", deltaPct: 20, note: "直近 28 日・1 週間前比" });
   });
+
+  it("売上が App Store の受け取り額なら、届いている日で終わる 30 日で出し、手数料を引いた額であることと、ほかの通貨を添える", () => {
+    const revenue = { thisWeek: 360, lastWeek: 300, unit: "JPY", source: "app_store" as const, until: "2026-12-03", others: { USD: 1.5 } };
+    const cards = pickOverviewCards({ ...empty, downloads: { thisWeek: 0, lastWeek: 0 }, clicks: [], kpis: ["revenue"], kpiValues: { revenue } });
+    // 概要はほかのカードと同じ 30 日（読み込みで 30 日の値を渡す）
+    expect(cards[3]).toMatchObject({ kpi: "revenue", value: 360, currency: "JPY", deltaPct: 20, note: "12/3 までの 30 日・その前の 30 日比", subnote: "Apple の手数料を引いた額\n円以外で売れた分: USD 1.5" });
+  });
 });
 
 describe("概要: Google Play が数えた SNS からの DL", () => {
@@ -86,7 +93,7 @@ describe("概要: Google Play が数えた SNS からの DL", () => {
 });
 
 describe("概要: 前の期間が数え始める前なら比べない", () => {
-  it("短縮リンクを作った日・ストアを取り込み始めた日・プロジェクトを作った日が前の 30 日の始まりより後なら「比べは 〇/〇 から」", () => {
+  it("短縮リンクを作った日・ストアを取り込み始めた日・プロジェクトを作った日が前の 30 日の始まりより後なら「前の 30 日との比較は 〇/〇 から」", () => {
     const cards = pickOverviewCards({
       ...empty,
       downloads: { thisWeek: 10, lastWeek: 10, noPrev: true },
@@ -95,12 +102,13 @@ describe("概要: 前の期間が数え始める前なら比べない", () => {
       since: { clicks: addDays(today, -5), posts: addDays(today, -5) },
     });
     // 比べられるのは、数え始めた日から 60 日目（5 日前 + 59 日）。ストアは数え始めた日がここではわからない
-    const [, m, d] = addDays(today, 54).split("-");
+    const [y, m, d] = addDays(today, 54).split("-");
+    const year = y !== today.slice(0, 4) ? `${Number(y)}/` : "";
     expect(cards[0]).toMatchObject({ deltaPct: null, note: "直近 30 日", subnote: "前の 30 日の記録はまだありません" });
-    for (const c of cards.slice(1, 3)) expect(c).toMatchObject({ deltaPct: null, note: "直近 30 日", subnote: `比べは ${Number(m)}/${Number(d)} から` });
-    // 年をまたいでも月日だけ（来年の 1 月だとわかる。2026-11-21 PM の判断）
+    for (const c of cards.slice(1, 3)) expect(c).toMatchObject({ deltaPct: null, note: "直近 30 日", subnote: `前の 30 日との比較は ${year}${Number(m)}/${Number(d)} から` });
+    // 年をまたぐときは年を付ける（12 月に「1/29」だと来年かどうか迷う。2026-12-06 ja-copy-reviewer の指摘・PM の依頼。11-21 の「月日だけ」を改めた）
     const dec = pickOverviewCards({ ...empty, today: "2026-12-20", published: [], since: { posts: "2026-12-01" } });
-    expect(dec.find((c) => c.key === "posts")).toMatchObject({ note: "直近 30 日", subnote: "比べは 1/29 から" });
+    expect(dec.find((c) => c.key === "posts")).toMatchObject({ note: "直近 30 日", subnote: "前の 30 日との比較は 2027/1/29 から" });
     expect(cards.map((c) => c.value).slice(0, 3)).toEqual([10, 14, 2]);
   });
 
@@ -193,6 +201,8 @@ describe("日ごとの棒グラフの日付と、遅れて届く数字", () => {
     expect(latestAside(rows, "2026-11-01")).toBe("最新 11/1: 23");
     expect(latestAside(rows, "2026-11-03")).toBe("最新 11/3: 0");
     expect(latestAside(rows, "2026-10-20")).toBe("最新 10/20");
+    expect(latestAside(rows, "2026-11-01", "件")).toBe("最新 11/1: 23 件");
+    expect(latestAside(rows, undefined, "回")).toBe("今日 0 回");
     expect(latestAside(rows, null)).toBe("まだ届いていません");
   });
 });

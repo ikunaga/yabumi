@@ -14,12 +14,14 @@ export type DailyNumbers = {
   // ストアのダウンロードとストアのページの閲覧（store_daily。App Store と Google Play の合計）
   downloads: Daily[];
   pageViews: Daily[];
+  // App Store の課金の件数（store_daily の app_store の iap_units。Google Play の行には課金の数がない。2026-12-06 PM の依頼）
+  iap: Daily[];
   // 期間の中で数字を取り込んだストア
   stores: StoreSource[];
   // ストアごとの、取り込んだいちばん新しい日（確定した日だけで比べるため。post-effect.ts）
   lastStoreDay: Partial<Record<StoreSource, string>>;
   // ダウンロード・ページの閲覧が、いまつないでいるすべてのストアから届いているいちばん新しい日（それより後はまだ届いていない。グラフはこの日で終わる期間にする）
-  arrived: { downloads: string | null; pageViews: string | null };
+  arrived: { downloads: string | null; pageViews: string | null; iap: string | null };
   // 数え始めた日（比べる範囲の始まり。それより前は数えていないので 0 と扱わない）。
   // ダウンロードは期間の中で取り込んだいちばん古い日、クリックはいちばん古い短縮リンクを作った日（日本時間）。なければ null
   storeSince: string | null;
@@ -58,6 +60,7 @@ export async function loadDailyNumbers(supabase: SupabaseClient<Database>, proje
     downloads: rows.filter((r) => r.source === "app_store" || r.source === "google_play").map((r) => ({ day: r.day, value: value(r.values, "downloads") })),
     // ページの閲覧: App Store はレポート（app_store_views）、Google Play は同じ行の page_views（store_weekly_totals と同じ）
     pageViews: rows.filter((r) => r.source === "app_store_views" || r.source === "google_play").map((r) => ({ day: r.day, value: value(r.values, "page_views") })),
+    iap: rows.filter((r) => r.source === "app_store").map((r) => ({ day: r.day, value: value(r.values, "iap_units") })),
     stores: (["app_store", "google_play"] as const).filter((s) => rows.some((r) => r.source === s)),
     outcomes: Object.entries(
       (outcomeRows.data ?? []).reduce<Record<string, number>>((m, r) => ({ ...m, [r.day]: (m[r.day] ?? 0) + r.count }), {}),
@@ -75,7 +78,11 @@ export async function loadDailyNumbers(supabase: SupabaseClient<Database>, proje
     playUtmUnreadable: rows.some((r) => r.source === "google_play" && Boolean((r.values as { utm_unreadable?: boolean } | null)?.utm_unreadable)),
     storeSince: rows.filter((r) => r.source === "app_store" || r.source === "google_play").map((r) => r.day).sort()[0] ?? null,
     linksSince: firstLink.data ? toYmd(new Date(firstLink.data.created_at)) : null,
-    arrived: { downloads: arrivedUntil(rows, ["app_store", "google_play"], connected), pageViews: arrivedUntil(rows, ["app_store_views", "google_play"], connected) },
+    arrived: {
+      downloads: arrivedUntil(rows, ["app_store", "google_play"], connected),
+      pageViews: arrivedUntil(rows, ["app_store_views", "google_play"], connected),
+      iap: arrivedUntil(rows, ["app_store"], connected),
+    },
     lastStoreDay: Object.fromEntries(
       (["app_store", "google_play"] as const).flatMap((s) => {
         const days = rows.filter((r) => r.source === s).map((r) => r.day).sort();

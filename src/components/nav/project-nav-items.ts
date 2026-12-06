@@ -67,9 +67,10 @@ export function activeNavKey(segment: string | null): ProjectNavKey {
     case "connect":
     case "github":
       return "settings";
-    // ストアと課金をつなぐ画面は、分析の画面から開く
+    // ストアと課金をつなぐ画面・成果を自動で記録する画面は、分析の画面から開く
     case "metrics":
     case "stores":
+    case "outcome-api":
       return "metrics";
     default:
       return "overview";

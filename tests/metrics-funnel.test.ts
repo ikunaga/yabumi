@@ -42,7 +42,7 @@ describe("段の数字", () => {
     expect(stages[3]).toMatchObject({ what: "記録した予約や購入など", value: 4 });
     expect(stages[4]).toMatchObject({ what: "増えたフォロワー", value: 10 });
     expect(JSON.stringify(stages)).not.toMatch(/ストア|課金|ダウンロード/);
-    expect(buildFunnel({ ...base, isApp: false }).stages[3].missing).toBe("「手で記録した成果」の欄で記録すると出ます");
+    expect(buildFunnel({ ...base, isApp: false }).stages[3].missing).toBe("「成果」の欄で記録すると出ます");
   });
 
   it("フォロワーが減ったときは 0 にして、減った人数を書く。前の記録がなければ出さない", () => {

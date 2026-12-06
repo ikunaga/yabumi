@@ -30,6 +30,8 @@ const PUBLIC_PATHS = [
   // 伴走のお知らせのメールを止める（4.27）。メールのリンクから、ログインしなくても止められるように（合言葉で本人のものだけ）
   "/unsubscribe",
   "/api/unsubscribe",
+  // 成果を受け取る API（docs/design/outcome-api.md）。利用者のサーバーからキーで呼ぶ（ログインへ転送すると 3xx になる）
+  "/api/outcomes/v1",
 ];
 
 export function isPublicPath(pathname: string) {

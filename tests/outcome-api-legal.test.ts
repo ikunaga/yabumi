@@ -1,0 +1,53 @@
+// 成果を受け取る API の版（docs/legal.md の「成果を受け取る API」。② として扱う。施行日は本番に出す前にオーナーに確かめる）:
+// ポリシーと規約の新しい文・作り（20261206120000_outcome_api・src/lib/outcomes）との一致。版の行は施行日が決まるまでコメントなので、行が入るまで版の確かめは飛ばす
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { LEGAL_VERSIONS, historyProblems } from "@/lib/legal/version";
+
+const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+const rev = LEGAL_VERSIONS.find((r) => r.summary.some((s) => s.includes("会員登録と有料の会員になった数を API で送り")));
+
+describe("成果を受け取る API の版", () => {
+  it.skipIf(!rev)("利用規約とプライバシーポリシーの版で、決まりを守っている", () => {
+    expect(rev!.docs).toEqual(["terms", "privacy"]);
+    expect(rev!.adverse).toBe(false);
+    expect(rev!.summary).toHaveLength(2);
+    expect(rev!.summary[0]).toContain("顧客の氏名・メールアドレス・会員の ID などは受け取りません");
+    expect(rev!.summary[1]).toContain("個人を特定できる情報を送らない");
+    expect(historyProblems()).toEqual([]);
+  });
+
+  it("施行日が決まるまでは、版の行をコメントで置いている（施行日の入れ忘れに気づけるように）", () => {
+    const version = read("src/lib/legal/version.ts");
+    expect(rev ? true : version.includes('//   version: "YYYY-MM-DD",')).toBe(true);
+  });
+
+  it("プライバシーポリシーに、預かる情報・使い道・送り先・保存期間・消し方を書いた", () => {
+    const privacy = read("src/app/privacy/page.tsx");
+    expect(privacy).toContain("自分のサーバーから送られた成果の数");
+    expect(privacy).toContain("日ごとの合計だけを預かり、1 件ずつの記録は持ちません");
+    expect(privacy).toContain("利用者の顧客の氏名・メールアドレス・会員の ID などは受け取りません（そうした項目を付けた送信は、まとめて断ります）");
+    expect(privacy).toContain("キーそのものは、作ったときに 1 回だけ画面に出し、保存しません");
+    expect(privacy).toContain("分析の数字（利用者が入れた成果と、自分のサーバーから送った成果の数を含む。");
+    expect(privacy).toContain('["二重に数えないための識別子のハッシュ", "受け取ってから 35 日で自動で消す"]');
+    expect(privacy).toContain('["API のキーごとの受けた数・断った数", "90 日で自動で消す"]');
+    expect(privacy).toContain("分析の「成果」で、種類ごとに削除できます");
+  });
+
+  it("利用規約に、キーの管理と個人を特定できる情報を送らないことを書いた", () => {
+    const terms = read("src/app/terms/page.tsx");
+    expect(terms).toContain("成果を自動で記録する API のキーは、利用者が自分の責任で管理してください");
+    expect(terms).toContain("個人を特定できる情報を送らないでください");
+  });
+
+  it("書いたことが作りに合っている（合計だけ・識別子はハッシュ・35 日と 90 日・キーはハッシュだけ）", () => {
+    const sql = read("supabase/migrations/20261206120000_outcome_api.sql");
+    expect(sql).toContain("delete from public.outcome_event_receipts where received_at < now() - interval '35 days'");
+    expect(sql).toContain("delete from public.outcome_api_usage where bucket < now() - interval '90 days'");
+    expect(sql).toContain("key_hash bytea not null unique check (octet_length(key_hash) = 32)");
+    expect(sql).not.toMatch(/create table public\.outcome_events\s*\(/);
+    const rules = read("src/lib/outcomes/api-rules.ts");
+    expect(rules).toContain('id_hash: createHash("sha256").update(e.id, "utf8").digest("hex")');
+    expect(rules).toContain(".strict()");
+  });
+});

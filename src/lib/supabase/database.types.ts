@@ -1578,6 +1578,30 @@ export type Database = {
           },
         ]
       }
+      outcome_api_owner_daily: {
+        Row: {
+          calls: number
+          day: string
+          events: number
+          keys_issued: number
+          owner_id: string
+        }
+        Insert: {
+          calls?: number
+          day: string
+          events?: number
+          keys_issued?: number
+          owner_id: string
+        }
+        Update: {
+          calls?: number
+          day?: string
+          events?: number
+          keys_issued?: number
+          owner_id?: string
+        }
+        Relationships: []
+      }
       outcome_api_usage: {
         Row: {
           accepted: number

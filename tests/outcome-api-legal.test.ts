@@ -30,7 +30,7 @@ describe("成果を受け取る API の版", () => {
     expect(privacy).toContain("キーそのものは、作ったときに 1 回だけ画面に出し、保存しません");
     expect(privacy).toContain("分析の数字（利用者が入れた成果と、自分のサーバーから送った成果の数を含む。");
     expect(privacy).toContain('["二重に数えないための識別子のハッシュ", "受け取ってから 35 日で自動で消す"]');
-    expect(privacy).toContain('["API のキーごとの受けた数・断った数", "90 日で自動で消す"]');
+    expect(privacy).toContain('["API の受けた数・断った数（キーごと・利用者ごとの 1 日の数）", "90 日で自動で消す"]');
     expect(privacy).toContain("分析の「成果」で、種類ごとに削除できます");
   });
 
@@ -44,6 +44,7 @@ describe("成果を受け取る API の版", () => {
     const sql = read("supabase/migrations/20261206120000_outcome_api.sql");
     expect(sql).toContain("delete from public.outcome_event_receipts where received_at < now() - interval '35 days'");
     expect(sql).toContain("delete from public.outcome_api_usage where bucket < now() - interval '90 days'");
+    expect(read("supabase/migrations/20261206120100_outcome_api_owner_limits.sql")).toContain("delete from public.outcome_api_owner_daily where day < (now() at time zone 'Asia/Tokyo')::date - 90;");
     expect(sql).toContain("key_hash bytea not null unique check (octet_length(key_hash) = 32)");
     expect(sql).not.toMatch(/create table public\.outcome_events\s*\(/);
     const rules = read("src/lib/outcomes/api-rules.ts");

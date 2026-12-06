@@ -26,6 +26,7 @@ export async function issueOutcomeKey(projectId: string, _prev: IssueKeyState, f
   const { data, error } = await createAdminClient().rpc("issue_outcome_api_key", { p_owner_id: userId, p_project_id: projectId, p_key_hash: toBytea(hash), p_prefix: prefix, p_label: label });
   if (error) return { error: "キーを作れませんでした。時間をおいてもう一度お試しください。" };
   if (data === "too_many") return { error: `使えるキーは ${OUTCOME_API_LIMITS.keysPerProject} つまでです。使っていないキーを使えなくすると、新しく作れます。` };
+  if (data === "too_many_today") return { error: `キーを作れるのは、1 日 ${OUTCOME_API_LIMITS.keysPerDay} つまでです。明日またお試しください。` };
   if (data !== "ok") return { error: "プロジェクトが見つかりません。" };
   revalidatePath(`/projects/${projectId}/outcome-api`);
   return { key };

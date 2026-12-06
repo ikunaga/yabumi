@@ -1,25 +1,33 @@
 // 成果を受け取る API の版（docs/legal.md の「成果を受け取る API」。② として扱う。施行日は本番に出す前にオーナーに確かめる）:
-// ポリシーと規約の新しい文・作り（20261206120000_outcome_api・src/lib/outcomes）との一致。版の行は施行日が決まるまでコメントなので、行が入るまで版の確かめは飛ばす
+// ポリシーと規約の新しい文・作り（20261206120000_outcome_api・src/lib/outcomes）との一致。
+// 版は 2026-12-06（本番に出す日）。使い方のヘルプと同じ日の版に書き足した（利用者が運営者だけの間の扱い。2026-12-06 オーナーの指示）
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { LEGAL_VERSIONS, historyProblems } from "@/lib/legal/version";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
-const rev = LEGAL_VERSIONS.find((r) => r.summary.some((s) => s.includes("会員登録と有料の会員になった数を API で送り")));
+const VERSION = "2026-12-06";
+const rev = LEGAL_VERSIONS.find((r) => r.version === VERSION)!;
 
 describe("成果を受け取る API の版", () => {
-  it.skipIf(!rev)("利用規約とプライバシーポリシーの版で、決まりを守っている", () => {
-    expect(rev!.docs).toEqual(["terms", "privacy"]);
-    expect(rev!.adverse).toBe(false);
-    expect(rev!.summary).toHaveLength(2);
-    expect(rev!.summary[0]).toContain("顧客の氏名・メールアドレス・会員の ID などは受け取りません");
-    expect(rev!.summary[1]).toContain("個人を特定できる情報を送らない");
+  it("2026-12-06 の版に書き足し、新しい版の行は足していない。決まりを守っている", () => {
+    expect(rev).toBeDefined();
+    expect(LEGAL_VERSIONS.filter((r) => r.version === VERSION)).toHaveLength(1);
+    expect(LEGAL_VERSIONS.at(-1)?.version).toBe(VERSION);
+    expect(rev.docs).toEqual(["terms", "privacy"]);
+    expect(rev.adverse).toBe(false);
+    expect(rev.noticeFrom).toBeNull();
+    expect(rev.noticeWaived).toContain("2026-12-06");
+    const api = rev.summary.filter((s) => s.includes("API"));
+    expect(api).toHaveLength(2);
+    expect(api[0]).toContain("会員登録と有料の会員になった数を API で送り");
+    expect(api[0]).toContain("顧客の氏名・メールアドレス・会員の ID などは受け取りません");
+    expect(api[1]).toContain("個人を特定できる情報を送らない");
     expect(historyProblems()).toEqual([]);
   });
 
-  it("施行日が決まるまでは、版の行をコメントで置いている（施行日の入れ忘れに気づけるように）", () => {
-    const version = read("src/lib/legal/version.ts");
-    expect(rev ? true : version.includes('//   version: "YYYY-MM-DD",')).toBe(true);
+  it("施行日を空けた案の行は残っていない", () => {
+    expect(read("src/lib/legal/version.ts")).not.toContain('//   version: "YYYY-MM-DD",');
   });
 
   it("プライバシーポリシーに、預かる情報・使い道・送り先・保存期間・消し方を書いた", () => {

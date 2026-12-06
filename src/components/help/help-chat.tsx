@@ -112,7 +112,7 @@ export function HelpChat({ ready, contact }: { ready: boolean; contact: string |
               {it.text}
             </p>
           ) : it.role === "error" ? (
-            <p key={i} className="mr-8 rounded-lg border border-border px-3 py-2 text-muted">
+            <p key={i} className="mr-8 text-muted">
               {it.text}
             </p>
           ) : (

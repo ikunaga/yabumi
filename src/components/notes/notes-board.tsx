@@ -7,7 +7,8 @@ import { Card, CardHeader, EmptyState } from "@/components/ui/card";
 import { Columns } from "@/components/ui/columns";
 import { HelpTip } from "@/components/ui/help";
 import { VoiceInputButton } from "@/components/ui/voice-input";
-import { tabClass, tabListClass } from "@/components/ui/tabs";
+import { TabList } from "@/components/ui/tab-list";
+import { tabClass } from "@/components/ui/tabs";
 import { discardImage } from "@/lib/media/actions";
 import { uploadImageFile } from "@/lib/media/client-upload";
 import { draftFromNote, editNote, removeNote } from "@/lib/notes/actions";
@@ -53,14 +54,14 @@ export function NotesBoard({ projectId, projectName, notes, aiEnabled }: { proje
           {/* 上の段: 絞り込み（下線のタブ）と「＋ メモを書く」 */}
           <div className="flex items-end justify-between gap-3 max-sm:flex-col-reverse max-sm:items-stretch">
             {notes.length > 0 ? (
-              <div className={`${tabListClass} min-w-0 flex-1`} role="group" aria-label="メモの絞り込み">
+              <TabList className="min-w-0 flex-1" role="group" aria-label="メモの絞り込み">
                 <button type="button" aria-pressed={tab === "unused"} onClick={() => setTab("unused")} className={tabClass(tab === "unused")}>
                   まだ使っていない <span className="num">{unused.length}</span>
                 </button>
                 <button type="button" aria-pressed={tab === "used"} onClick={() => setTab("used")} className={tabClass(tab === "used")}>
                   投稿にした <span className="num">{used.length}</span>
                 </button>
-              </div>
+              </TabList>
             ) : (
               <span />
             )}

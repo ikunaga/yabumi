@@ -4,7 +4,8 @@ import { useState } from "react";
 import { VideoBox } from "../video-attachment";
 import { formatDuration } from "@/lib/media/video-rules";
 import { Button } from "@/components/ui/button";
-import { tabClass, tabListClass } from "@/components/ui/tabs";
+import { TabList } from "@/components/ui/tab-list";
+import { tabClass } from "@/components/ui/tabs";
 import { SNS, type SnsKey } from "@/lib/sns";
 import { SnsPreview } from "../sns-preview";
 import { type Composer } from "./use-composer";
@@ -24,13 +25,13 @@ export function ComposeSentView({ c, onExtend }: { c: Composer; onExtend: () => 
         送った文面
       </h2>
       {sent.length > 1 && (
-        <div role="tablist" aria-label="送った SNS" className={tabListClass}>
+        <TabList role="tablist" aria-label="送った SNS">
           {sent.map((s) => (
             <button key={s} type="button" role="tab" aria-selected={focus === s} onClick={() => setTab(s)} className={tabClass(focus === s)}>
               {SNS[s].label}
             </button>
           ))}
-        </div>
+        </TabList>
       )}
       {focus && (
         <div role={sent.length > 1 ? "tabpanel" : undefined}>

@@ -63,14 +63,15 @@ describe("預かる鍵", () => {
 });
 
 describe("取り込み", () => {
-  it("App Store: 最初は 14 日分のうち 7 日を読み、日ごとの数字を残す。このアプリだけを数える", async () => {
+  it("App Store: 最初は 14 日分のうち、確定する前の日を 7 日と、直近 3 日を読み、日ごとの数字を残す。このアプリだけを数える", async () => {
     const fetch = vi.fn(async () => new Response(gzipSync(Buffer.from(TSV)), { status: 200 }));
     const o = await importForCredential(admin, await credRow("app_store_connect"), { keys, fetch: fetch as typeof globalThis.fetch, now: () => NOW });
-    expect(o).toMatchObject({ result: "imported", days: 7 });
-    expect(fetch).toHaveBeenCalledTimes(7);
+    expect(o).toMatchObject({ result: "imported", days: 10 });
+    expect(fetch).toHaveBeenCalledTimes(10);
     const { data } = await alice.from("store_daily").select("day, values").eq("project_id", projectId).eq("source", "app_store").order("day");
-    expect(data).toHaveLength(7);
+    expect(data).toHaveLength(10);
     expect(data![0].values).toMatchObject({ downloads: 4, iap_units: 1, proceeds: { JPY: 210 } });
+    // 確定した日（last_imported_day）は、直近 3 日より前の、読んだ最後の日
     expect((await credRow("app_store_connect")).last_imported_day).toBe(data![6].day);
     // 他人は読めない
     expect((await bob.from("store_daily").select("day").eq("project_id", projectId)).data).toEqual([]);
@@ -81,6 +82,32 @@ describe("取り込み", () => {
     const o = await importForCredential(admin, await credRow("app_store_connect"), { keys, fetch: fetch as typeof globalThis.fetch, now: () => NOW });
     expect(o).toMatchObject({ result: "imported" });
     const again = await importForCredential(admin, await credRow("app_store_connect"), { keys, fetch: fetch as typeof globalThis.fetch, now: () => NOW });
+    expect(again.result).toBe("skipped");
+  });
+
+  it("Apple のレポートが遅れて 404 だった直近の日は、次の日に読み直して数が入る。確定した日は直近 3 日より前だけ進む", async () => {
+    await admin.from("store_credentials").update({ last_imported_day: null, last_checked_at: null }).eq("project_id", projectId).eq("provider", "app_store_connect");
+    await admin.from("store_daily").delete().eq("project_id", projectId).eq("source", "app_store");
+    const pd = (now: Date, n: number) => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Los_Angeles" }).format(new Date(now.getTime() - n * 86_400_000));
+    const recentDays = [1, 2, 3].map((n) => pd(NOW, n));
+    // 1 日目: 直近 3 日のレポートはまだない（404）
+    const first = vi.fn(async (url: URL | string) => {
+      const day = new URL(String(url)).searchParams.get("filter[reportDate]")!;
+      return recentDays.includes(day) ? new Response("{}", { status: 404 }) : new Response(gzipSync(Buffer.from(TSV)), { status: 200 });
+    });
+    await importForCredential(admin, await credRow("app_store_connect"), { keys, fetch: first as unknown as typeof globalThis.fetch, now: () => NOW });
+    const dayOf = async (day: string) => (await alice.from("store_daily").select("values").eq("project_id", projectId).eq("source", "app_store").eq("day", day).single()).data?.values;
+    expect(await dayOf(pd(NOW, 1))).toMatchObject({ downloads: 0 });
+    expect((await credRow("app_store_connect")).last_imported_day! < pd(NOW, 3)).toBe(true);
+    // 次の日: 届いたレポートで上書きする
+    const NEXT = new Date(NOW.getTime() + 25 * 3_600_000);
+    const all = vi.fn(async () => new Response(gzipSync(Buffer.from(TSV)), { status: 200 }));
+    await importForCredential(admin, await credRow("app_store_connect"), { keys, fetch: all as typeof globalThis.fetch, now: () => NEXT });
+    expect(await dayOf(pd(NOW, 1))).toMatchObject({ downloads: 4, iap_units: 1 });
+    expect(await dayOf(pd(NOW, 2))).toMatchObject({ downloads: 4 });
+    expect((await credRow("app_store_connect")).last_imported_day).toBe(pd(NEXT, 4));
+    // 同じ日の次のジョブ（10 分後）は、読み直しを繰り返さない
+    const again = await importForCredential(admin, await credRow("app_store_connect"), { keys, fetch: all as typeof globalThis.fetch, now: () => new Date(NEXT.getTime() + 600_000) });
     expect(again.result).toBe("skipped");
   });
 

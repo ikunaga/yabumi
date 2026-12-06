@@ -208,20 +208,22 @@ function Header({
 }
 
 // 上の数字のカード（見本 C の上の 4 つ）。いまあるもの（予約・投稿済み・下書き・送れなかった）だけ
-// period: 数えた期間（「12 月」「この週」）。base: /projects/<id>（「下書き」は下書きの一覧へ、「直していない失敗」はその投稿か概要の要確認へ）
+// period: 数えた期間（「12 月」「この週」）。base: /projects/<id>（「下書き」は下書きの一覧へ、「送れなかった投稿」はその投稿か概要の要確認へ）
 function StatCards({ stats, period, base }: { stats: CalendarStats; period: string; base: string }) {
   return (
     <div className="grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-sm:gap-2.5">
       <Metric label={`${period}の予約`} value={stats.scheduled} unit="本" />
       <Metric label={`${period}の送信済み`} value={stats.posted} unit="本" />
       <Metric label="下書き" value={stats.drafts} unit="本" href={`${base}/drafts`} />
-      {/* 送れなかった投稿は、いつのものでも直すか送り直すまで数える（週・月で区切ると、ほかの週の直していない失敗が見えなくなる）。
-          ほかのカード（この週の… / n 月の…）と範囲が違うことがわかる名前にする（2026-11-13 PMO2 の 3 回目の確認）。
+      {/* 送れなかった投稿は、いつのものでも、送り直すか取り消すまで数える（週・月で区切ると、ほかの週の送れなかった投稿が見えなくなる）。
+          見出しはほかの画面と同じ「送れなかった投稿」にし、ほかのカード（この週の… / n 月の…）と範囲が違うことは添え書きで伝える
+          （2026-11-13 PMO2 の 3 回目の確認。「直す」を使わない名前に 2026-12-06 PM の依頼で変えた）。
           押すと、1 件ならその投稿、2 件以上なら概要の「要確認」（開いた形）へ */}
       <Metric
-        label="直していない失敗"
+        label="送れなかった投稿"
         value={<span className={stats.failed > 0 ? "text-danger" : ""}>{stats.failed}</span>}
         unit="本"
+        note="いつの分も数える"
         href={stats.failed === 1 && stats.failedPostId ? `${base}/posts/${stats.failedPostId}` : stats.failed > 1 ? `${base}?attention=open#attention` : undefined}
         linkLabel={stats.failed === 1 ? "その投稿を見る" : "一覧を見る"}
       />

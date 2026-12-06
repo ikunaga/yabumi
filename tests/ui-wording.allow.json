@@ -56,11 +56,6 @@
    "long"
   ]
  },
- "src/app/(app)/projects/[id]/calendar/page.tsx": {
-  "直していない失敗": [
-   "naosu"
-  ]
- },
  "src/app/(app)/projects/[id]/connect/facebook/page.tsx": {
   "yabumi から Facebook に投稿できるのは、{…}だけです。個人のプロフィール（タイムライン）には投稿できません。": [
    "paren"

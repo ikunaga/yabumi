@@ -119,7 +119,7 @@ export function AttentionStrip({
   open,
 }: {
   projectId: string;
-  // はじめから開いておく（カレンダーの「直していない失敗」から来たとき。?attention=open）
+  // はじめから開いておく（カレンダーの「送れなかった投稿」から来たとき。?attention=open）
   open?: boolean;
   failed: PostRow[];
   overdue: PostRow[];

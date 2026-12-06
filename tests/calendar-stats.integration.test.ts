@@ -91,7 +91,7 @@ describe("カレンダーの数字", () => {
     expect(sep.posted).toBe(2);
     expect(sep.drafts).toBe(2);
     expect(sep.failed).toBe(1);
-    // カレンダーの「直していない失敗」から開く投稿（1 件のとき）
+    // カレンダーの「送れなかった投稿」から開く投稿（1 件のとき）
     expect(sep.failedPostId).toBe(failedPostId);
     // SNS ごとは、この月に予定した投稿の予約と投稿済み（送れなかったもの・下書き・送った日だけ 9 月のものは入れない）。多い順
     expect(sep.bySns).toEqual([

@@ -4,15 +4,18 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ballStops, rateText, type FunnelRate, type FunnelStage } from "@/lib/metrics/funnel";
 
 // 分析のファネルの図（2026-12-06 オーナーの依頼）。じょうごを上から粒が落ち、段ごとに止まる。
-// 粒の数は件数を対数で縮めた見た目の量で、件数は右の文字で出す。新しいライブラリは使わず SVG と CSS だけ。
+// 粒の数は件数を縮めた見た目の量で、件数は右の文字で出す。新しいライブラリは使わず SVG と CSS だけ。
 // 色はトークンのクラスだけ（グラフの主の色 info。朱は使わない）。動きを減らす設定のときは、粒を止まる段に並べた止まった図。
-// 画面に入るまでは動かさない（IntersectionObserver）。スマホは細いじょうごを別に描く（横にはみ出さない）
+// 粒は画面に入ったときに 1 回だけ落ち、全部が止まったらそのまま止めた図になる（最後の形は動きを減らす設定の図と同じ）。
+// ループすると、ずっと増えていくように見えた（2026-12-06 オーナーの指摘）。期間を変えて数が変わったときは、もう 1 回落とす。
+// スマホは細いじょうごを別に描く（横にはみ出さない）
 
 // 1 段の高さ（px。右の文字の行と同じ）。スマホは文字の列が細く折り返すので高くする
 const ROW_PC = 96;
 const ROW_SP = 120;
 const GAP = 10; // 段と段のすき間
-const DURATION = 4.8; // 1 粒が落ちて、止まった段にしばらくいて、消えるまで（秒）
+const FALL = 1.1; // 1 粒が落ちて、跳ねて止まるまで（秒）
+const SPREAD = 1.3; // 落ち始めを散らす幅（秒）。全部が止まるのは FALL + SPREAD = 2.4 秒
 
 // 決まった並びのゆらぎ（毎回同じ図になるように。0〜1）。整数の計算だけにする
 // （Math.sin は Node と Chrome で小数の末尾が違い、サーバーで描いた位置とずれて hydration が合わなくなった）
@@ -87,8 +90,7 @@ function Funnel({
                 {
                   "--y": `${round2(y)}px`,
                   // 段の順に並んでいるので、落ち始めを散らす（上の段の粒ばかりが続けて落ちないように）
-                  // 負の値にして、見え始めたときにはもう途中の粒が並んでいるようにする（はじめの数秒、空にしない）
-                  animationDelay: `${(-jitter(i, 3) * DURATION).toFixed(2)}s`,
+                  animationDelay: `${(jitter(i, 3) * SPREAD).toFixed(2)}s`,
                 } as React.CSSProperties
               }
             />
@@ -108,32 +110,41 @@ export function FunnelChart({ stages, rates }: { stages: FunnelStage[]; rates: F
       setRun(true);
       return;
     }
-    const io = new IntersectionObserver((entries) => setRun(entries.some((e) => e.isIntersecting)), { threshold: 0.2 });
+    // 1 回見えたら、それ以降は止めない（落ち切った図のまま。画面の外に出ても戻さない）
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setRun(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.2 },
+    );
     io.observe(el);
     return () => io.disconnect();
   }, []);
   const rateAfter = new Map(rates.map((r) => [r.from, r]));
+  // 数が変わったら（期間の切り替えなど）粒を描き直して、もう 1 回落とす
+  const replay = stages.map((s) => s.value ?? "-").join(",");
 
   return (
     <div ref={ref} data-run={run ? "1" : "0"} className="yb-funnel flex items-start gap-4 max-sm:gap-3">
       <style>{`
         @keyframes yb-funnel-drop {
           0% { transform: translateY(0); opacity: 0; animation-timing-function: cubic-bezier(.45,0,.9,.6); }
-          5% { opacity: 1; }
-          32% { transform: translateY(var(--y)); opacity: 1; animation-timing-function: ease-out; }
-          37% { transform: translateY(calc(var(--y) - 7px)); animation-timing-function: ease-in; }
-          42% { transform: translateY(var(--y)); opacity: 1; }
-          88% { transform: translateY(var(--y)); opacity: 1; }
-          100% { transform: translateY(var(--y)); opacity: 0; }
+          10% { opacity: 1; }
+          72% { transform: translateY(var(--y)); opacity: 1; animation-timing-function: ease-out; }
+          84% { transform: translateY(calc(var(--y) - 7px)); animation-timing-function: ease-in; }
+          100% { transform: translateY(var(--y)); opacity: 1; }
         }
-        .yb-funnel .yb-ball { opacity: 0; animation: yb-funnel-drop ${DURATION}s infinite both; animation-play-state: paused; }
+        .yb-funnel .yb-ball { animation: yb-funnel-drop ${FALL}s 1 both; animation-play-state: paused; }
         .yb-funnel[data-run="1"] .yb-ball { animation-play-state: running; }
         @media (prefers-reduced-motion: reduce) {
           .yb-funnel .yb-ball { animation: none; opacity: 1; transform: translateY(var(--y)); }
         }
       `}</style>
-      <Funnel stages={stages} width={300} row={ROW_PC} r={6} className="max-sm:hidden" />
-      <Funnel stages={stages} width={118} row={ROW_SP} r={4.5} className="sm:hidden" />
+      <Funnel key={`pc-${replay}`} stages={stages} width={300} row={ROW_PC} r={6} className="max-sm:hidden" />
+      <Funnel key={`sp-${replay}`} stages={stages} width={118} row={ROW_SP} r={4.5} className="sm:hidden" />
       <ol className="min-w-0 flex-1">
         {stages.map((s) => {
           const rate = rateAfter.get(s.key);

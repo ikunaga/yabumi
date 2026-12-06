@@ -44,7 +44,7 @@ export function ComposeStepBar({ c }: { c: Composer }) {
   const later = composeStep === 2 && chosen.length === 0;
   return (
     <div
-      className={`flex flex-col gap-1 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-[calc(var(--tabbar-h,64px)+env(safe-area-inset-bottom))] max-sm:z-10 max-sm:border-t max-sm:border-border max-sm:bg-surface max-sm:px-4 max-sm:py-2.5 ${keyboard ? "max-sm:hidden" : ""}`}
+      data-bottom-bar className={`flex flex-col gap-1 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-[calc(var(--tabbar-h,64px)+env(safe-area-inset-bottom))] max-sm:z-10 max-sm:border-t max-sm:border-border max-sm:bg-surface max-sm:px-4 max-sm:py-2.5 ${keyboard ? "max-sm:hidden" : ""}`}
     >
       <div className={`flex items-center gap-3 ${later ? "max-sm:flex-wrap max-sm:gap-y-2" : ""}`}>
         {prev ? (

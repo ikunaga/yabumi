@@ -344,3 +344,26 @@ rt {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
+
+/* 使い方のヘルプ（右下の「?」と、開いた窓。src/components/help/help-chat.tsx）の下からの位置。
+   スマホは、下のタブ（プロジェクトの中）と「＋ メモ」（data-fab）に重ならないよう、その上に置く。PC は右下 */
+.help-anchor {
+  --help-bottom: calc(env(safe-area-inset-bottom) + 20px);
+  bottom: max(var(--help-bottom), calc(var(--help-lift, 0px) + 12px));
+}
+@media (max-width: 639px) {
+  body:has([data-bottom-tabs]) .help-anchor {
+    --help-bottom: calc(env(safe-area-inset-bottom) + 86px);
+  }
+  body:has([data-fab="free"]) .help-anchor {
+    --help-bottom: calc(env(safe-area-inset-bottom) + 80px);
+  }
+  body:has([data-fab="tab"]) .help-anchor {
+    --help-bottom: calc(env(safe-area-inset-bottom) + 146px);
+  }
+}
+@media (min-width: 640px) {
+  .help-anchor {
+    --help-bottom: 24px;
+  }
+}

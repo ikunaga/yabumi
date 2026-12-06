@@ -1,14 +1,19 @@
+import { HelpChat } from "@/components/help/help-chat";
 import { ConsentPrompt } from "@/components/legal/consent-prompt";
 import { LegalNoticeBanner } from "@/components/legal/legal-notice-banner";
 import { NoteDraftOwner } from "@/components/notes/draft-owner";
+import { aiConfigured } from "@/lib/ai/anthropic";
 import { requireUser } from "@/lib/auth/user";
+import { helpFakeMode } from "@/lib/help/fake";
+import { LEGAL } from "@/lib/legal/info";
 import { hasConsented } from "@/lib/legal/consent";
 import { currentLegalVersion, effectiveDateLabel } from "@/lib/legal/version";
 import { createClient } from "@/lib/supabase/server";
 
 // ログイン後の画面。枠（プロジェクトの外の上部バー / プロジェクトの中の上の帯）は画面ごとに選ぶ。
 // いまの版の利用規約・プライバシーポリシーに同意していない方には、上に同意の帯を出す（決定 D31。使えなくはしない）。
-// その下に、規約・ポリシーの変更のお知らせの帯（施行日の前に、予定の変更があるときだけ。docs/architecture.md の 4.30）
+// その下に、規約・ポリシーの変更のお知らせの帯（施行日の前に、予定の変更があるときだけ。docs/architecture.md の 4.30）。
+// どの画面でも、右下に使い方のヘルプの「?」を出す（docs/design/help-chat.md）
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser();
   const consent = await consentState();
@@ -18,6 +23,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       {consent && <ConsentPrompt effectiveDate={effectiveDateLabel()} changed={consent.changed} />}
       <LegalNoticeBanner />
       {children}
+      <HelpChat ready={aiConfigured() || helpFakeMode()} contact={LEGAL.contact} />
     </div>
   );
 }

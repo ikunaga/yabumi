@@ -12,6 +12,7 @@ import { firstLine, postMeta, type PostMeta } from "./post-meta";
 import { arrivedUntil } from "@/lib/overview/numbers";
 import { loadConnectedStoreSources } from "./daily";
 import { storeEnd, storeWeekValue, type StoreSpan } from "./store-period";
+import { appStoreRevenue, proceedsOf } from "./app-store-revenue";
 
 // 数字の画面（docs/architecture.md の 4.22）の読み込み。合計はすべて DB の関数で出す（行を読んで足さない）
 
@@ -21,7 +22,19 @@ import { storeEnd, storeWeekValue, type StoreSpan } from "./store-period";
 // until: 遅れて届く数字（ダウンロード・ストアのページの閲覧）を、今日ではなくこの日（届いているいちばん新しい日）で終わる期間で数えたとき。
 // notArrived: ストアをつないでいるが、どのストアからもまだ届いていない（数は出さない。thisWeek・lastWeek は 0）
 // comparableFrom: noPrev のとき、前の期間と比べられるようになる日（わかるときだけ）
-export type WeekValue = { thisWeek: number; lastWeek: number; unit?: string; noPrev?: true; comparableFrom?: string; until?: string; notArrived?: true };
+// source: 課金の売上の出どころ。revenuecat は直近 28 日（期間を切り替えても変わらない）、app_store は届いている日で終わる期間の受け取り額
+// others: 課金の売上（App Store）で、主な通貨のほかに受け取った通貨ごとの額（いまの期間の分。換算しない）
+export type WeekValue = {
+  thisWeek: number;
+  lastWeek: number;
+  unit?: string;
+  noPrev?: true;
+  comparableFrom?: string;
+  until?: string;
+  notArrived?: true;
+  source?: "revenuecat" | "app_store";
+  others?: Record<string, number>;
+};
 export type KpiValues = Partial<Record<KpiKey, WeekValue>>;
 
 export type ClicksBySns = { sns: SnsKey | null; label: string; thisWeek: number; lastWeek: number; last30d: number };
@@ -53,6 +66,7 @@ export async function loadMetricsOverview(projectId: string, db?: SupabaseClient
     { count: revenueCatDays },
     { data: outcomeRows, error: e7 },
     { data: firstOutcome },
+    appStoreRevenueValue,
   ] = await Promise.all([
     supabase.rpc("metrics_period_totals", { p_project_id: projectId, p_today: today, p_days: days }),
     supabase.rpc("link_clicks_by_sns_period", { p_project_id: projectId, p_today: today, p_days: days }),
@@ -65,6 +79,8 @@ export async function loadMetricsOverview(projectId: string, db?: SupabaseClient
     // 手で記録した成果（決定 D34）。直近の期間とその前の期間の分
     supabase.from("project_outcomes_daily").select("day, count").eq("project_id", projectId).gte("day", addDays(today, -(days * 2 - 1))),
     supabase.from("project_outcomes_daily").select("day").eq("project_id", projectId).order("day").limit(1).maybeSingle(),
+    // RevenueCat をつないでいないときの課金の売上（App Store の受け取り額）
+    loadAppStoreRevenue(supabase, projectId, today, days),
   ]);
   if (e1) throw e1;
   if (e2) throw e2;
@@ -118,9 +134,12 @@ export async function loadMetricsOverview(projectId: string, db?: SupabaseClient
             return { outcomes: { thisWeek: outcomeNow, lastWeek: known ? outcomePrev : outcomeNow, ...(known ? {} : { noPrev: true as const, ...(firstOutcome ? { comparableFrom: addDays(firstOutcome.day, days * 2 - 1) } : {}) }) } };
           })()
         : {}),
+      // 課金の売上: RevenueCat があればその直近 28 日、なければ App Store の受け取り額（手数料を引いたあと。2026-12-06 PM の依頼）
       ...(sources.has("revenuecat") && t?.revenue_latest != null
-        ? { revenue: { thisWeek: Number(t.revenue_latest), lastWeek: Number(t.revenue_week_ago ?? t.revenue_latest), unit: t.revenue_currency ?? "JPY" } }
-        : {}),
+        ? { revenue: { thisWeek: Number(t.revenue_latest), lastWeek: Number(t.revenue_week_ago ?? t.revenue_latest), unit: t.revenue_currency ?? "JPY", source: "revenuecat" as const } }
+        : appStoreRevenueValue
+          ? { revenue: appStoreRevenueValue }
+          : {}),
     },
     clicksBySns,
     topPosts,
@@ -173,6 +192,21 @@ export async function loadStoreTotals(supabase: SupabaseClient<Database>, projec
     return t ? { now: Number(t.page_views_now ?? 0), prev: Number(t.page_views_prev ?? 0) } : null;
   });
   return { ...(downloads ? { downloads } : {}), ...(pageViews ? { store_page_views: pageViews } : {}) };
+}
+
+// App Store の課金の受け取り額（届いている日で終わる days 日とその前の days 日。通貨ごと。src/lib/metrics/app-store-revenue.ts）。
+// 取り込んだことがなければ undefined
+export async function loadAppStoreRevenue(supabase: SupabaseClient<Database>, projectId: string, today: string, days: MetricsPeriod): Promise<WeekValue | undefined> {
+  const [recent, first, connected] = await Promise.all([
+    supabase.from("store_daily").select("day, values").eq("project_id", projectId).eq("source", "app_store").gte("day", addDays(today, -(days * 2 + 59))),
+    supabase.from("store_daily").select("day").eq("project_id", projectId).eq("source", "app_store").order("day").limit(1).maybeSingle(),
+    loadConnectedStoreSources(supabase, projectId),
+  ]);
+  if (recent.error) throw recent.error;
+  if (first.error) throw first.error;
+  const rows = recent.data ?? [];
+  const until = arrivedUntil(rows.map((r) => ({ day: r.day, source: "app_store" })), ["app_store"], connected);
+  return appStoreRevenue(rows.map((r) => ({ day: r.day, proceeds: proceedsOf(r.values) })), { since: first.data?.day ?? null, until }, today, days);
 }
 
 export type ManualTargetRow = {

@@ -25,6 +25,7 @@ import { hitText, type WinnerHit } from "@/lib/metrics/winners";
 import { loadWinners } from "@/lib/metrics/winners-queries";
 import { campaignTotal, sumPlayUtm, utmEnd, type PlayUtmTotals } from "@/lib/metrics/play-utm";
 import { compareLabel, NOT_ARRIVED, notComparedNote, periodLabel } from "@/lib/metrics/store-period";
+import { APP_STORE_NET, formatMoney, othersLine } from "@/lib/metrics/app-store-revenue";
 import { confirmedUntil, MIN_DAYS, POST_EFFECT_DAYS, postEffect, type PostEffect } from "@/lib/metrics/post-effect";
 import type { PostMeta } from "@/lib/metrics/post-meta";
 import { chosenKpis, clickLabel, KPIS, KPI_KEYS, type KpiKey } from "@/lib/metrics/kpis";
@@ -66,13 +67,28 @@ const CHARTS = {
   downloads: { label: "ダウンロード", unit: "件" },
   page_views: { label: "ストアのページの閲覧", unit: "回" },
   outcomes: { label: "手で記録した成果", unit: "件" },
+  // App Store の課金の件数（2026-12-06 PM の依頼。投稿ではないので「件」）
+  iap: { label: "課金の件数", unit: "件" },
 } as const;
 type ChartKey = keyof typeof CHARTS;
+
+// 課金の売上の「?」の説明（つないでいるほうに合わせる。2026-12-06 PM の依頼）
+const REVENUE_MEANING = {
+  revenuecat: "RevenueCat の数字です。7 日・30 日を選んでも、直近 28 日の額です。ストアの手数料を引く前の額です。",
+  app_store: "App Store で売れた分から、Apple の手数料を引いた額です。買われた日で数えます。入金はあとからで、日も額もずれます。円以外で売れた分は、円にせず別の行に出します。",
+} as const;
 
 // 追いかける数字のカード（見本 A の数字のカード）。数字がまだ出せないものは、数字の代わりに出す方法（つなぐ）を出す
 function KpiCard({ k, value, projectId, days, productType }: { k: KpiKey; value?: WeekValue; projectId: string; days: MetricsPeriod; productType: string }) {
   // 行き先へのクリックは、アプリなら「ストアへのクリック」（決定 D34）。投稿した回数は、概要と同じ「SNS への投稿」（SNS ごとに数える。2026-11-13 PMO2 の確かめ）
-  const def = k === "link_clicks" ? { ...KPIS[k], label: clickLabel(productType) } : k === "posts" ? { ...KPIS[k], label: "SNS への投稿" } : KPIS[k];
+  const def =
+    k === "link_clicks"
+      ? { ...KPIS[k], label: clickLabel(productType) }
+      : k === "posts"
+        ? { ...KPIS[k], label: "SNS への投稿" }
+        : k === "revenue" && value?.source
+          ? { ...KPIS[k], meaning: REVENUE_MEANING[value.source] }
+          : KPIS[k];
   const label = (
     <span className="inline-flex items-center gap-1.5">
       {def.term ? <Term k={def.term}>{def.label}</Term> : def.label}
@@ -101,14 +117,17 @@ function KpiCard({ k, value, projectId, days, productType }: { k: KpiKey; value?
       ),
     );
   }
-  const shown = value.unit ? (value.unit === "JPY" ? `¥${formatCount(Math.round(value.thisWeek))}` : `${formatCount(value.thisWeek)} ${value.unit}`) : formatCount(value.thisWeek);
+  const shown = value.unit ? formatMoney(value.thisWeek, value.unit) : formatCount(value.thisWeek);
   const delta = value.noPrev ? null : pctChange(value.thisWeek, value.lastWeek);
-  // 売上は RevenueCat の 28 日の数字だけなので、期間を切り替えても 28 日のまま
-  // ダウンロード・ストアのページの閲覧は、届いている日で終わる期間なら「10/30 までの 7 日・その前の 7 日比」
-  const period = value.unit ? "直近 28 日" : periodLabel(days, value.until);
-  const before = value.unit ? "1 週間前比" : compareLabel(days, value.until);
-  const zeroBefore = value.until ? `その前の ${days} 日` : days === 7 && !value.unit ? "先週" : "前";
-  const note = value.noPrev ? `${period}・${notComparedNote(value.unit ? 28 : days, value.comparableFrom)}` : delta !== null ? `${period}・${before}` : value.lastWeek === 0 && value.thisWeek > 0 ? `${period}・${zeroBefore}は 0` : period;
+  // 売上が RevenueCat のときは 28 日の数字だけなので、期間を切り替えても 28 日のまま。
+  // App Store の受け取り額・ダウンロード・ストアのページの閲覧は、届いている日で終わる期間なら「10/30 までの 7 日・その前の 7 日比」
+  const fixed28 = Boolean(value.unit) && value.source !== "app_store";
+  const period = fixed28 ? "直近 28 日" : periodLabel(days, value.until);
+  const before = fixed28 ? "1 週間前比" : compareLabel(days, value.until);
+  const zeroBefore = value.until ? `その前の ${days} 日` : days === 7 && !fixed28 ? "先週" : "前";
+  const note = value.noPrev ? `${period}・${notComparedNote(fixed28 ? 28 : days, value.comparableFrom)}` : delta !== null ? `${period}・${before}` : value.lastWeek === 0 && value.thisWeek > 0 ? `${period}・${zeroBefore}は 0` : period;
+  const others = othersLine(value.others);
+  const net = value.source === "app_store" ? APP_STORE_NET : null;
   if (value.notArrived) {
     return frame(
       <>
@@ -124,6 +143,8 @@ function KpiCard({ k, value, projectId, days, productType }: { k: KpiKey; value?
         {delta !== null && <Delta value={delta} unit="%" />}
         <span>{note}</span>
       </p>
+      {net && <p className="mt-0.5 text-[14px] text-faint">{net}</p>}
+      {others && <p className="num mt-0.5 text-[14px] text-faint">{others}</p>}
     </>,
   );
 }
@@ -246,12 +267,14 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
     ...(daily.outcomes.length ? { outcomes: daily.outcomes } : {}),
     ...(hasDownloads ? { downloads: daily.downloads } : {}),
     ...(isApp && overview.kpiValues.store_page_views ? { page_views: daily.pageViews } : {}),
+    // 課金の件数は App Store を取り込んでいるときだけ（Google Play の行には課金の数がない）
+    ...(isApp && daily.stores.includes("app_store") ? { iap: daily.iap } : {}),
   };
   const chartKeys = Object.keys(series) as ChartKey[];
   const fallback: ChartKey = series.downloads ? "downloads" : "clicks";
   const current: ChartKey = typeof chart === "string" && chart in series ? (chart as ChartKey) : fallback;
   // 遅れて届く数字の、届いているいちばん新しい日（ほかの数字は undefined）
-  const arrived = current === "downloads" ? daily.arrived.downloads : current === "page_views" ? daily.arrived.pageViews : undefined;
+  const arrived = current === "downloads" ? daily.arrived.downloads : current === "page_views" ? daily.arrived.pageViews : current === "iap" ? daily.arrived.iap : undefined;
   // 棒も届いている日で終わる期間にそろえる（カードの「10/30 までの 7 日」と同じ。まだ届いていない日は棒の下に 1 行で書く）
   const win = chartWindow(series[current] ?? [], today, chartDays, arrived);
   const rows = win?.rows ?? [];

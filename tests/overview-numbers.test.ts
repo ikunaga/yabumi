@@ -74,6 +74,13 @@ describe("概要: 数字のカード 4 枚（出せるものから。準備中�
     const cards = pickOverviewCards({ ...empty, downloads: { thisWeek: 0, lastWeek: 0 }, clicks: [], kpis: ["revenue"], kpiValues: { revenue: { thisWeek: 12000, lastWeek: 10000, unit: "JPY" } } });
     expect(cards[3]).toMatchObject({ kpi: "revenue", currency: "JPY", deltaPct: 20, note: "直近 28 日・1 週間前比" });
   });
+
+  it("売上が App Store の受け取り額なら、届いている日で終わる 30 日で出し、手数料を引いた額であることと、ほかの通貨を添える", () => {
+    const revenue = { thisWeek: 360, lastWeek: 300, unit: "JPY", source: "app_store" as const, until: "2026-12-03", others: { USD: 1.5 } };
+    const cards = pickOverviewCards({ ...empty, downloads: { thisWeek: 0, lastWeek: 0 }, clicks: [], kpis: ["revenue"], kpiValues: { revenue } });
+    // 概要はほかのカードと同じ 30 日（読み込みで 30 日の値を渡す）
+    expect(cards[3]).toMatchObject({ kpi: "revenue", value: 360, currency: "JPY", deltaPct: 20, note: "12/3 までの 30 日・その前の 30 日比", subnote: "Apple の手数料を引いた額\n円以外で売れた分: USD 1.5" });
+  });
 });
 
 describe("概要: Google Play が数えた SNS からの DL", () => {

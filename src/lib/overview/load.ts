@@ -1,6 +1,6 @@
 import "server-only";
 import type { KpiKey } from "@/lib/metrics/kpis";
-import { loadMetricsOverview, loadStoreTotals, type ClicksBySns, type MetricsOverview, type WeekValue } from "@/lib/metrics/queries";
+import { loadAppStoreRevenue, loadMetricsOverview, loadStoreTotals, type ClicksBySns, type MetricsOverview, type WeekValue } from "@/lib/metrics/queries";
 import { countUnsentDrafts } from "@/lib/posts/drafts";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, toYmd } from "@/lib/time";
@@ -31,7 +31,7 @@ export type OverviewNumbers = {
 export async function loadOverviewNumbers(projectId: string, kpis: KpiKey[], projectSince?: string, productType?: string): Promise<OverviewNumbers> {
   const supabase = await createClient();
   const today = toYmd(new Date());
-  const [overview, store30, daily, links, scheduled, drafts] = await Promise.all([
+  const [overview, store30, daily, links, scheduled, drafts, revenue30] = await Promise.all([
     loadMetricsOverview(projectId, supabase),
     // ダウンロードのカードは、届いている日で終わる 30 日とその前の 30 日
     loadStoreTotals(supabase, projectId, today, OVERVIEW_DAYS),
@@ -48,6 +48,8 @@ export async function loadOverviewNumbers(projectId: string, kpis: KpiKey[], pro
       .eq("post_targets.status", "pending"),
     // 下書き: 予約していない投稿のうち、どこにも送っていないもの（今すぐ送った投稿は下書きの状態のまま送られる。src/lib/posts/drafts.ts）
     countUnsentDrafts(supabase, projectId),
+    // 課金の売上が App Store の受け取り額のときも、ダウンロードと同じ 30 日（ほかのカードとそろえる。2026-12-06 ja-copy-reviewer の指摘）
+    loadAppStoreRevenue(supabase, projectId, today, OVERVIEW_DAYS),
   ]);
   if (links.error) throw links.error;
   if (scheduled.error) throw scheduled.error;
@@ -74,7 +76,7 @@ export async function loadOverviewNumbers(projectId: string, kpis: KpiKey[], pro
     scheduledCount: scheduled.count ?? 0,
     draftCount,
     kpis,
-    kpiValues: overview.kpiValues,
+    kpiValues: overview.kpiValues.revenue?.source === "app_store" && revenue30 ? { ...overview.kpiValues, revenue: revenue30 } : overview.kpiValues,
     since: { clicks: daily.linksSince, posts: projectSince },
     playSnsDl: playConnected ? (playEnd ? { value: sumPlayUtm(daily.playUtm, addDays(playEnd, -(OVERVIEW_DAYS - 1)), playEnd).total, ...(playEnd < today ? { until: playEnd } : {}) } : { value: 0, notArrived: true as const }) : null,
   });

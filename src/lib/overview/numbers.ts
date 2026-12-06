@@ -1,4 +1,5 @@
 // 概要の数字（見本 A。docs/architecture.md の 4.31）。読み込みは load.ts、ここは並べ方を決めるだけ（テストできるように DB を触らない）
+import { APP_STORE_NET, othersLine } from "@/lib/metrics/app-store-revenue";
 import { clickLabel, KPIS, type KpiKey } from "@/lib/metrics/kpis";
 import type { KpiValues, WeekValue } from "@/lib/metrics/queries";
 import { compareLabel, NOT_ARRIVED, notComparedNote, periodLabel } from "@/lib/metrics/store-period";
@@ -138,6 +139,14 @@ export function pickOverviewCards(input: OverviewInput, max = 4): OverviewCard[]
     // ストアのページの閲覧は遅れて届く（届いている日で終わる 7 日。比べるかは読み込みで決めてある）
     if (k === "store_page_views") {
       cards.push(delayedCard({ key: "kpi", kpi: k, label: KPIS[k].label }, raw, 7));
+      continue;
+    }
+    // 課金の売上が App Store の受け取り額のときは、ダウンロードと同じ遅れて届く 30 日（読み込みで 30 日の値に替えてある）。
+    // 手数料を引いた額であることと、円にしないほかの通貨を、下に 1 行ずつ添える（分析の画面と同じ）
+    if (k === "revenue" && raw.source === "app_store") {
+      const card = delayedCard({ key: "kpi", kpi: k, label: KPIS[k].label }, raw, OVERVIEW_DAYS);
+      const subnote = [card.subnote, APP_STORE_NET, othersLine(raw.others)].filter(Boolean).join("\n");
+      cards.push({ ...card, currency: raw.unit, subnote });
       continue;
     }
     const v = raw;

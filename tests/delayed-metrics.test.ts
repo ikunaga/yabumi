@@ -99,6 +99,15 @@ describe("AI に渡す数字", () => {
     expect(noPrev).toContain("比べない");
     expect(noPrev).not.toContain("その前の 7 日 40");
   });
+
+  it("課金の売上: App Store の受け取り額は届いている日で終わる 7 日と通貨で書き、ほかの通貨は比べない。RevenueCat はいまの値と 1 週間前", () => {
+    const line = kpiLine({ kpi: "revenue", thisWeek: 360, lastWeek: 300, unit: "JPY", source: "app_store", until: "2026-12-03", others: { USD: 1.5 } });
+    expect(line).toContain("App Store の受け取り額");
+    expect(line).toContain("2026-12-03 までの 7 日");
+    expect(line).toContain("360 JPY、その前の 7 日 300 JPY");
+    expect(line).toContain("ほかの通貨で 1.5 USD、これは比べない");
+    expect(kpiLine({ kpi: "revenue", thisWeek: 5400, lastWeek: 5000, unit: "JPY", source: "revenuecat" })).toBe("課金の売上（revenue）: いま 5400 JPY、1 週間前 5000");
+  });
 });
 
 describe("日ごとの棒の期間（chartWindow）", () => {

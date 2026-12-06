@@ -218,11 +218,23 @@ export function turnsLines(turns: number | undefined): string[] {
   ];
 }
 
-export type KpiNumber = { thisWeek: number; lastWeek: number; noPrev?: true; until?: string; notArrived?: true };
-export type KpiLineInput = { kpi: KpiKey; thisWeek: number | null; lastWeek: number | null; noPrev?: true; until?: string; notArrived?: true };
+// unit・source・others: 課金の売上のとき（通貨・出どころ・主な通貨のほかの通貨。src/lib/metrics/queries.ts の WeekValue）
+type RevenueParts = { unit?: string; source?: "revenuecat" | "app_store"; others?: Record<string, number> };
+export type KpiNumber = { thisWeek: number; lastWeek: number; noPrev?: true; until?: string; notArrived?: true } & RevenueParts;
+export type KpiLineInput = { kpi: KpiKey; thisWeek: number | null; lastWeek: number | null; noPrev?: true; until?: string; notArrived?: true } & RevenueParts;
 
 export function kpiLineInput(kpi: KpiKey, v: KpiNumber | undefined): KpiLineInput {
-  return { kpi, thisWeek: v?.thisWeek ?? null, lastWeek: v?.lastWeek ?? null, ...(v?.noPrev ? { noPrev: true } : {}), ...(v?.until ? { until: v.until } : {}), ...(v?.notArrived ? { notArrived: true } : {}) };
+  return {
+    kpi,
+    thisWeek: v?.thisWeek ?? null,
+    lastWeek: v?.lastWeek ?? null,
+    ...(v?.noPrev ? { noPrev: true } : {}),
+    ...(v?.until ? { until: v.until } : {}),
+    ...(v?.notArrived ? { notArrived: true } : {}),
+    ...(v?.unit ? { unit: v.unit } : {}),
+    ...(v?.source ? { source: v.source } : {}),
+    ...(v?.others && Object.keys(v.others).length ? { others: v.others } : {}),
+  };
 }
 
 // フォロワーと課金は「いまの値と 1 週間前の値」、ほかは「直近 7 日とその前の 7 日の合計」（4.22 の数字の画面と同じ）。
@@ -231,7 +243,17 @@ export function kpiLine(k: KpiLineInput): string {
   const name = `${KPIS[k.kpi].label}（${k.kpi}）`;
   if (k.notArrived) return `${name}: ストアからまだ届いていない（ストアの数字は数日遅れて届く。0 ではないので、増減を語らない）`;
   if (k.thisWeek === null) return `${name}: まだ数えていない`;
-  if (k.kpi === "followers" || k.kpi === "revenue") return `${name}: いま ${k.thisWeek}、1 週間前 ${k.noPrev ? "（記録がまだない）" : (k.lastWeek ?? k.thisWeek)}`;
+  // 課金の売上が App Store の受け取り額のときは、ダウンロードと同じ「届いている日で終わる 7 日」。通貨は換算しない
+  if (k.kpi === "revenue" && k.source === "app_store") {
+    const cur = k.unit ?? "JPY";
+    const others = Object.entries(k.others ?? {}).map(([c, n]) => `${n} ${c}`).join("・");
+    const what = `${name}。App Store の受け取り額で、手数料を引いたあと。通貨は換算しない`;
+    const period = k.until ? `${k.until} までの 7 日` : "直近 7 日";
+    const late = k.until ? "。ストアの数字は数日遅れて届くため、届いている日で終わる 7 日" : "";
+    const prev = k.noPrev ? "その前の 7 日はまだ数え始める前なので比べない" : `その前の 7 日 ${k.lastWeek ?? 0} ${cur}`;
+    return `${what}: ${period} ${k.thisWeek} ${cur}、${prev}${others ? `。ほかの通貨で ${others}、これは比べない` : ""}${late}`;
+  }
+  if (k.kpi === "followers" || k.kpi === "revenue") return `${name}: いま ${k.thisWeek}${k.kpi === "revenue" && k.unit ? ` ${k.unit}` : ""}、1 週間前 ${k.noPrev ? "（記録がまだない）" : (k.lastWeek ?? k.thisWeek)}`;
   const period = k.until ? `${k.until} までの 7 日（ストアの数字は数日遅れて届くため、届いている ${k.until} で終わる 7 日。それより後の日はまだ数えていない）` : "直近 7 日";
   if (k.noPrev) return `${name}: ${period} ${k.thisWeek}、その前の 7 日はまだ数え始める前（比べない）`;
   return `${name}: ${period} ${k.thisWeek}、その前の 7 日 ${k.lastWeek ?? 0}`;

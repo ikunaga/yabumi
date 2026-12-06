@@ -137,7 +137,8 @@ describe("いまつないでいるストアの中だけで届いた日を決め�
   it("日ごとの数（loadDailyNumbers）の届いた日も同じ", async () => {
     const { loadDailyNumbers } = await import("@/lib/metrics/daily");
     const d = await loadDailyNumbers(alice, liveProjectId, today(), 60);
-    expect(d.arrived).toEqual({ downloads: ymdAgo(1), pageViews: null });
-    expect((await loadDailyNumbers(alice, projectId, today(), 60)).arrived).toEqual({ downloads: ymdAgo(3), pageViews: ymdAgo(3) });
+    expect(d.arrived).toEqual({ downloads: ymdAgo(1), pageViews: null, iap: ymdAgo(1) });
+    // 課金の件数は App Store の分だけで決める（Google Play が 3 日前までしか届いていなくても、App Store の 1 日前まで）
+    expect((await loadDailyNumbers(alice, projectId, today(), 60)).arrived).toEqual({ downloads: ymdAgo(3), pageViews: ymdAgo(3), iap: ymdAgo(1) });
   });
 });

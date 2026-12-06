@@ -28,7 +28,7 @@ export type OverviewCard = {
   notArrived?: true;
   // 添え書き（「前の 30 日比」「予約中の投稿 3 件」「直近 7 日・先週比」）
   note?: string;
-  // 添え書きの下に小さく出す 1 行（前と比べられないときの「比べは 1/19 から」）
+  // 添え書きの下に小さく出す 1 行（前と比べられないときの「前の 30 日との比較は 1/19 から」）
   subnote?: string;
 };
 
@@ -99,7 +99,7 @@ function compared(key: "downloads" | "link_clicks" | "posts", label: string, row
   const period = periodLabel(OVERVIEW_DAYS);
   if (!prevKnown(since, today)) {
     const from = since ? addDays(since, OVERVIEW_DAYS * 2 - 1) : undefined;
-    return { key, label, value: now, unit, deltaPct: null, note: period, subnote: notComparedNote(OVERVIEW_DAYS, from) };
+    return { key, label, value: now, unit, deltaPct: null, note: period, subnote: notComparedNote(OVERVIEW_DAYS, from, today) };
   }
   const deltaPct = pctChange(now, before);
   const cmp = deltaPct === null ? (before === 0 && now > 0 ? `前の ${OVERVIEW_DAYS} 日は 0` : null) : compareLabel(OVERVIEW_DAYS);
@@ -108,10 +108,10 @@ function compared(key: "downloads" | "link_clicks" | "posts", label: string, row
 
 // 遅れて届く数字（ダウンロード・ストアのページの閲覧）のカード。届いている日で終わる期間なら「10/30 までの 30 日・その前の 30 日比」と終わりの日を書く。
 // 今日まで届いているときは「直近 30 日・前の 30 日比」（何日分の数かを、いつも書く。2026-11-21 オーナーの指摘）
-function delayedCard(base: Pick<OverviewCard, "key" | "kpi" | "label">, v: WeekValue, days: number): OverviewCard {
+function delayedCard(base: Pick<OverviewCard, "key" | "kpi" | "label">, v: WeekValue, days: number, today: string): OverviewCard {
   if (v.notArrived) return { ...base, value: 0, notArrived: true, deltaPct: null, note: NOT_ARRIVED };
   const prefix = `${periodLabel(days, v.until)}・`;
-  if (v.noPrev) return { ...base, value: v.thisWeek, deltaPct: null, note: periodLabel(days, v.until), subnote: notComparedNote(days, v.comparableFrom) };
+  if (v.noPrev) return { ...base, value: v.thisWeek, deltaPct: null, note: periodLabel(days, v.until), subnote: notComparedNote(days, v.comparableFrom, today) };
   const deltaPct = pctChange(v.thisWeek, v.lastWeek);
   const zero = v.lastWeek === 0 && v.thisWeek > 0 ? `${v.until ? "その" : ""}前の ${days} 日は 0` : null;
   const note = deltaPct !== null ? `${prefix}${compareLabel(days, v.until)}` : zero ? `${prefix}${zero}` : periodLabel(days, v.until);
@@ -124,7 +124,7 @@ function delayedCard(base: Pick<OverviewCard, "key" | "kpi" | "label">, v: WeekV
 export function pickOverviewCards(input: OverviewInput, max = 4): OverviewCard[] {
   const { today } = input;
   const cards: OverviewCard[] = [];
-  if (input.downloads) cards.push(delayedCard({ key: "downloads", label: "ダウンロード" }, input.downloads, OVERVIEW_DAYS));
+  if (input.downloads) cards.push(delayedCard({ key: "downloads", label: "ダウンロード" }, input.downloads, OVERVIEW_DAYS, input.today));
   if (input.clicks) cards.push(compared("link_clicks", clickLabel(input.productType), input.clicks, today, input.since?.clicks));
   const postsAt = cards.length;
   // SNS ごとに数える（1 本の投稿を 2 つの SNS に出すと 2 本。分析・伴走・ロードマップの「投稿した回数」と同じ）。
@@ -138,13 +138,13 @@ export function pickOverviewCards(input: OverviewInput, max = 4): OverviewCard[]
     if (!raw) continue;
     // ストアのページの閲覧は遅れて届く（届いている日で終わる 7 日。比べるかは読み込みで決めてある）
     if (k === "store_page_views") {
-      cards.push(delayedCard({ key: "kpi", kpi: k, label: KPIS[k].label }, raw, 7));
+      cards.push(delayedCard({ key: "kpi", kpi: k, label: KPIS[k].label }, raw, 7, input.today));
       continue;
     }
     // 課金の売上が App Store の受け取り額のときは、ダウンロードと同じ遅れて届く 30 日（読み込みで 30 日の値に替えてある）。
     // 手数料を引いた額であることと、円にしないほかの通貨を、下に 1 行ずつ添える（分析の画面と同じ）
     if (k === "revenue" && raw.source === "app_store") {
-      const card = delayedCard({ key: "kpi", kpi: k, label: KPIS[k].label }, raw, OVERVIEW_DAYS);
+      const card = delayedCard({ key: "kpi", kpi: k, label: KPIS[k].label }, raw, OVERVIEW_DAYS, input.today);
       const subnote = [card.subnote, APP_STORE_NET, othersLine(raw.others)].filter(Boolean).join("\n");
       cards.push({ ...card, currency: raw.unit, subnote });
       continue;
@@ -159,7 +159,7 @@ export function pickOverviewCards(input: OverviewInput, max = 4): OverviewCard[]
       // 売上は 28 日の合計、ほかは直近 7 日（分析の画面と同じ値）
       deltaPct: v.noPrev ? null : pctChange(v.thisWeek, v.lastWeek),
       note: v.noPrev ? (v.unit ? "直近 28 日" : "直近 7 日") : v.unit ? "直近 28 日・1 週間前比" : "直近 7 日・先週比",
-      ...(v.noPrev ? { subnote: notComparedNote(v.unit ? 28 : 7, v.comparableFrom) } : {}),
+      ...(v.noPrev ? { subnote: notComparedNote(v.unit ? 28 : 7, v.comparableFrom, input.today) } : {}),
     });
   }
 
@@ -231,15 +231,17 @@ export function arrivedUntil(rows: { day: string; source: string }[], sources: r
   return ends.sort()[0] ?? null;
 }
 
-// 見出しの右に足す、いちばん新しい日の数。いつも届く数字は「今日 N」、遅れて届く数字は届いている日まで「最新 11/1: N」
-export function latestAside(rows: Daily[], arrived?: string | null): string {
+// 見出しの右に足す、いちばん新しい日の数。いつも届く数字は「今日 N」、遅れて届く数字は届いている日まで「最新 11/1: N」。
+// unit を渡すと数のあとに付ける（「最新 12/5: 1 件」。何の数かがわかるように。2026-12-06 ja-copy-reviewer の指摘・PM の依頼）
+export function latestAside(rows: Daily[], arrived?: string | null, unit?: string): string {
   const last = rows.at(-1);
   if (!last) return "";
-  if (arrived === undefined) return `今日 ${last.value.toLocaleString("ja-JP")}`;
+  const n = (v: number) => `${v.toLocaleString("ja-JP")}${unit ? ` ${unit}` : ""}`;
+  if (arrived === undefined) return `今日 ${n(last.value)}`;
   if (arrived === null) return "まだ届いていません";
-  if (arrived >= last.day) return `最新 ${shortDay(last.day)}: ${last.value.toLocaleString("ja-JP")}`;
+  if (arrived >= last.day) return `最新 ${shortDay(last.day)}: ${n(last.value)}`;
   const r = rows.find((x) => x.day === arrived);
-  return r ? `最新 ${shortDay(r.day)}: ${r.value.toLocaleString("ja-JP")}` : `最新 ${shortDay(arrived)}`;
+  return r ? `最新 ${shortDay(r.day)}: ${n(r.value)}` : `最新 ${shortDay(arrived)}`;
 }
 
 // 日ごとの棒の期間。遅れて届く数字（arrived を渡したとき）は、届いている日で終わる days 日にそろえる（大きな数字・カードの「10/30 までの 7 日」と同じ期間。

@@ -125,7 +125,7 @@ function KpiCard({ k, value, projectId, days, productType }: { k: KpiKey; value?
   const period = fixed28 ? "直近 28 日" : periodLabel(days, value.until);
   const before = fixed28 ? "1 週間前比" : compareLabel(days, value.until);
   const zeroBefore = value.until ? `その前の ${days} 日` : days === 7 && !fixed28 ? "先週" : "前";
-  const note = value.noPrev ? `${period}・${notComparedNote(fixed28 ? 28 : days, value.comparableFrom)}` : delta !== null ? `${period}・${before}` : value.lastWeek === 0 && value.thisWeek > 0 ? `${period}・${zeroBefore}は 0` : period;
+  const note = value.noPrev ? `${period}・${notComparedNote(fixed28 ? 28 : days, value.comparableFrom, toYmd(new Date()))}` : delta !== null ? `${period}・${before}` : value.lastWeek === 0 && value.thisWeek > 0 ? `${period}・${zeroBefore}は 0` : period;
   const others = othersLine(value.others);
   const net = value.source === "app_store" ? APP_STORE_NET : null;
   if (value.notArrived) {
@@ -351,7 +351,7 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
       <Columns
         main={
           <>
-            <Panel title="日ごとの数" aside={win ? `${win.until ? "" : `直近 ${chartDays} 日 / `}合計 ${formatCount(total)} / ${latestAside(rows, arrived)}` : NOT_ARRIVED}>
+            <Panel title="日ごとの数" aside={win ? `${win.until ? "" : `直近 ${chartDays} 日 / `}合計 ${formatCount(total)} ${CHARTS[current].unit} / ${latestAside(rows, arrived, CHARTS[current].unit)}` : NOT_ARRIVED}>
               <nav className={`${tabListClass} mb-4`} aria-label="グラフの数字">
                 {chartKeys.map((k) => (
                   <Link key={k} href={`?chart=${k}${days === 30 ? "&days=30" : ""}`} scroll={false} replace aria-current={k === current ? "page" : undefined} className={`${tabClass(k === current)} hover:no-underline`}>

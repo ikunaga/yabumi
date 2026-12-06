@@ -93,7 +93,7 @@ describe("概要: Google Play が数えた SNS からの DL", () => {
 });
 
 describe("概要: 前の期間が数え始める前なら比べない", () => {
-  it("短縮リンクを作った日・ストアを取り込み始めた日・プロジェクトを作った日が前の 30 日の始まりより後なら「比べは 〇/〇 から」", () => {
+  it("短縮リンクを作った日・ストアを取り込み始めた日・プロジェクトを作った日が前の 30 日の始まりより後なら「前の 30 日との比較は 〇/〇 から」", () => {
     const cards = pickOverviewCards({
       ...empty,
       downloads: { thisWeek: 10, lastWeek: 10, noPrev: true },
@@ -102,12 +102,13 @@ describe("概要: 前の期間が数え始める前なら比べない", () => {
       since: { clicks: addDays(today, -5), posts: addDays(today, -5) },
     });
     // 比べられるのは、数え始めた日から 60 日目（5 日前 + 59 日）。ストアは数え始めた日がここではわからない
-    const [, m, d] = addDays(today, 54).split("-");
+    const [y, m, d] = addDays(today, 54).split("-");
+    const year = y !== today.slice(0, 4) ? `${Number(y)}/` : "";
     expect(cards[0]).toMatchObject({ deltaPct: null, note: "直近 30 日", subnote: "前の 30 日の記録はまだありません" });
-    for (const c of cards.slice(1, 3)) expect(c).toMatchObject({ deltaPct: null, note: "直近 30 日", subnote: `比べは ${Number(m)}/${Number(d)} から` });
-    // 年をまたいでも月日だけ（来年の 1 月だとわかる。2026-11-21 PM の判断）
+    for (const c of cards.slice(1, 3)) expect(c).toMatchObject({ deltaPct: null, note: "直近 30 日", subnote: `前の 30 日との比較は ${year}${Number(m)}/${Number(d)} から` });
+    // 年をまたぐときは年を付ける（12 月に「1/29」だと来年かどうか迷う。2026-12-06 ja-copy-reviewer の指摘・PM の依頼。11-21 の「月日だけ」を改めた）
     const dec = pickOverviewCards({ ...empty, today: "2026-12-20", published: [], since: { posts: "2026-12-01" } });
-    expect(dec.find((c) => c.key === "posts")).toMatchObject({ note: "直近 30 日", subnote: "比べは 1/29 から" });
+    expect(dec.find((c) => c.key === "posts")).toMatchObject({ note: "直近 30 日", subnote: "前の 30 日との比較は 2027/1/29 から" });
     expect(cards.map((c) => c.value).slice(0, 3)).toEqual([10, 14, 2]);
   });
 
@@ -200,6 +201,8 @@ describe("日ごとの棒グラフの日付と、遅れて届く数字", () => {
     expect(latestAside(rows, "2026-11-01")).toBe("最新 11/1: 23");
     expect(latestAside(rows, "2026-11-03")).toBe("最新 11/3: 0");
     expect(latestAside(rows, "2026-10-20")).toBe("最新 10/20");
+    expect(latestAside(rows, "2026-11-01", "件")).toBe("最新 11/1: 23 件");
+    expect(latestAside(rows, undefined, "回")).toBe("今日 0 回");
     expect(latestAside(rows, null)).toBe("まだ届いていません");
   });
 });

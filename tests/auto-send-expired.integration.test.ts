@@ -5,6 +5,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/admin", async () => ({ createAdminClient: (await import("./helpers/supabase")).adminClient }));
 import { EXPIRED_MESSAGE, notifyExpired, settleApprovals, type EngineDeps } from "@/lib/auto-post/engine";
 import { mailAutoNotices } from "@/lib/auto-post/mail";
+import { isQuietHour } from "@/lib/auto-post/remind";
 import { adminClient, anonClient, deleteUser, signUpNewUser, type TestClient } from "./helpers/supabase";
 
 const admin = adminClient();
@@ -40,6 +41,12 @@ async function expiredRun(hoursAgo = 1) {
 }
 const target = async (id: string) => (await admin.from("post_targets").select("status, error_message").eq("id", id).single()).data!;
 const send = (c: TestClient, targetId: string, fp: string) => c.rpc("send_expired_auto_target", { p_target_id: targetId, p_fingerprint: fp });
+// 過ぎたあとの、知らせを鳴らせる最初の時刻（夜中は鳴らさない。過ぎてから 6 時間〈夜中なら朝 8:00 から〉をこえると送らないため、近い時刻で試す）
+const soonAfter = (due: string) => {
+  let t = new Date(new Date(due).getTime() + 60_000);
+  while (isQuietHour(t)) t = new Date(t.getTime() + 10 * 60_000);
+  return t;
+};
 
 beforeAll(async () => {
   ({ client: alice, userId: aliceId } = await signUpNewUser());
@@ -118,10 +125,9 @@ describe("過ぎたことの知らせ", () => {
     await admin.from("posts").delete().eq("project_id", projectId);
     await admin.from("auto_runs").delete().eq("plan_id", planId);
     const r = await expiredRun(0.5);
-    // 過ぎてから 24 時間のうちの、日本時間の昼と夜中
+    // 過ぎたあとの、鳴らせる時刻と、24 時間のうちの日本時間の夜中
     const dueJst = new Date(new Date(r.due).getTime() + 9 * HOUR);
-    let noon = new Date(Date.UTC(dueJst.getUTCFullYear(), dueJst.getUTCMonth(), dueJst.getUTCDate(), 12) - 9 * HOUR);
-    if (noon.getTime() <= new Date(r.due).getTime()) noon = new Date(noon.getTime() + 24 * HOUR);
+    const noon = soonAfter(r.due);
     let night = new Date(Date.UTC(dueJst.getUTCFullYear(), dueJst.getUTCMonth(), dueJst.getUTCDate(), 23) - 9 * HOUR);
     if (night.getTime() <= new Date(r.due).getTime()) night = new Date(night.getTime() + 24 * HOUR);
 
@@ -171,13 +177,6 @@ describe("下書きの投稿は、過ぎた投稿として扱わない", () => {
     if (e3) throw e3;
     return { runId: r.id, postId: post.id, targetId: t.id, due };
   }
-  // 過ぎてから 24 時間のうちの、日本時間の昼（夜中は知らせを鳴らさないため）
-  const noonAfter = (due: string) => {
-    const j = new Date(new Date(due).getTime() + 9 * HOUR);
-    let noon = new Date(Date.UTC(j.getUTCFullYear(), j.getUTCMonth(), j.getUTCDate(), 12) - 9 * HOUR);
-    if (noon.getTime() <= new Date(due).getTime()) noon = new Date(noon.getTime() + 24 * HOUR);
-    return noon;
-  };
 
   it("settleApprovals は下書きの投稿の X に印を付けない（確認待ちのまま。送信ジョブも拾わない）", async () => {
     const r = await draftRun();
@@ -193,7 +192,7 @@ describe("下書きの投稿は、過ぎた投稿として扱わない", () => {
     await admin.from("post_targets").update({ status: "failed", error_message: EXPIRED_MESSAGE }).eq("id", r.targetId);
     const fp = ((await alice.rpc("auto_target_previews", { p_post_id: r.postId })).data ?? [])[0]!.fingerprint as string;
     expect((await send(alice, r.targetId, fp)).error?.code).toBe("P0002");
-    const now = noonAfter(r.due);
+    const now = soonAfter(r.due);
     push.mockClear();
     expect(await notifyExpired(admin, deps(), now, scope())).toBe(0);
     expect(push).not.toHaveBeenCalled();
@@ -213,6 +212,55 @@ describe("下書きの投稿は、過ぎた投稿として扱わない", () => {
     const r = await expiredRun(0.5);
     await admin.from("auto_runs").update({ due_at: new Date(Date.now() - 30 * HOUR).toISOString() }).eq("id", r.runId);
     push.mockClear();
-    expect(await notifyExpired(admin, deps(), noonAfter(r.due), scope())).toBe(1);
+    expect(await notifyExpired(admin, deps(), soonAfter(r.due), scope())).toBe(1);
+  });
+});
+
+// 2026-12-06 本番: VAPID_SUBJECT の形が違って送れず、直すと古い知らせがまとめて届くおそれがあった。
+// プッシュは過ぎてから 6 時間まで（夜中に過ぎた分は朝 8:00 から数える）。こえた分は送らずに、送ったことにする（次のジョブでも送らない）
+describe("古い「過ぎた」プッシュは送らない", () => {
+  const jst = (s: string) => new Date(`${s}+09:00`);
+  async function reset() {
+    await admin.from("posts").delete().eq("project_id", projectId);
+    await admin.from("auto_runs").delete().eq("plan_id", planId);
+    await admin.from("notification_log").delete().eq("user_id", aliceId);
+  }
+  const plannedAt = (postId: string, at: Date) => admin.from("posts").update({ planned_at: at.toISOString() }).eq("id", postId);
+  const logged = async (runId: string) => (await admin.from("notification_log").select("id").eq("user_id", aliceId).eq("kind", "auto_expired").eq("period_key", runId)).data!.length;
+
+  it("ちょうど 6 時間は送り、1 ミリ秒でもこえたら送らずに記録だけ残す", async () => {
+    await reset();
+    const due = jst("2026-12-01T12:00:00");
+    const a = await expiredRun(0.5);
+    const b = await expiredRun(0.5);
+    await plannedAt(a.postId, due);
+    await plannedAt(b.postId, new Date(due.getTime() - 1));
+    const now = jst("2026-12-01T18:00:00");
+    push.mockClear();
+    expect(await notifyExpired(admin, deps(), now, scope())).toBe(1);
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(((push.mock.calls[0] as unknown[])[2] as { url: string }).url).toBe(`/projects/${projectId}/auto/review?run=${a.runId}`);
+    expect(await logged(a.runId)).toBe(1);
+    expect(await logged(b.runId)).toBe(1);
+    // 次のジョブでも送らない
+    expect(await notifyExpired(admin, deps(), new Date(now.getTime() + 10 * 60_000), scope())).toBe(0);
+    expect(push).toHaveBeenCalledTimes(1);
+  });
+
+  it("夜中に過ぎた分は、朝 8:00 から 6 時間まで送る", async () => {
+    await reset();
+    const c = await expiredRun(0.5);
+    const d = await expiredRun(0.5);
+    await plannedAt(c.postId, jst("2026-12-01T23:30:00"));
+    await plannedAt(d.postId, jst("2026-12-01T22:00:00"));
+    push.mockClear();
+    expect(await notifyExpired(admin, deps(), jst("2026-12-02T14:00:00"), scope())).toBe(2);
+    expect(push).toHaveBeenCalledTimes(2);
+    await reset();
+    const e = await expiredRun(0.5);
+    await plannedAt(e.postId, jst("2026-12-01T23:30:00"));
+    expect(await notifyExpired(admin, deps(), new Date(jst("2026-12-02T14:00:00").getTime() + 1), scope())).toBe(0);
+    expect(push).toHaveBeenCalledTimes(2);
+    expect(await logged(e.runId)).toBe(1);
   });
 });

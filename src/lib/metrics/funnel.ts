@@ -156,26 +156,18 @@ export function ballScale(n: number): number {
   return Math.min(MAX_BALLS, Math.max(1, Math.round(2 * Math.pow(n, 0.35))));
 }
 
-// 段ごとに「そこまで届くボールの数」。上の段より多くはしない（数え方が違って下が多いときも、じょうごは細くなる）。
-// 数字のない段は通り抜ける（ボールはそこで止まらない）。続けるの段も上の段を上限にする
+// 段ごとに止まる粒の数。段ごとの件数だけから決める（上の段を上限にしない）。
+// SNS とストアは数える元が違うので、上の段が 0 や少なくても下の段に数があることは普通に起きる。上の段を上限にしていたため、
+// 本番で「知る 0」のときに下の段にも粒が 1 つも出なかった（2026-12-06 オーナーの指摘「ボールどこ」）。
+// 数字のない段・0 の段は止まらない（粒は通り抜ける）。1 以上なら少なくとも 1 つ止まる
 export function ballsReaching(stages: FunnelStage[]): number[] {
-  let cap = MAX_BALLS;
-  let started = false;
-  return stages.map((s) => {
-    if (s.value == null) return started ? cap : 0;
-    const n = Math.min(cap, ballScale(s.value));
-    started = true;
-    cap = n;
-    return n;
-  });
+  return stages.map((s) => (s.value == null || s.value <= 0 ? 0 : Math.max(1, ballScale(s.value))));
 }
 
-// ボール 1 個ずつの止まる段。数字のある段 k に、そこまで届いた数（ballsReaching）だけ止まる。
-// 止まった数が下の段ほど少なくなり、「どの段までどれくらい届いたか」がそのまま見える（いちばん深い段だけに止めると、下の段が多く見えてしまう）。
-// 上の段に止まる粒から順に並べる
+// 粒 1 個ずつの止まる段。数のある段 k に、ballsReaching の数だけ止まる。上の段に止まる粒から順に並べる
 export function ballStops(stages: FunnelStage[]): number[] {
   const reach = ballsReaching(stages);
-  return stages.flatMap((s, k) => (s.value == null ? [] : Array.from({ length: reach[k] }, () => k)));
+  return stages.flatMap((_, k) => Array.from({ length: reach[k] }, () => k));
 }
 
 // SNS から取り込んだ数字のうち、反応として足すもの（src/lib/sns/insights の名前）。

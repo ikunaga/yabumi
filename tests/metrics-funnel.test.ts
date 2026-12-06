@@ -74,13 +74,29 @@ describe("粒の数", () => {
     expect([0, 1, 14, 60, 280, 1e9].map(ballScale)).toEqual([0, 2, 5, 8, 14, 24]);
   });
 
-  it("下の段ほど多くならない。数字のない段は通り抜けて、そこでは止まらない。段ごとに届いた数だけ止まる", () => {
+  it("段ごとの件数だけから決める。下の段が上の段より多くてもよい。数字のない段は通り抜けて、そこでは止まらない", () => {
     const { stages } = buildFunnel({ ...base, views: v(999), hasLinks: true, linkClicks: v(9), downloads: v(40) });
-    // 知る 22・興味を持つ（なし）・比べる 4・行動する 4（上の段をこえない）・続ける（なし）
-    expect(ballsReaching(stages)).toEqual([22, 22, 4, 4, 4]);
-    // 数字のある段に、そこまで届いた数だけ止まる（下の段ほど少ない）
+    // 知る 22・興味を持つ（なし）・比べる 4・行動する 7・続ける（なし）
+    expect(ballsReaching(stages)).toEqual([22, 0, 4, 7, 0]);
     const stops = ballStops(stages);
-    expect([0, 1, 2, 3, 4].map((k) => stops.filter((x) => x === k).length)).toEqual([22, 0, 4, 4, 0]);
+    expect([0, 1, 2, 3, 4].map((k) => stops.filter((x) => x === k).length)).toEqual([22, 0, 4, 7, 0]);
+  });
+
+  it("上の段が 0 でも、下の段に数があれば粒が止まる。0 の段は止まらない。1 でも 1 つは止まる（2026-12-06 本番で粒が出なかった形）", () => {
+    // 本番: 知る 0・興味を持つ 0・比べる 9・行動する 0・続ける 1
+    const { stages } = buildFunnel({ ...base, views: v(0), reactions: 0, hasLinks: true, linkClicks: v(9), downloads: { thisWeek: 0, lastWeek: 0, until: "2026-11-27" }, activeSubscriptions: 1 });
+    expect(stages.map((s) => s.value)).toEqual([0, 0, 9, 0, 1]);
+    const reach = ballsReaching(stages);
+    expect(reach[0]).toBe(0);
+    expect(reach[1]).toBe(0);
+    expect(reach[2]).toBeGreaterThan(0);
+    expect(reach[3]).toBe(0);
+    expect(reach[4]).toBeGreaterThanOrEqual(1);
+    expect(ballStops(stages).length).toBe(reach[2] + reach[4]);
+    // 割合は、上の段が 0 なら出さない（0 で割らない）。クリック 9 → ダウンロード 0 は 0%
+    expect(buildFunnel({ ...base, views: v(0), reactions: 0, hasLinks: true, linkClicks: v(9), downloads: { thisWeek: 0, lastWeek: 0, until: "2026-11-27" } }).rates.map(rateText)).toEqual([
+      "クリックに対するダウンロード 0%",
+    ]);
   });
 
   it("全部ないときは粒を出さない", () => {

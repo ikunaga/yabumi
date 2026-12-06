@@ -3179,3 +3179,13 @@ yabumi のコンセプトは、使って SNS を運用するうちに、マー�
 | 絵文字 | 書体にないので取り除いて描く（画像の説明にも同じ文） |
 | 表・関数 | 20261120100000_auto_image_look（auto_image_valid に look。表の変更はない） |
 | 試し | GET /api/admin/render-check（運営者だけ。DB・AI・Storage につながない） |
+
+### 4.82 使い方のヘルプ（右下の「?」。2026-12-06 オーナーの了承。PM の依頼。feat/help-chat。設計は docs/design/help-chat.md）
+
+| 項目 | 中身 |
+|---|---|
+| 何を | ログイン後のどの画面でも、右下の「?」から yabumi の使い方を AI に聞く。根拠はマニュアル（src/content/manual/*.md）だけ。質問と答えは保存しない |
+| AI | Claude Haiku 5.5（サーバーで固定。fallbacks なし。effort low、出力 1,000）。マニュアルの全文をシステムプロンプトに入れてキャッシュする |
+| 費用 | 1 回 約 $0.0008（キャッシュが効いたとき）〜 $0.003。1 人 1 日 30 回まで（用途 help_chat）。毎日使い切っても 1 人 1 か月 約 $2.8 で、ふだんの AI の月の枠（1 人 $9.9・全体 $10）の中で数える |
+| 表・関数 | 20261206100000_help_chat_budget（ai_budget_check に help_chat の下限と 1 日 30 回を足す。ふだんの 1 日 60 往復には数えない） |
+| API | POST /api/help/ask |

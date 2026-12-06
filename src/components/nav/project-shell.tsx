@@ -56,6 +56,7 @@ export function ProjectShell({
       {/* スマホ: 下のタブ */}
       <nav
         aria-label="プロジェクトのメニュー"
+        data-bottom-tabs
         className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-nav pb-[env(safe-area-inset-bottom)] sm:hidden"
       >
         <ProjectNavLinks projectId={project.id} variant="tabs" glossary={glossary} />

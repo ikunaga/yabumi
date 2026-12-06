@@ -2,6 +2,7 @@ import { VOICE_MEMO_DAILY_RUNS } from "@/lib/plan/voice-rules";
 import { POST_FORMAT_DAILY_RUNS } from "@/lib/post-formats/schema";
 import { SERIES_DAILY_RUNS } from "@/lib/post-formats/series";
 import { AUTO_SAMPLE_DAILY_RUNS } from "@/lib/auto-post/schema";
+import { HELP_CHAT_DAILY_RUNS } from "@/lib/help/rules";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { alertIfNearBudgetSafely } from "@/lib/notify/budget";
 import type { Database } from "@/lib/supabase/database.types";
@@ -43,8 +44,14 @@ export const AI_MAX_TOKENS = {
   // 自動の投稿の文を作る（docs/design/auto-post.md の 2.4。DB の reserve_ai_usage の auto_post の下限 0.13 と合う値）。
   // チェックは AI っぽさチェック（ai_check）の呼び出しを、用途 auto_post_check で使う
   auto_post: 3200,
+  // 使い方のヘルプ（src/lib/help/。答えは短く、画面へのボタンは 3 つまで）。Haiku 5.5 に固定する（下の AI_CALL_MODEL）
+  help_chat: 1000,
 } as const;
 export type AiCall = keyof typeof AI_MAX_TOKENS;
+
+// サーバーでモデルを固定し、安全のための判定で別のモデルに回さない（fallbacks を付けない）呼び出し。見込みはそのモデルの単価で数える。
+// ここにない呼び出しは、表のいちばん高いモデルの単価で数える
+export const AI_CALL_MODEL: Partial<Record<AiCall, string>> = { help_chat: "claude-haiku-5-5" };
 
 // 送る中身のほかに Claude の側で足される分（構造化出力の形（JSON スキーマ）・思考やメッセージの区切りの指示）。トークン数。
 // tests/ai-budget.test.ts で、どの返事の形の JSON スキーマもこれより小さいことを確かめる
@@ -70,7 +77,7 @@ export const COUNTED_TOKENS_MARGIN = 1.35;
 export function reserveEstimateUsd(call: AiCall, request: unknown, countedInputTokens?: number): number {
   const byBytes = Buffer.byteLength(JSON.stringify(request) ?? "", "utf8") + REQUEST_OVERHEAD_TOKENS;
   const inputTokens = countedInputTokens === undefined ? byBytes : Math.min(byBytes, Math.ceil(countedInputTokens * COUNTED_TOKENS_MARGIN));
-  const p = maxTextPricePerMillion();
+  const p = maxTextPricePerMillion(AI_CALL_MODEL[call]);
   return Math.ceil(((inputTokens * p.input + AI_MAX_TOKENS[call] * p.output) / 1_000_000) * 1_000_000) / 1_000_000;
 }
 
@@ -110,7 +117,7 @@ export const TOO_LARGE_MESSAGE = "AI に送る内容が長すぎます。会話�
 export type ModelLike = { model: string; usage: TokenUsage };
 export type BudgetDenied = { ok: false; message: string };
 
-type ReserveStatus = "ok" | "global_limit" | "new_global_limit" | "user_limit" | "new_user_limit" | "daily_limit" | "voice_memo_limit" | "post_format_limit" | "post_format_round_limit" | "auto_post_hold" | "auto_sample_limit";
+type ReserveStatus = "ok" | "global_limit" | "new_global_limit" | "user_limit" | "new_user_limit" | "daily_limit" | "voice_memo_limit" | "post_format_limit" | "post_format_round_limit" | "auto_post_hold" | "auto_sample_limit" | "help_chat_limit";
 
 // 「11/10」（日本時間の月/日）
 function monthDay(ymd: string): string {
@@ -144,6 +151,9 @@ export function limitMessage(status: Exclude<ReserveStatus, "ok">, newUntil: str
     // 見本を作るのは 1 人 1 日 5 回まで（20261119100000_auto_sample_instructions）
     case "auto_sample_limit":
       return `テストでつくるのは、1 日 ${AUTO_SAMPLE_DAILY_RUNS} 回までです。明日またお試しください。`;
+    // 使い方のヘルプは 1 人 1 日 30 回まで（20261206100000_help_chat_budget）
+    case "help_chat_limit":
+      return `使い方の質問は、1 日 ${HELP_CHAT_DAILY_RUNS} 回までです。明日またお試しください。`;
   }
 }
 

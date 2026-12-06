@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { autoPostDraftSchema } from "@/lib/auto-post/ai-schema";
-import { AI_MAX_RESERVATION_USD, AI_MAX_TOKENS, COUNTED_TOKENS_MARGIN, REQUEST_OVERHEAD_TOKENS, estimateRequestUsd, limitMessage, reserveEstimateUsd, tokenCounterOf, type AiCall } from "@/lib/ai/budget";
+import { AI_CALL_MODEL, AI_MAX_RESERVATION_USD, AI_MAX_TOKENS, COUNTED_TOKENS_MARGIN, REQUEST_OVERHEAD_TOKENS, estimateRequestUsd, limitMessage, reserveEstimateUsd, tokenCounterOf, type AiCall } from "@/lib/ai/budget";
 import * as calls from "@/lib/ai/anthropic";
 import { estimateCostUsd } from "@/lib/ai/pricing";
 import { coachTurnSchema } from "@/lib/ai/plan-coach-schema";
@@ -21,6 +21,7 @@ import { imageBriefSchema } from "@/lib/ai/image-brief";
 import { photoIdeasSchema } from "@/lib/ai/photo";
 import { shortenSchema } from "@/lib/ai/shorten";
 import { tidyDraftSchema } from "@/lib/ai/tidy-draft";
+import { helpAnswerSchema } from "@/lib/help/help-chat";
 
 vi.mock("server-only", () => ({}));
 
@@ -93,6 +94,7 @@ const PURPOSE_CALLS: Record<string, AiCall[]> = {
   auto_post_check: ["ai_check"],
   auto_post_sample: ["auto_post", "shorten", "auto_series_round"],
   auto_post_scene: ["photo_ideas"],
+  help_chat: ["help_chat"],
 };
 const SCHEMAS: Record<AiCall, z.ZodType> = {
   plan_coach: coachTurnSchema,
@@ -111,16 +113,17 @@ const SCHEMAS: Record<AiCall, z.ZodType> = {
   post_format_round: roundProposalsSchema,
   auto_series_round: roundProposalsSchema,
   auto_post: autoPostDraftSchema,
+  help_chat: helpAnswerSchema,
 };
 
-// いちばん新しいマイグレーションの reserve_ai_usage の、用途ごとの下限の表
+// いちばん新しいマイグレーションの、用途ごとの下限の表（20261121130000 からは ai_budget_check の中。前は reserve_ai_usage の中）
 function dbFloors(): Record<string, number> {
   const dir = "supabase/migrations";
   const latest = readdirSync(dir)
     .filter((n) => n.endsWith(".sql"))
     .sort()
     .map((n) => readFileSync(join(dir, n), "utf8"))
-    .filter((t) => /function public\.reserve_ai_usage\(/.test(t))
+    .filter((t) => /function public\.(reserve_ai_usage|ai_budget_check)\(/.test(t) && /v_floor := case p_purpose/.test(t))
     .at(-1)!;
   return Object.fromEntries([...latest.matchAll(/when '(\w+)' then ([\d.]+)/g)].map((m) => [m[1], Number(m[2])]));
 }
@@ -133,7 +136,9 @@ describe("予約の見込み（その呼び出しで起こりうる最大の額�
     for (const call of Object.keys(AI_MAX_TOKENS) as AiCall[]) {
       const estimate = reserveEstimateUsd(call, request);
       const bytes = Buffer.byteLength(JSON.stringify(request), "utf8");
-      for (const model of ["claude-opus-5-5", "claude-opus-5", "unknown-fallback-model"]) {
+      // モデルを固定した呼び出し（使い方のヘルプ）は、そのモデルだけで確かめる（入力が長いときの高い単価も含む）
+      const fixed = AI_CALL_MODEL[call];
+      for (const model of fixed ? [fixed] : ["claude-opus-5-5", "claude-opus-5", "unknown-fallback-model"]) {
         const worst = { inputTokens: 0, cacheWriteTokens: bytes + REQUEST_OVERHEAD_TOKENS, cacheReadTokens: 0, outputTokens: AI_MAX_TOKENS[call] };
         expect(estimateCostUsd(model, worst), `${call} ${model}`).toBeLessThanOrEqual(estimate);
         expect(estimateCostUsd(model, { ...worst, inputTokens: worst.cacheWriteTokens, cacheWriteTokens: 0 })).toBeLessThanOrEqual(estimate);
@@ -177,6 +182,23 @@ describe("予約の見込み（その呼び出しで起こりうる最大の額�
     expect(used.size).toBeGreaterThanOrEqual(8);
     for (const p of used) expect(Object.keys(floors), p).toContain(p);
     expect([...used].sort()).toEqual(Object.keys(PURPOSE_CALLS).sort());
+  });
+
+  it("使い方のヘルプ（Haiku 5.5 に固定）: 入力が 10 万トークンをこえて高い単価になっても、数えた見込み・バイト数の見込みを超えない。Opus の見込みよりずっと小さい", () => {
+    expect(AI_CALL_MODEL.help_chat).toBe("claude-haiku-5-5");
+    const big = { system: [{ type: "text", text: "a".repeat(150_000) }], messages: [{ role: "user", content: [{ type: "text", text: "質問".repeat(150) }] }] };
+    const bytes = Buffer.byteLength(JSON.stringify(big), "utf8");
+    const byBytes = reserveEstimateUsd("help_chat", big);
+    for (const u of [
+      { inputTokens: 0, cacheWriteTokens: bytes + REQUEST_OVERHEAD_TOKENS, cacheReadTokens: 0, outputTokens: AI_MAX_TOKENS.help_chat },
+      { inputTokens: bytes + REQUEST_OVERHEAD_TOKENS, cacheWriteTokens: 0, cacheReadTokens: 0, outputTokens: AI_MAX_TOKENS.help_chat },
+    ]) expect(estimateCostUsd("claude-haiku-5-5", u)).toBeLessThanOrEqual(byBytes);
+    const counted = 80_000; // ゆとりを掛けると 10 万トークンをこえる（バイト数の見込みよりは小さい）
+    const worst = { inputTokens: 0, cacheWriteTokens: Math.ceil(counted * COUNTED_TOKENS_MARGIN), cacheReadTokens: 0, outputTokens: AI_MAX_TOKENS.help_chat };
+    expect(estimateCostUsd("claude-haiku-5-5", worst)).toBeLessThanOrEqual(reserveEstimateUsd("help_chat", big, counted));
+    // 普段の大きさ（マニュアル 2 万トークン）なら、1 回の見込みは 2 セントほど
+    expect(reserveEstimateUsd("help_chat", big, 20_000)).toBeLessThan(0.03);
+    expect(reserveEstimateUsd("help_chat", big, 20_000)).toBeLessThan(reserveEstimateUsd("ai_check", big, 20_000) / 5);
   });
 
   it("普段の長さの相談（20 往復）は、1 回の上限（$1）に届かない", () => {
@@ -228,7 +250,7 @@ describe("count_tokens で数えた見込み", () => {
 
   it("anthropic.ts の呼び出しには、どれも数える関数が付いている", () => {
     const exported = Object.entries(calls).filter(([k, v]) => /^call[A-Z]/.test(k) && typeof v === "function");
-    expect(exported.length).toBe(16);
+    expect(exported.length).toBe(17);
     for (const [k, v] of exported) expect(tokenCounterOf(v as never), k).toBeTypeOf("function");
   });
 });

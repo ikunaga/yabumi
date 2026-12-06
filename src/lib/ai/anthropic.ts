@@ -18,8 +18,9 @@ import { postFormatProposalsSchema, type CallPostFormat } from "./post-format-ai
 import { roundProposalsSchema, type CallFormatRound } from "./format-round-ai";
 import { formatFromPostsSchema, type CallFormatFromPosts } from "./format-from-posts";
 import { autoPostDraftSchema } from "@/lib/auto-post/ai-schema";
+import { helpAnswerSchema, type CallHelp } from "@/lib/help/help-chat";
 import { PLAN_COACH_MODEL, type CallModel } from "./plan-coach";
-import { AI_MAX_TOKENS, countable, type CountTokens } from "./budget";
+import { AI_CALL_MODEL, AI_MAX_TOKENS, countable, type CountTokens } from "./budget";
 import { AiRequestRejected, AiUnavailableError, isRejectedStatus, isUnavailableResponse } from "./provider-failure";
 import { reportAiUnavailable } from "./provider-failure-report";
 
@@ -192,3 +193,39 @@ export const callFormatFromPosts: CallFormatFromPosts = structuredCaller(formatF
 
 // 自動の投稿の文を作る（docs/design/auto-post.md の 2.4）。呼ぶのは feat/auto-post-engine のジョブ（src/lib/auto-post/ai.ts の入口から）
 export const callAutoPost = structuredCaller(autoPostDraftSchema, AI_MAX_TOKENS.auto_post, "medium");
+
+// 使い方のヘルプ（src/lib/help/help-chat.ts）。モデルはサーバーで Haiku 5.5 に固定する（画面からは選べない）。
+// Haiku 5.5 にはサーバー側の fallbacks がないので付けない（断られたら stop_reason が refusal になり、画面で「うまく答えられませんでした」と出す）。
+// 見込みは Haiku の単価で数える（budget.ts の AI_CALL_MODEL）。思考は短い答えなので effort low
+const HELP_CHAT_MODEL = AI_CALL_MODEL.help_chat!;
+export const callHelpChat: CallHelp = countable<CallHelp>(
+  async ({ system, messages }) => {
+    const res = await anthropic().beta.messages.parse({
+      model: HELP_CHAT_MODEL,
+      max_tokens: AI_MAX_TOKENS.help_chat,
+      thinking: { type: "adaptive" },
+      output_config: { effort: "low", format: betaZodOutputFormat(helpAnswerSchema) },
+      system,
+      messages,
+    });
+    const u = res.usage;
+    return {
+      output: res.stop_reason === "refusal" ? null : res.parsed_output,
+      stopReason: res.stop_reason,
+      model: res.model,
+      usage: {
+        inputTokens: u.input_tokens ?? 0,
+        cacheWriteTokens: u.cache_creation_input_tokens ?? 0,
+        cacheReadTokens: u.cache_read_input_tokens ?? 0,
+        outputTokens: u.output_tokens ?? 0,
+      },
+    };
+  },
+  async ({ system, messages }) => {
+    const c = anthropicClient();
+    const r = await guardUnavailable(() =>
+      c.beta.messages.countTokens({ model: HELP_CHAT_MODEL, thinking: { type: "adaptive" }, output_config: { effort: "low", format: betaZodOutputFormat(helpAnswerSchema) }, system, messages }),
+    );
+    return r.input_tokens;
+  },
+);

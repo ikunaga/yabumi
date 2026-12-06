@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
     "/api/jobs/auto-post": ["./src/server-fonts/**/*"],
     "/api/admin/render-check": ["./src/server-fonts/**/*"],
     "/projects/\\[id\\]/auto/**/*": ["./src/server-fonts/**/*"],
+    // 使い方のヘルプのマニュアル（src/lib/help/manual-files.ts が読む）
+    "/api/help/ask": ["./src/content/manual/**/*.md"],
   },
   // 版の名前（docs/architecture.md の 4.35）。古い画面から新しいサーバーへ画面を移ると、Next.js が読み込み直しにする。
   // ローカルでは付けない（開いたままの画面が新しい版に気づく仕組みは、src/app/layout.tsx の data-app-version と public/version.json）

@@ -264,7 +264,7 @@ export function ConsultChat({
           </ButtonLink>
         </div>
       ) : wrapUp ? (
-        <div className="sticky bottom-0 z-[5] flex flex-col gap-2.5 bg-bg pt-3 pb-5 max-sm:bottom-[72px] max-sm:-mx-4 max-sm:border-t max-sm:border-border max-sm:bg-surface max-sm:px-4 max-sm:py-3">
+        <div data-bottom-bar className="sticky bottom-0 z-[5] flex flex-col gap-2.5 bg-bg pt-3 pb-5 max-sm:bottom-[72px] max-sm:-mx-4 max-sm:border-t max-sm:border-border max-sm:bg-surface max-sm:px-4 max-sm:py-3">
           {/* 終えると一覧に残るまとめ */}
           <p className="text-[13px] leading-[1.7] text-muted">まとめ: {wrapUp.content.wrapUp?.summary}</p>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -277,7 +277,7 @@ export function ConsultChat({
           </div>
         </div>
       ) : (
-        <div className="sticky bottom-0 z-[5] flex flex-col gap-2 bg-bg pt-3 pb-5 max-sm:bottom-[72px] max-sm:-mx-4 max-sm:border-t max-sm:border-border max-sm:bg-surface max-sm:px-4 max-sm:py-3">
+        <div data-bottom-bar className="sticky bottom-0 z-[5] flex flex-col gap-2 bg-bg pt-3 pb-5 max-sm:bottom-[72px] max-sm:-mx-4 max-sm:border-t max-sm:border-border max-sm:bg-surface max-sm:px-4 max-sm:py-3">
           <label htmlFor="consult-input" className="sr-only">
             AI への相談
           </label>

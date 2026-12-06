@@ -6,6 +6,13 @@ const PRICES: Record<string, Price> = {
   "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2 },
   "claude-opus-5": { input: 5, output: 25, cacheRead: 0.5 },
   "claude-opus-4-8": { input: 5, output: 25, cacheRead: 0.5 },
+  // 使い方のヘルプ（src/lib/help/）だけが使う。入力が 10 万トークンをこえる呼び出しは、下の LONG_PROMPT_PRICES の単価になる（2026-12-06 claude-api スキルの料金表）
+  "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheRead: 0.01 },
+};
+// 入力（キャッシュを含む）が長いときに単価が上がるモデル（Haiku 5.5 は 10 万トークンをこえると $0.50 / $2.50）
+const LONG_PROMPT_TOKENS = 100_000;
+const LONG_PROMPT_PRICES: Record<string, Price> = {
+  "claude-haiku-5-5": { input: 0.5, output: 2.5, cacheRead: 0.05 },
 };
 // 知らないモデル（フォールバック先など）は高めに見積もる
 const FALLBACK_PRICE: Price = { input: 5, output: 25, cacheRead: 0.5 };
@@ -14,8 +21,14 @@ const CACHE_WRITE_MULTIPLIER = 1.25;
 
 export type TokenUsage = { inputTokens: number; cacheWriteTokens: number; cacheReadTokens: number; outputTokens: number };
 
+function priceOf(model: string, u: TokenUsage): Price {
+  const long = LONG_PROMPT_PRICES[model];
+  if (long && u.inputTokens + u.cacheWriteTokens + u.cacheReadTokens > LONG_PROMPT_TOKENS) return long;
+  return PRICES[model] ?? FALLBACK_PRICE;
+}
+
 export function estimateCostUsd(model: string, u: TokenUsage): number {
-  const p = PRICES[model] ?? FALLBACK_PRICE;
+  const p = priceOf(model, u);
   const cost =
     (u.inputTokens * p.input + u.cacheWriteTokens * p.input * CACHE_WRITE_MULTIPLIER + u.cacheReadTokens * p.cacheRead + u.outputTokens * p.output) /
     1_000_000;
@@ -24,8 +37,9 @@ export function estimateCostUsd(model: string, u: TokenUsage): number {
 
 // 予約の見込みに使う、いちばん高い単価（表のモデルと知らないモデルのうち。入力はキャッシュへの書き込みの 1.25 倍で数える）。
 // 安全のための判定で別のモデルに回ったとき（fallbacks）も、この単価を超えない
-export function maxTextPricePerMillion(): { input: number; output: number } {
-  const all = [...Object.values(PRICES), FALLBACK_PRICE];
+// model を渡すと、そのモデルだけのいちばん高い単価（長い入力の単価を含む）。サーバーでモデルを固定し、fallbacks を付けない呼び出し（使い方のヘルプ）だけが渡す
+export function maxTextPricePerMillion(model?: string): { input: number; output: number } {
+  const all = model && PRICES[model] ? [PRICES[model], ...(LONG_PROMPT_PRICES[model] ? [LONG_PROMPT_PRICES[model]] : [])] : [...Object.values(PRICES), ...Object.values(LONG_PROMPT_PRICES), FALLBACK_PRICE];
   return { input: Math.max(...all.map((p) => p.input)) * CACHE_WRITE_MULTIPLIER, output: Math.max(...all.map((p) => p.output)) };
 }
 

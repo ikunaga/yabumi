@@ -39,6 +39,9 @@ export type FunnelInput = {
   // 課金の件数（ダウンロードと同じ期間。App Store を取り込んでいないときは null）
   iapUnits: number | null;
   outcomes?: WeekValue;
+  // 成果を受け取る API で届いた、期間の会員登録（signup）と有料の会員になった数（subscribe）。届いたことがない種類は null（docs/design/outcome-api.md の 5.2）
+  apiSignups?: number | null;
+  apiSubscribes?: number | null;
   // RevenueCat の続いている定期購入（つないでいなければ null）
   activeSubscriptions: number | null;
   followers?: WeekValue;
@@ -80,6 +83,9 @@ export function buildFunnel(input: FunnelInput): { stages: FunnelStage[]; rates:
     if (d && !d.notArrived && d.until) notes.push(`ストアの数は遅れて届くので、${shortDay(d.until)} までです`);
     // 課金はダウンロードの内訳ではないので「うち」と書かない
     if (d && !d.notArrived && input.iapUnits != null) notes.push(`${d.until ? `${shortDay(d.until)} までの` : "この"} ${days} 日の課金は ${input.iapUnits.toLocaleString("ja-JP")} 件`);
+    // API で届いた会員登録・有料の会員（ダウンロードとは数える元が違うので、段の数には入れず添える）
+    if (input.apiSignups != null) notes.push(`この ${days} 日の会員登録は ${input.apiSignups.toLocaleString("ja-JP")} 件。ダウンロードとは別です`);
+    if (input.apiSubscribes != null) notes.push(`この ${days} 日で有料の会員になったのは ${input.apiSubscribes.toLocaleString("ja-JP")} 件`);
     stages.push({
       key: "action",
       name: "行動する",
@@ -94,8 +100,9 @@ export function buildFunnel(input: FunnelInput): { stages: FunnelStage[]; rates:
       name: "行動する",
       what: "記録した予約や購入など",
       short: "予約や購入",
-      notes: [],
-      ...(input.outcomes ? { value: input.outcomes.thisWeek } : { value: null, missing: "「手で記録した成果」の欄で記録すると出ます" }),
+      // 有料の会員は成果の合計に入れない（申し込んだ人が有料になると 2 回数えるため）。添えるだけ
+      notes: input.apiSubscribes != null ? [`この ${days} 日で有料の会員になったのは ${input.apiSubscribes.toLocaleString("ja-JP")} 件`] : [],
+      ...(input.outcomes ? { value: input.outcomes.thisWeek } : { value: null, missing: "「成果」の欄で記録すると出ます" }),
     });
   }
 

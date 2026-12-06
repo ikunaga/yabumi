@@ -1,4 +1,5 @@
 import "server-only";
+import { loadOutcomeData } from "@/lib/outcomes/merge";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { hasInsightsScope, insightsEnabled } from "@/lib/sns/insights/scopes";
@@ -64,8 +65,7 @@ export async function loadMetricsOverview(projectId: string, db?: SupabaseClient
     { data: topViews, error: e6 },
     store,
     { count: revenueCatDays },
-    { data: outcomeRows, error: e7 },
-    { data: firstOutcome },
+    outcomeData,
     appStoreRevenueValue,
   ] = await Promise.all([
     supabase.rpc("metrics_period_totals", { p_project_id: projectId, p_today: today, p_days: days }),
@@ -76,9 +76,8 @@ export async function loadMetricsOverview(projectId: string, db?: SupabaseClient
     loadStoreTotals(supabase, projectId, today, days),
     // 取り込んだことがある取り込み元（つないでいなければ、課金は「つなぐと出ます」）
     supabase.from("store_daily").select("day", { count: "exact", head: true }).eq("project_id", projectId).eq("source", "revenuecat"),
-    // 手で記録した成果（決定 D34）。直近の期間とその前の期間の分
-    supabase.from("project_outcomes_daily").select("day, count").eq("project_id", projectId).gte("day", addDays(today, -(days * 2 - 1))),
-    supabase.from("project_outcomes_daily").select("day").eq("project_id", projectId).order("day").limit(1).maybeSingle(),
+    // 成果（手で記録した分と、API で届いた会員登録。種類ごとにどちらか一方。src/lib/outcomes/merge.ts）。直近の期間とその前の期間の分
+    loadOutcomeData(supabase, projectId, addDays(today, -(days * 2 - 1))),
     // RevenueCat をつないでいないときの課金の売上（App Store の受け取り額）
     loadAppStoreRevenue(supabase, projectId, today, days),
   ]);
@@ -86,10 +85,11 @@ export async function loadMetricsOverview(projectId: string, db?: SupabaseClient
   if (e2) throw e2;
   if (e3) throw e3;
   if (e6) throw e6;
-  if (e7) throw e7;
   // 成果: 記録が 1 日でもあれば出す。記録し始めたのが前の期間の始まりより後なら比べない（記録する前の日を 0 と取り違えないように）
-  const outcomeNow = (outcomeRows ?? []).filter((r) => r.day > addDays(today, -days)).reduce((n, r) => n + r.count, 0);
-  const outcomePrev = (outcomeRows ?? []).filter((r) => r.day <= addDays(today, -days)).reduce((n, r) => n + r.count, 0);
+  const outcomeRows = outcomeData.combined;
+  const firstOutcome = outcomeData.firstDay ? { day: outcomeData.firstDay } : null;
+  const outcomeNow = outcomeRows.filter((r) => r.day > addDays(today, -days)).reduce((n, r) => n + r.value, 0);
+  const outcomePrev = outcomeRows.filter((r) => r.day <= addDays(today, -days)).reduce((n, r) => n + r.value, 0);
   const t = totals?.[0];
   // 閲覧数: SNS の数字（数字の権限つきでつないだもの）と、note・Substack で手で入れた数字の合計
   const hasViews = Boolean(t?.has_post_metrics) || Number(t?.manual_views_now ?? 0) + Number(t?.manual_views_prev ?? 0) > 0;
@@ -128,7 +128,7 @@ export async function loadMetricsOverview(projectId: string, db?: SupabaseClient
         ? { followers: { thisWeek: Number(t.followers_now), lastWeek: Number(t.followers_ago ?? t.followers_now), ...(t.followers_ago == null ? { noPrev: true as const } : {}) } }
         : {}),
       ...store,
-      ...(outcomeRows?.length
+      ...(outcomeRows.length
         ? (() => {
             const known = Boolean(firstOutcome && firstOutcome.day <= addDays(today, -(days * 2 - 1)));
             return { outcomes: { thisWeek: outcomeNow, lastWeek: known ? outcomePrev : outcomeNow, ...(known ? {} : { noPrev: true as const, ...(firstOutcome ? { comparableFrom: addDays(firstOutcome.day, days * 2 - 1) } : {}) }) } };

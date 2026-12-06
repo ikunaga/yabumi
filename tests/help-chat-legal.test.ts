@@ -11,13 +11,13 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "u
 describe("使い方のヘルプの版", () => {
   const rev = LEGAL_VERSIONS.find((r) => r.version === VERSION)!;
 
-  it("プライバシーポリシーだけの版で、決まりを守っている", () => {
+  it("同じ日の版で、決まりを守っている（利用規約は、同じ日に書き足した成果を受け取る API の分）", () => {
     expect(rev).toBeDefined();
-    expect(rev.docs).toEqual(["privacy"]);
+    expect(rev.docs).toEqual(["terms", "privacy"]);
     expect(rev.adverse).toBe(false);
     expect(rev.noticeFrom).toBeNull();
     expect(rev.noticeWaived).toContain("2026-12-06");
-    expect(rev.summary).toHaveLength(1);
+    expect(rev.summary).toHaveLength(3);
     expect(rev.summary[0]).toContain("使い方を AI に聞けるように");
     expect(rev.summary[0]).toContain("質問と答えは yabumi には保存せず");
     expect(rev.summary[0]).toContain("プロジェクトや投稿の中身は送りません");

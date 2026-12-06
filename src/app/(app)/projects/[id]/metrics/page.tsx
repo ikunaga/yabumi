@@ -35,6 +35,7 @@ import { isLegacyActionGoal } from "@/lib/goals/schema";
 import { formatMetric, kpiCardKeys, md, milestoneName } from "@/lib/goals/view";
 import { isAppProject, OUTCOME_ACTIONS } from "@/lib/projects/product-types";
 import { OutcomesBox } from "@/components/metrics/outcomes-box";
+import type { OutcomeApiType } from "@/lib/outcomes/api-rules";
 import { FunnelChart } from "@/components/metrics/funnel-chart";
 import { buildFunnel } from "@/lib/metrics/funnel";
 import { loadActiveSubscriptions, loadPeriodReactions } from "@/lib/metrics/funnel-queries";
@@ -70,7 +71,9 @@ const CHARTS = {
   clicks: { label: "ストアへのクリック", unit: "回" },
   downloads: { label: "ダウンロード", unit: "件" },
   page_views: { label: "ストアのページの閲覧", unit: "回" },
-  outcomes: { label: "手で記録した成果", unit: "件" },
+  outcomes: { label: "成果", unit: "件" },
+  // 成果を受け取る API で届いた、有料の会員になった数（成果の合計には入れない。docs/design/outcome-api.md の 5.2）
+  subscribe: { label: "有料の会員", unit: "件" },
   // App Store の課金の件数（2026-12-06 PM の依頼。投稿ではないので「件」）
   iap: { label: "課金の件数", unit: "件" },
 } as const;
@@ -214,7 +217,10 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
   // アプリのときだけ、ストア・RevenueCat・Google Play・App Store の数字と入口を出す（決定 D34）
   const isApp = isAppProject(project);
   // 成果を手で記録する箱: アプリでないとき、または目標が成果（買う・申し込み・予約・問い合わせ・来店）のとき、または記録があるとき
-  const showOutcomes = !isApp || (plan?.goal.goalType != null && (OUTCOME_ACTIONS as readonly string[]).includes(plan.goal.goalType)) || daily.outcomes.length > 0;
+  // API で届いたことがあるときも出す（成果を受け取る API。docs/design/outcome-api.md）
+  const showOutcomes = !isApp || (plan?.goal.goalType != null && (OUTCOME_ACTIONS as readonly string[]).includes(plan.goal.goalType)) || daily.outcomes.length > 0 || daily.outcomeAuto.length > 0;
+  // API で届いた種類ごとの、選んだ期間の数（届いたことがない種類は null）
+  const apiPeriod = (t: OutcomeApiType) => (daily.outcomeAuto.includes(t) ? daily.apiOutcomes[t].filter((r) => r.day > addDays(today, -days)).reduce((n, r) => n + r.value, 0) : null);
 
   // 数字のカード: いまの目標の KPI（なければアカウント設計の数字・目的からのおすすめ）
   const kpis = kpiCardKeys(goals.active?.kpis ?? [], project.product_type, chosenKpis(plan?.first_month.kpis, plan?.goal.goalType, project.product_type));
@@ -272,6 +278,7 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
     posts: daily.published,
     clicks: daily.clicks,
     ...(daily.outcomes.length ? { outcomes: daily.outcomes } : {}),
+    ...(daily.apiOutcomes.subscribe.length ? { subscribe: daily.apiOutcomes.subscribe } : {}),
     ...(hasDownloads ? { downloads: daily.downloads } : {}),
     ...(isApp && overview.kpiValues.store_page_views ? { page_views: daily.pageViews } : {}),
     // 課金の件数は App Store を取り込んでいるときだけ（Google Play の行には課金の数がない）
@@ -299,6 +306,8 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
     downloads: dl,
     iapUnits,
     outcomes: overview.kpiValues.outcomes,
+    apiSignups: apiPeriod("signup"),
+    apiSubscribes: apiPeriod("subscribe"),
     activeSubscriptions: isApp ? activeSubscriptions : null,
     followers: overview.kpiValues.followers,
   });
@@ -467,15 +476,34 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
             </Panel>
             {showOutcomes && (
               <Panel
-                title="手で記録した成果"
+                title="成果"
                 aside={`直近 ${days} 日`}
                 help={
-                  <HelpTip label="成果を手で記録する理由">
-                    買ってもらった・申し込み・予約・問い合わせ・来店の数は、SNS からは読めません。お店の帳簿や予約の画面を見て、日ごとに入れてください。同じ日・同じ種類は上書きされ、0 を入れると消えます。入れていない日は数えません。
+                  <HelpTip label="成果の数え方">
+                    買ってもらった・申し込み・予約・問い合わせ・来店の数は、SNS からは読めません。お店の帳簿や予約の画面を見て、日ごとに入れてください。同じ日・同じ種類は上書きされ、0 を入れると消えます。入れていない日は数えません。自分のサーバーから送っている種類は、届いた数だけを数えます。その種類の、手で入れた数は数えません。
                   </HelpTip>
                 }
               >
-                <OutcomesBox projectId={project.id} rows={daily.outcomes} total={series.outcomes ? dailySeries(series.outcomes, today, days).reduce((n, r) => n + r.value, 0) : 0} goal={plan?.goal.goalType ?? null} today={today} />
+                <OutcomesBox
+                  projectId={project.id}
+                  rows={daily.outcomes}
+                  total={series.outcomes ? dailySeries(series.outcomes, today, days).reduce((n, r) => n + r.value, 0) : 0}
+                  goal={plan?.goal.goalType ?? null}
+                  today={today}
+                  auto={daily.outcomeAuto.map((t) => ({ type: t, total: apiPeriod(t) ?? 0 }))}
+                  apiHref={`${base}/outcome-api`}
+                />
+              </Panel>
+            )}
+            {!showOutcomes && (
+              // アプリで成果のカードを出さないときも、会員登録の数を送る画面への入口を置く（キーはその画面でしか作れないため）
+              <Panel title="会員登録の数">
+                <p className="text-sm text-muted">会員登録や有料の会員になった数を、自分のサーバーから送れます。</p>
+                <div className="mt-3">
+                  <ButtonLink href={`${base}/outcome-api`} variant="secondary" size="sm">
+                    サーバーから自動で送る →
+                  </ButtonLink>
+                </div>
               </Panel>
             )}
             {playConnected && (

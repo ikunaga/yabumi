@@ -28,10 +28,10 @@ export type KpiDef = {
 export const KPIS: Record<KpiKey, KpiDef> = {
   // 手で記録する成果（決定 D34。project_outcomes_daily）。アプリ以外は、買った・予約などをストアのように自動では読めない
   outcomes: {
-    label: "手で記録した成果",
-    meaning: "買ってもらった・申し込み・予約・問い合わせ・来店の数。お店の帳簿や予約の画面を見て、日ごとに入れた分です。",
+    label: "成果",
+    meaning: "買ってもらった・申し込み・予約・問い合わせ・来店の数。お店の帳簿や予約の画面を見て、日ごとに入れた分です。自分のサーバーから自動で送った会員登録も入ります。",
     availability: "partial",
-    howToGet: "分析の画面の「成果を記録する」で、日ごとに入れると出ます",
+    howToGet: "分析の画面の「成果」で、日ごとに入れると出ます",
   },
   posts: {
     label: "投稿した回数",

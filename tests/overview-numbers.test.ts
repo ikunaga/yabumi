@@ -130,9 +130,9 @@ describe("概要: 宣伝するものの種類（決定 D34）", () => {
     expect(pickOverviewCards({ ...empty, clicks: [at(1, 3)] })[0].label).toBe("ストアへのクリック");
     expect(pickOverviewCards({ ...empty, clicks: [at(1, 3)], productType: "service" })[0].label).toBe("リンク先へのクリック");
   });
-  it("手で記録した成果は、追いかける数字のカードとして出す（前の期間に記録がなければ比べない）", () => {
+  it("成果は、追いかける数字のカードとして出す（前の期間に記録がなければ比べない）", () => {
     const cards = pickOverviewCards({ ...empty, productType: "shop", kpis: ["outcomes"], kpiValues: { outcomes: { thisWeek: 5, lastWeek: 5, noPrev: true } } });
-    expect(cards[1]).toMatchObject({ kpi: "outcomes", label: "手で記録した成果", value: 5, deltaPct: null });
+    expect(cards[1]).toMatchObject({ kpi: "outcomes", label: "成果", value: 5, deltaPct: null });
   });
 });
 

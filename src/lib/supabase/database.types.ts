@@ -1516,6 +1516,197 @@ export type Database = {
         }
         Relationships: []
       }
+      outcome_api_global_daily: {
+        Row: {
+          calls: number
+          day: string
+          events: number
+        }
+        Insert: {
+          calls?: number
+          day: string
+          events?: number
+        }
+        Update: {
+          calls?: number
+          day?: string
+          events?: number
+        }
+        Relationships: []
+      }
+      outcome_api_keys: {
+        Row: {
+          created_at: string
+          id: string
+          key_hash: string
+          label: string
+          last_used_at: string | null
+          owner_id: string
+          prefix: string
+          project_id: string
+          revoked_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          key_hash: string
+          label?: string
+          last_used_at?: string | null
+          owner_id: string
+          prefix: string
+          project_id: string
+          revoked_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          key_hash?: string
+          label?: string
+          last_used_at?: string | null
+          owner_id?: string
+          prefix?: string
+          project_id?: string
+          revoked_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outcome_api_keys_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      outcome_api_owner_daily: {
+        Row: {
+          calls: number
+          day: string
+          events: number
+          keys_issued: number
+          owner_id: string
+        }
+        Insert: {
+          calls?: number
+          day: string
+          events?: number
+          keys_issued?: number
+          owner_id: string
+        }
+        Update: {
+          calls?: number
+          day?: string
+          events?: number
+          keys_issued?: number
+          owner_id?: string
+        }
+        Relationships: []
+      }
+      outcome_api_usage: {
+        Row: {
+          accepted: number
+          bucket: string
+          calls: number
+          duplicate: number
+          events: number
+          key_id: string
+          rejected: Json
+        }
+        Insert: {
+          accepted?: number
+          bucket: string
+          calls?: number
+          duplicate?: number
+          events?: number
+          key_id: string
+          rejected?: Json
+        }
+        Update: {
+          accepted?: number
+          bucket?: string
+          calls?: number
+          duplicate?: number
+          events?: number
+          key_id?: string
+          rejected?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outcome_api_usage_key_id_fkey"
+            columns: ["key_id"]
+            isOneToOne: false
+            referencedRelation: "outcome_api_keys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      outcome_event_receipts: {
+        Row: {
+          id_hash: string
+          project_id: string
+          received_at: string
+        }
+        Insert: {
+          id_hash: string
+          project_id: string
+          received_at?: string
+        }
+        Update: {
+          id_hash?: string
+          project_id?: string
+          received_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outcome_event_receipts_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      outcome_events_daily: {
+        Row: {
+          campaign: string
+          count: number
+          day: string
+          event_type: string
+          owner_id: string
+          project_id: string
+          source: string
+          updated_at: string
+        }
+        Insert: {
+          campaign?: string
+          count?: number
+          day: string
+          event_type: string
+          owner_id: string
+          project_id: string
+          source?: string
+          updated_at?: string
+        }
+        Update: {
+          campaign?: string
+          count?: number
+          day?: string
+          event_type?: string
+          owner_id?: string
+          project_id?: string
+          source?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outcome_events_daily_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pace_weeks: {
         Row: {
           achieved: boolean
@@ -3380,6 +3571,16 @@ export type Database = {
         Args: { p_owner_id: string; p_storage_path: string }
         Returns: string
       }
+      issue_outcome_api_key: {
+        Args: {
+          p_key_hash: string
+          p_label: string
+          p_owner_id: string
+          p_prefix: string
+          p_project_id: string
+        }
+        Returns: string
+      }
       issue_video_upload_ticket: {
         Args: {
           p_owner_id: string
@@ -3476,6 +3677,29 @@ export type Database = {
         }[]
       }
       operator_user_by_email: { Args: { p_email: string }; Returns: string }
+      outcome_api_usage_add: {
+        Args: {
+          p_accepted: number
+          p_bucket: string
+          p_duplicate: number
+          p_events: number
+          p_key_id: string
+          p_reason: string
+        }
+        Returns: undefined
+      }
+      outcome_api_usage_summary: {
+        Args: { p_project_id: string }
+        Returns: Json
+      }
+      outcome_first_days: {
+        Args: { p_project_id: string }
+        Returns: {
+          day: string
+          kind: string
+          source: string
+        }[]
+      }
       post_counts_by_day: {
         Args: { p_from: string; p_project_id: string; p_to: string }
         Returns: {
@@ -3515,6 +3739,7 @@ export type Database = {
           this_week_todo: number
         }[]
       }
+      prune_outcome_api: { Args: never; Returns: undefined }
       purge_expired_data: {
         Args: never
         Returns: {
@@ -3539,14 +3764,9 @@ export type Database = {
         }
         Returns: string
       }
-      replace_goal_kpis_internal: {
-        Args: {
-          p_goal_id: string
-          p_kpis: Json
-          p_owner_id: string
-          p_role: string
-        }
-        Returns: undefined
+      record_outcome_events: {
+        Args: { p_events: Json; p_invalid?: string; p_key_hash: string }
+        Returns: Json
       }
       rekey_format_var_object: {
         Args: { p_map: Json; p_obj: Json }
@@ -3554,6 +3774,15 @@ export type Database = {
       }
       rename_format_vars: {
         Args: { p_format_id: string; p_renames: Json }
+        Returns: undefined
+      }
+      replace_goal_kpis_internal: {
+        Args: {
+          p_goal_id: string
+          p_kpis: Json
+          p_owner_id: string
+          p_role: string
+        }
         Returns: undefined
       }
       requeue_failed_targets: {
@@ -3672,6 +3901,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      revoke_outcome_api_key: { Args: { p_key_id: string }; Returns: boolean }
       roadmap_daily_totals: {
         Args: { p_from: string; p_project_id: string; p_to: string }
         Returns: {

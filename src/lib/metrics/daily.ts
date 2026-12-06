@@ -4,6 +4,8 @@ import { arrivedUntil, type Daily } from "@/lib/overview/numbers";
 import type { PlayUtmRow } from "./play-utm";
 import type { Database } from "@/lib/supabase/database.types";
 import { addDays, toYmd } from "@/lib/time";
+import { loadOutcomeData } from "@/lib/outcomes/merge";
+import type { OutcomeApiType } from "@/lib/outcomes/api-rules";
 
 export type StoreSource = "app_store" | "google_play";
 
@@ -26,8 +28,11 @@ export type DailyNumbers = {
   // ダウンロードは期間の中で取り込んだいちばん古い日、クリックはいちばん古い短縮リンクを作った日（日本時間）。なければ null
   storeSince: string | null;
   linksSince: string | null;
-  // 手で記録した成果の日ごと（決定 D34。記録のない日は入らない）
+  // 成果の日ごと（手で記録した分と、API で届いた会員登録。種類ごとにどちらか一方。記録のない日は入らない。src/lib/outcomes/merge.ts）
   outcomes: Daily[];
+  // API で届いたことがある種類と、API の種類ごとの日ごと（有料の会員 subscribe は成果の合計に入れず、別に出す）
+  outcomeAuto: OutcomeApiType[];
+  apiOutcomes: Record<OutcomeApiType, Daily[]>;
   // Google Play が数えた、yabumi の短縮リンクごとの DL（日ごと。数字の段 3）と、流入元のレポートを読めなかった日があったか
   playUtm: PlayUtmRow[];
   playUtmUnreadable: boolean;
@@ -45,10 +50,9 @@ export async function loadDailyNumbers(supabase: SupabaseClient<Database>, proje
     supabase.rpc("roadmap_daily_totals", { p_project_id: projectId, p_from: from, p_to: today }),
     supabase.from("store_daily").select("day, source, values").eq("project_id", projectId).in("source", ["app_store", "google_play", "app_store_views", "app_store_campaigns"]).gte("day", from),
     supabase.from("short_links").select("created_at").eq("project_id", projectId).order("created_at").limit(1).maybeSingle(),
-    supabase.from("project_outcomes_daily").select("day, count").eq("project_id", projectId).gte("day", from),
+    loadOutcomeData(supabase, projectId, from),
     loadConnectedStoreSources(supabase, projectId),
   ]);
-  if (outcomeRows.error) throw outcomeRows.error;
   if (firstLink.error) throw firstLink.error;
   if (totals.error) throw totals.error;
   if (store.error) throw store.error;
@@ -62,9 +66,9 @@ export async function loadDailyNumbers(supabase: SupabaseClient<Database>, proje
     pageViews: rows.filter((r) => r.source === "app_store_views" || r.source === "google_play").map((r) => ({ day: r.day, value: value(r.values, "page_views") })),
     iap: rows.filter((r) => r.source === "app_store").map((r) => ({ day: r.day, value: value(r.values, "iap_units") })),
     stores: (["app_store", "google_play"] as const).filter((s) => rows.some((r) => r.source === s)),
-    outcomes: Object.entries(
-      (outcomeRows.data ?? []).reduce<Record<string, number>>((m, r) => ({ ...m, [r.day]: (m[r.day] ?? 0) + r.count }), {}),
-    ).map(([day, value]) => ({ day, value })),
+    outcomes: outcomeRows.combined,
+    outcomeAuto: outcomeRows.autoTypes,
+    apiOutcomes: outcomeRows.api,
     playUtm: rows.flatMap((r) => {
       const u = r.source === "google_play" ? (r.values as { utm?: Omit<PlayUtmRow, "day"> } | null)?.utm : undefined;
       return u ? [{ day: r.day, by_source: u.by_source ?? {}, by_campaign: u.by_campaign ?? {}, other: Number(u.other ?? 0) }] : [];

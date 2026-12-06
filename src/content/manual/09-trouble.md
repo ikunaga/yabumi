@@ -1,6 +1,6 @@
 ---
 title: 困ったとき
-paths: [/settings, /settings/notifications]
+paths: []
 ---
 
 # 困ったとき

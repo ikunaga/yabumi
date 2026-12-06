@@ -14,7 +14,7 @@ import { splitTagsByText, withHashtags } from "@/lib/sns/hashtags";
 import type { Database } from "@/lib/supabase/database.types";
 import { autoPostGenerator, fakeAiMode, type AutoPostGenerator } from "./ai";
 import { callAiCheck, callShortenDrafts } from "@/lib/ai/anthropic";
-import { EXPIRED_MESSAGE, EXPIRED_POST_SELECT, EXPIRED_SEND_WINDOW_MS, expiredWindow, isQuietHour, isSendableExpired, remindDecision, REMIND_LOOKAHEAD_MS, type ExpiredPostState } from "./remind";
+import { EXPIRED_MESSAGE, EXPIRED_POST_SELECT, EXPIRED_SEND_WINDOW_MS, expiredWindow, isQuietHour, isSendableExpired, isStaleExpiredNotice, remindDecision, REMIND_LOOKAHEAD_MS, type ExpiredPostState } from "./remind";
 import { applyAiCheck, formatFixedParts, inFixedParts, isCautionFinding, isHardFinding, plainIssues, tagReserve, type Issue, type Texts } from "./checks";
 export { tagReserve } from "./checks";
 import { isNoMaterial, pickMaterial, type Material, type MaterialDeps, type PastRef, type ProjectRow } from "./materials";
@@ -770,8 +770,9 @@ async function notifyStop(admin: Db, deps: EngineDeps, plan: { id: string; owner
   return outcome;
 }
 
-// 止めた知らせがまだ届いていない回し方に、もう一度知らせる（止めてから 3 日まで。運営者が止めたものは別の知らせ〈notifyHolds〉）
-const STOP_NOTICE_RETRY_MS = 3 * 86_400_000;
+// 止めた知らせがまだ届いていない回し方に、もう一度知らせる（止めてから 24 時間まで。運営者が止めたものは別の知らせ〈notifyHolds〉）。
+// 2026-12-06 オーナーの了承で 3 日から縮めた（送れない日が続いたあとに、古い知らせがまとめて届かないように。止めたことは画面にも出る）
+export const STOP_NOTICE_RETRY_MS = 24 * 3_600_000;
 export async function notifyStops(admin: Db, deps: EngineDeps, now: Date, opts: EngineOpts = {}): Promise<number> {
   const { data, error } = await scope(
     admin
@@ -938,7 +939,8 @@ export async function remindApprovals(admin: Db, deps: EngineDeps, now: Date, op
 export const reviewHref = (projectId: string, runId: string) => `/projects/${projectId}/auto/review?run=${runId}`;
 
 // 確認できないまま送る時刻を過ぎた「確認して送る」SNS を、1 回だけ知らせる（過ぎてから 24 時間は、確認の画面から今すぐ送れる）。
-// 二重に送らないよう notification_log（channel = push）に先に書き、届かなければ消して次のジョブでまた送る。夜中は鳴らさない
+// 二重に送らないよう notification_log（channel = push）に先に書き、届かなければ消して次のジョブでまた送る。夜中は鳴らさない。
+// 過ぎてから 6 時間（夜中に過ぎた分は朝 8:00 から）をこえたものは、送らずに書いたまま残す（isStaleExpiredNotice。メールは別の決まり）
 export async function notifyExpired(admin: Db, deps: EngineDeps, now: Date, opts: EngineOpts = {}): Promise<number> {
   if (isQuietHour(now)) return 0;
   // 確認の画面で「今すぐ送る」を押せるものだけ（isSendableExpired。DB の send_expired_auto_target と同じ条件）
@@ -969,6 +971,7 @@ export async function notifyExpired(admin: Db, deps: EngineDeps, now: Date, opts
       .upsert({ user_id: r.owner_id, project_id: r.project_id, kind: "auto_expired", period_key: r.id, channel: "push" }, { onConflict: "user_id,project_id,kind,period_key,channel", ignoreDuplicates: true })
       .select("id");
     if (!claimed?.length) continue;
+    if (isStaleExpiredNotice(new Date(r.due_at), now)) continue;
     const sns = r.late.map((t) => t.sns as SnsKey);
     const outcome = await notify(admin, deps, r.owner_id, {
       title: `${labels(sns)} への投稿を送っていません`,

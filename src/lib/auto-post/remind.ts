@@ -43,6 +43,18 @@ const JST = 9 * HOUR;
 const jstHour = (d: Date) => new Date(d.getTime() + JST).getUTCHours();
 export const isQuietHour = (d: Date) => jstHour(d) >= QUIET_START || jstHour(d) < QUIET_END;
 
+// 過ぎたことのプッシュ（notifyExpired）を送ってよい長さ。これを過ぎたら送らずに、送ったことにする（2026-12-06 オーナーの了承。
+// 本番で VAPID_SUBJECT の形が違って送れず、直したときに古い知らせがまとめて届くのを避ける）。「今すぐ送る」を押せる 24 時間は変えない。
+// 夜中に過ぎた分は鳴らせないので、朝 8:00 から数える（夜中は 10 時間あり、過ぎた時刻から数えると夜の分は一度も届かない）
+export const EXPIRED_NOTICE_STALE_MS = 6 * HOUR;
+export function expiredNoticeFrom(due: Date): Date {
+  if (!isQuietHour(due)) return due;
+  const j = new Date(due.getTime() + JST);
+  const morning = Date.UTC(j.getUTCFullYear(), j.getUTCMonth(), j.getUTCDate(), QUIET_END) - JST;
+  return new Date(morning > due.getTime() ? morning : morning + 24 * HOUR);
+}
+export const isStaleExpiredNotice = (due: Date, now: Date) => now.getTime() - expiredNoticeFrom(due).getTime() > EXPIRED_NOTICE_STALE_MS;
+
 // リマインドを送る時刻
 export function remindAt(due: Date): Date {
   const at = new Date(due.getTime() - REMIND_BEFORE_MS);

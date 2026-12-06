@@ -7,7 +7,7 @@ vi.mock("server-only", () => ({}));
 import type { CallCheck } from "@/lib/ai/ai-check";
 import { setAiBudgetTestScope } from "@/lib/ai/budget";
 import type { AutoPostGenerator } from "@/lib/auto-post/ai";
-import { addUpcomingRuns, draftRun, EXPIRED_MESSAGE, makeDueRuns, makeSample, notifyMade, notifyStops, remindApprovals, reviewPlans, runAutoPostJob, settleApprovals, tagReserve, type EngineDeps } from "@/lib/auto-post/engine";
+import { addUpcomingRuns, draftRun, EXPIRED_MESSAGE, makeDueRuns, makeSample, notifyMade, notifyStops, remindApprovals, STOP_NOTICE_RETRY_MS, reviewPlans, runAutoPostJob, settleApprovals, tagReserve, type EngineDeps } from "@/lib/auto-post/engine";
 import { saveConnectedAccount } from "@/lib/sns/accounts";
 import type { SnsAdapter } from "@/lib/sns/adapters/types";
 import { publishDueTargets } from "@/lib/sns/publisher";
@@ -582,6 +582,22 @@ describe("状態の見直しと知らせ", () => {
     await admin.from("auto_plans").update({ resumed_at: later.toISOString() }).eq("id", id);
     await reviewPlans(admin, deps(), later, scopeOpts());
     expect((await planRow()).status).toBe("active");
+  });
+
+  it("止めた知らせを送り直すのは、止めてから 24 時間まで（ちょうど 24 時間は送らない。2026-12-06 オーナーの了承で 3 日から縮めた）", async () => {
+    expect(STOP_NOTICE_RETRY_MS).toBe(24 * HOUR);
+    const p = await project();
+    const fresh = await plan(p);
+    const old = await plan(p);
+    const now = new Date();
+    const stop = (id: string, at: number) => admin.from("auto_plans").update({ status: "stopped", stop_reason: "fail_streak", stop_notified_at: null, updated_at: new Date(at).toISOString() }).eq("id", id);
+    await stop(fresh, now.getTime() - 24 * HOUR + 1);
+    await stop(old, now.getTime() - 24 * HOUR);
+    push.mockClear();
+    expect(await notifyStops(admin, deps(), now, scopeOpts())).toBe(1);
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(((push.mock.calls[0] as unknown[])[2] as { tag: string }).tag).toBe(`auto-stop:${fresh}`);
+    expect((await admin.from("auto_plans").select("stop_notified_at").eq("id", old).single()).data!.stop_notified_at).toBeNull();
   });
 
   it("やらないことの弱い指摘（本番の「ネタバレに近いかもしれません」）は止めずに予約し、注意として残す。やらないことの言葉そのものが入れば止める（2026-11-25）", async () => {

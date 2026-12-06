@@ -185,3 +185,12 @@ export function sumReactions(snsValues: Record<string, unknown>[], manual: numbe
   }
   return nums.length ? nums.reduce((a, b) => a + b, 0) : null;
 }
+
+// ファネルの図（funnel-chart.tsx）の、落ち切ったあとの動きの案（2026-12-06 オーナーの依頼。選んだら 1 つに絞る）
+export type FunnelIdle = "none" | "float" | "shine" | "ripple";
+const FUNNEL_IDLES: FunnelIdle[] = ["none", "float", "shine", "ripple"];
+// 案の見比べ用（開発のときだけ。分析の画面の ?funnel_idle=float|shine|ripple|none で切り替える）。オーナーが選んだら消す
+export function funnelIdleFromQuery(q: string | string[] | undefined): FunnelIdle | undefined {
+  if (process.env.NODE_ENV === "production" || typeof q !== "string") return undefined;
+  return (FUNNEL_IDLES as string[]).includes(q) ? (q as FunnelIdle) : undefined;
+}

@@ -1,6 +1,6 @@
 // 分析のファネルの図（src/lib/metrics/funnel.ts）: 段の数字・数字がないときの形・割合・粒の数
-import { describe, expect, it } from "vitest";
-import { ballScale, ballsReaching, ballStops, buildFunnel, rateText, sumReactions, type FunnelInput } from "@/lib/metrics/funnel";
+import { describe, expect, it, vi } from "vitest";
+import { ballScale, ballsReaching, ballStops, buildFunnel, funnelIdleFromQuery, rateText, sumReactions, type FunnelInput } from "@/lib/metrics/funnel";
 
 const v = (thisWeek: number, lastWeek = thisWeek) => ({ thisWeek, lastWeek });
 const base: FunnelInput = { days: 7, isApp: true, reactions: null, hasLinks: false, iapUnits: null, activeSubscriptions: null };
@@ -118,5 +118,25 @@ describe("反応の合計", () => {
     expect(sumReactions([{ views: 500 }], [])).toBeNull();
     expect(sumReactions([], [])).toBeNull();
     expect(sumReactions([{ likes: 0 }], [])).toBe(0);
+  });
+});
+
+// 落ち切ったあとの動きの案の切り替え（見比べ用。開発のときだけ。オーナーが選んだら消す）
+describe("落ち切ったあとの動きの案", () => {
+  it("開発では ?funnel_idle で選べる。知らない値・配列は無視する", () => {
+    expect(funnelIdleFromQuery("shine")).toBe("shine");
+    expect(funnelIdleFromQuery("none")).toBe("none");
+    expect(funnelIdleFromQuery("sparkle")).toBeUndefined();
+    expect(funnelIdleFromQuery(["float", "shine"])).toBeUndefined();
+    expect(funnelIdleFromQuery(undefined)).toBeUndefined();
+  });
+
+  it("本番では切り替えない", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    try {
+      expect(funnelIdleFromQuery("shine")).toBeUndefined();
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

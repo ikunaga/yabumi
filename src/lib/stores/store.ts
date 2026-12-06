@@ -80,11 +80,17 @@ async function upsertDaily(admin: Admin, row: { projectId: string; ownerId: stri
 export const FIRST_IMPORT_DAYS = 14;
 export const MAX_DAYS_PER_RUN = 7;
 
-export type ImportOutcome = { credentialId: string; provider: Provider; result: "imported" | "skipped" | "failed"; days?: number; message?: string };
+export type ImportOutcome = { credentialId: string; provider: Provider; result: "imported" | "skipped" | "failed"; days?: number; message?: string; cut?: boolean };
+
+// 締め切り（ms）。この時刻を過ぎたら、次の日・次の鍵には手をつけない（Vercel の 60 秒で打ち切られる前に、済んだ分を残して返す）
+type Deadline = { deadlineMs?: number };
+const pastDeadline = (d: Deadline) => Boolean(d.deadlineMs && Date.now() > d.deadlineMs);
 
 // 1 つの鍵で取り込む。App Store は、取り込んだ日の次の日から、太平洋時間の昨日までを、1 回に MAX_DAYS_PER_RUN 日まで。
+// 1 日読むごとに last_imported_day を進め、日と日の間でも締め切りを見る（まとめて最後に進めると、関数が 60 秒で打ち切られたとき
+// 何も残らず、次の回は読む日が増えてさらに打ち切られ、エラーも出ないまま止まり続ける。2026-12-06 本番で 11/27 から進まなかった件）。
 // RevenueCat は、今日（日本時間）の概要を 1 回
-export async function importForCredential(admin: Admin, row: CredentialRow, deps: StoreDeps = {}): Promise<ImportOutcome> {
+export async function importForCredential(admin: Admin, row: CredentialRow, deps: StoreDeps & Deadline = {}): Promise<ImportOutcome> {
   const now = deps.now?.() ?? new Date();
   const provider = row.provider as Provider;
   const base = { credentialId: row.id, provider };
@@ -110,16 +116,20 @@ export async function importForCredential(admin: Admin, row: CredentialRow, deps
       }
       if (!days.length) return skipped();
       const batch = days.slice(0, MAX_DAYS_PER_RUN);
+      let done = 0;
       for (const day of batch) {
+        if (done > 0 && pastDeadline(deps)) break;
         const rows = await fetchDailySales(cred, day, deps.fetch, now);
         const summary = rows ? summarizeSales(rows, appleId) : { downloads: 0, redownloads: 0, updates: 0, iap_units: 0, proceeds: {} };
         await upsertDaily(admin, { projectId: row.project_id, ownerId: row.owner_id, source: "app_store", day, values: summary as unknown as Json });
+        const { error } = await admin
+          .from("store_credentials")
+          .update({ status: "ok", last_error: null, last_checked_at: now.toISOString(), last_imported_day: day })
+          .eq("id", row.id);
+        if (error) throw error;
+        done++;
       }
-      await admin
-        .from("store_credentials")
-        .update({ status: "ok", last_error: null, last_checked_at: now.toISOString(), last_imported_day: batch[batch.length - 1] })
-        .eq("id", row.id);
-      return { ...base, result: "imported", days: batch.length };
+      return { ...base, result: "imported", days: done, ...(done < batch.length ? { cut: true } : {}) };
     }
 
     const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(now);
@@ -147,7 +157,8 @@ export function withoutProjectJoin<T extends { projects: unknown }>(row: T): Omi
 // deadlineMs: この時刻（ms）を過ぎたら、新しい鍵には手をつけない（Vercel の 60 秒に収める。残りは次の回）
 // 宣伝するものがアプリのプロジェクトだけ（決定 D34）。種類をアプリから変えたプロジェクトは、鍵と記録を残したまま読まない（アプリに戻せばまた読む）。
 // 問い合わせの段で絞る（読んでから飛ばすと、飛ばした行が古い順の先頭に残り続け、ほかの鍵が読まれなくなる）
-export async function runStoreImports(admin: Admin, deps: StoreDeps & { limit?: number; ownerId?: string; deadlineMs?: number } = {}): Promise<ImportOutcome[]> {
+// 鍵ごとの結果は、読み終えるたびにログに出す（最後にまとめて出すと、打ち切られたときに何も残らない）
+export async function runStoreImports(admin: Admin, deps: StoreDeps & Deadline & { limit?: number; ownerId?: string } = {}): Promise<ImportOutcome[]> {
   let q = admin
     .from("store_credentials")
     .select("*, projects!inner(product_type)")
@@ -159,8 +170,13 @@ export async function runStoreImports(admin: Admin, deps: StoreDeps & { limit?: 
   if (error) throw error;
   const outcomes: ImportOutcome[] = [];
   for (const row of (data ?? []).map(withoutProjectJoin)) {
-    if (deps.deadlineMs && Date.now() > deps.deadlineMs) break;
-    outcomes.push(await importForCredential(admin, row, deps));
+    if (pastDeadline(deps)) {
+      console.info("[stores] 締め切りを過ぎたので、残りの鍵は次の回に読みます", JSON.stringify({ left: (data ?? []).length - outcomes.length }));
+      break;
+    }
+    const o = await importForCredential(admin, row, deps);
+    console.info("[stores]", JSON.stringify(o));
+    outcomes.push(o);
   }
   return outcomes;
 }

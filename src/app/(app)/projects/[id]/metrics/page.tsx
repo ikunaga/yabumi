@@ -34,6 +34,9 @@ import { isLegacyActionGoal } from "@/lib/goals/schema";
 import { formatMetric, kpiCardKeys, md, milestoneName } from "@/lib/goals/view";
 import { isAppProject, OUTCOME_ACTIONS } from "@/lib/projects/product-types";
 import { OutcomesBox } from "@/components/metrics/outcomes-box";
+import { FunnelChart } from "@/components/metrics/funnel-chart";
+import { buildFunnel } from "@/lib/metrics/funnel";
+import { loadActiveSubscriptions, loadPeriodReactions } from "@/lib/metrics/funnel-queries";
 import { listManualTargets, loadMetricsOverview, METRICS_PERIODS, snsNeedingInsightsReconnect, xMetricsOverLimit, type ClicksBySns, type MetricsPeriod, type WeekValue } from "@/lib/metrics/queries";
 import { CHART_DAYS, chartWindow, dailySeries, latestAside, pctChange, shortDay, type Daily } from "@/lib/overview/numbers";
 import { connectedAccounts } from "@/lib/posts/queries";
@@ -190,7 +193,7 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
   if (!project) notFound();
   const supabase = await createClient();
   const today = toYmd(new Date());
-  const [account, overview, manual, accounts, daily, goals, winners] = await Promise.all([
+  const [account, overview, manual, accounts, daily, goals, winners, reactions, activeSubscriptions] = await Promise.all([
     getAccountPlan(project.id),
     loadMetricsOverview(project.id, undefined, days),
     listManualTargets(project.id),
@@ -199,6 +202,9 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
     loadGoals(supabase, project.id),
     // 伸びた投稿（docs/design/winning-posts.md の 3. の B。決まりで判定するだけで、AI は呼ばない）
     loadWinners(supabase, project.id),
+    // ファネルの図の「興味を持つ」（期間に送った投稿の反応）と「続ける」（RevenueCat の続いている定期購入）。読むだけ
+    loadPeriodReactions(supabase, project.id, today, days),
+    loadActiveSubscriptions(supabase, project.id),
   ]);
   const grown = new Map(winners.winners.map((w) => [w.postId, w.best]));
   const [needReconnect, xOver] = await Promise.all([snsNeedingInsightsReconnect(accounts), xMetricsOverLimit(accounts, xMetricsUserMonthlyUsd())]);
@@ -277,6 +283,25 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
   const arrived = current === "downloads" ? daily.arrived.downloads : current === "page_views" ? daily.arrived.pageViews : current === "iap" ? daily.arrived.iap : undefined;
   // 棒も届いている日で終わる期間にそろえる（カードの「10/30 までの 7 日」と同じ。まだ届いていない日は棒の下に 1 行で書く）
   const win = chartWindow(series[current] ?? [], today, chartDays, arrived);
+
+  // ファネルの図（2026-12-06 オーナーの依頼）。用語集と同じ 5 段に、選んだ期間の数字を入れる。数字のない段は「つなぐと出ます」
+  const dl = isApp ? overview.kpiValues.downloads : undefined;
+  const dlEnd = dl?.until ?? today;
+  const iapUnits = appleConnected && dl && !dl.notArrived ? daily.iap.filter((r) => r.day > addDays(dlEnd, -days) && r.day <= dlEnd).reduce((n, r) => n + r.value, 0) : null;
+  const funnel = buildFunnel({
+    days,
+    isApp,
+    views: overview.kpiValues.views,
+    reactions,
+    hasLinks: Boolean(daily.linksSince),
+    linkClicks: overview.kpiValues.link_clicks,
+    downloads: dl,
+    iapUnits,
+    outcomes: overview.kpiValues.outcomes,
+    activeSubscriptions: isApp ? activeSubscriptions : null,
+    followers: overview.kpiValues.followers,
+  });
+  const funnelEmpty = funnel.stages.every((st) => st.value == null);
   const rows = win?.rows ?? [];
   const total = rows.reduce((n, r) => n + r.value, 0);
 
@@ -346,6 +371,29 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
           <KpiCard key={k} k={k} value={withPrevKnown(k, overview.kpiValues[k])} projectId={project.id} days={days} productType={project.product_type} />
         ))}
       </div>
+
+      {/* 見出しは「ファネル」だと何の図かわからない（2026-12-06 ja-copy-reviewer の ✗）。用語は「?」の中で、粒が人数でないことと一緒に */}
+      <Panel
+        title="投稿が見られてから、どこまで進んだか"
+        help={
+          <HelpTip label="この図の説明">
+            <Term k="marketingFunnel">マーケティングファネル</Term>の 5 段です。粒は、数の多い少ないを見るためのものです。数は右の文字で見ます。
+          </HelpTip>
+        }
+        aside={`直近 ${days} 日`}
+      >
+        <FunnelChart stages={funnel.stages} rates={funnel.rates} />
+        {funnelEmpty && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <ButtonLink variant="secondary" size="sm" href={projectSettingsHref(project.id, "sns")}>
+              SNS をつなぐ →
+            </ButtonLink>
+            <ButtonLink variant="secondary" size="sm" href={`${base}/links`}>
+              短縮リンクを作る →
+            </ButtonLink>
+          </div>
+        )}
+      </Panel>
 
       {/* 2 列（xl から。左に日ごとの数・SNS ごとのクリック・ストアが数えた SNS ごとの DL、右に投稿した日との関係・投稿ごとの順位・手で記録。左右の長さが釣り合うように）。docs/design/new_design/README.md の「中身の幅と 2 列」 */}
       <Columns

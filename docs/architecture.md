@@ -1212,7 +1212,7 @@ Facebook ページ（graph.facebook.com）:
 | 鍵 | `store_credentials`（権限なし。サーバーだけ）。中身は JSON を AES-256-GCM で暗号化（src/lib/crypto/credential-cipher.ts、CREDENTIAL_ENCRYPTION_KEY。追加認証データは行の ID と取り込み元）。暗号文に鍵の印（sha256 の先頭 8 桁）を入れ、入れ替えのあとも CREDENTIAL_ENCRYPTION_KEYS_OLD で開いて、使うたびに新しい鍵で暗号化し直す（deploy.md の 13）。画面には見分けの印（Key ID の末尾など）と状態だけを出す |
 | App Store | Sales and Trends の日ごとの SUMMARY（gzip の表）を、太平洋時間の昨日まで。最初は 14 日分を 1 回 7 日ずつ。このプロジェクトの App Store の URL の Apple ID のアプリだけを数える（Team キーはチームのすべてのアプリに届くため）。初回・再ダウンロード・更新・アプリ内課金の数と、通貨ごとの受け取り（手数料のあと）を `store_daily` に。JWT は呼ぶたびに 15 分で作り、保存しない |
 | RevenueCat | v2 の metrics/overview（円）を、日本時間の 1 日 1 回。MRR、直近 28 日の売上など、返ってきた数字をそのまま `store_daily` に |
-| ジョブ | /api/jobs/import-stores（pg_cron が毎日 3:00・3:10・3:20）。取り込みの済んでいない古い順に、40 秒まで。失敗したら鍵を「要確認」にし、理由を画面に出す（毎日やり直す） |
+| ジョブ | /api/jobs/import-stores（pg_cron が毎日 3:00・3:10・3:20）。取り込みの済んでいない古い順に、35 秒まで。App Store は 1 日読むごとに取り込んだ日を進め、日と日の間でも締め切りを見る（まとめて最後に進めると、関数の 60 秒の打ち切りで何も残らず、エラーも出ないまま止まり続ける。2026-12-06 本番で 11/27 から進まなかった件）。締め切りを過ぎていても 1 日は読む。鍵ごとの結果は読むたびにログに出す。失敗したら鍵を「要確認」にし、理由を画面に出す（毎日やり直す） |
 | 指標 | ダウンロード（直近 7 日と先週）と課金（直近 28 日の売上と 1 週間前）を、DB の `store_weekly_totals` で出す。つないでいなければ「App Store をつなぐと出ます」 |
 | テスト | 本物の App Store Connect・RevenueCat は呼ばない（HTTP を偽物にする）。オーナーの ddy の鍵での確かめは deploy.md の 13 |
 
@@ -1240,7 +1240,7 @@ Facebook ページ（graph.facebook.com）:
 | 上限 | オーナーの Google Cloud のプロジェクトのサービスアカウントは既定 100 個までで、全員で分け合う。1 人がプロジェクトを作っては「つなぐ」を繰り返して使い切らないよう、1 人 3 つのプロジェクトまで、作るのは直近 30 日で 5 回まで（外して作り直す分も数える。消したサービスアカウントも Google Cloud に 30 日は残り、上限に数えられることがあるため）。作った記録（利用者の ID と日時だけ）は退会しても 30 日残し、退会と登録のし直しで数え直しにならないようにする。さらに、メールアドレスを変えて登録し直せば利用者ごとの上限を何人分でも使えるので、全員を合わせて直近 30 日に作るのは 80 まで（超えたら「混み合っています」と出し、運営者が様子を見て Google Cloud の上限を引き上げるか悪用を止める。100 個を使い切ってだれもつなげなくなることは防ぐ）。play_connections に入れるときの DB のトリガーが、1 つのロックの中で順に数える（20261011330000・340100・340200。2026-10-11、セキュリティの確認の 3 回の指摘を受けて）。残るリスク: メールアドレスを何十も用意して確認まで済ませれば、全員の上限（80）を埋めて、新しくつなぐのを止められる（つないである人の取り込みは止まらない）。Google Cloud の枠を使い切られて全員が二度とつなげなくなるより軽いので、止まったら運営者が気づける形を優先した。これに備えて、直近 30 日の作成数が 60 と 80 に達したら、それぞれ 30 日に 1 回だけ運営者にメールで知らせる（オーナーの決定 D22 の案 A。しきい値は PLAY_CAPACITY_NOTIFY_AT。送る部分は src/lib/notify/operator.ts の共通の関数で、Resend の API を使い、キーのない環境ではログにだけ残す。同じ件を送った記録は operator_notifications。20261011370000）。運営者はメールを見て、悪用なら止め、そうでなければ上限を上げる（deploy.md の 15「運営者の見方」）。レポートのファイルは 1 つ 20MB まで読む（それより大きいものは、読みながら止める） |
 | 片付け | 退会やプロジェクトの削除では記録（play_connections）が先に消えるので、毎日の取り込み（import-stores）のときに、Google の側の `yabumi-` で始まるアカウントのうち記録のないものを消す。つなぐときは先に記録してからアカウントを作る（メールアドレスは ID で決まる）ので、作ったばかりのものを消すことはない |
 | App Store のストアのページの閲覧 | Analytics Reports の依頼（ONGOING）は Admin のキーでしか作れないので、Admin のキーを 1 回だけ使って依頼を作り、**キーは保存しない**（依頼の ID だけを `app_store_report_requests` に）。読むのは預かっている Sales and Reports のキー。App Store Discovery and Engagement の **Standard**（Detailed は 5 未満を省くので使わない）の日ごとの回を、まだ読んでいない古い順に 1 回 5 つまで、Event が Page view の Counts を日ごとに合計（同じ日は後の回で上書き）。source = app_store_views |
-| ジョブ | 3 の import-stores に相乗り（Play と閲覧数も同じ 40 秒の中で） |
+| ジョブ | 3 の import-stores に相乗り（Play と閲覧数も同じ 35 秒の中で） |
 | 指標 | 「ダウンロード」は App Store + Google Play、「ストアのページの閲覧」は App Store + Google Play。DB の store_weekly_totals に page_views を足した |
 | 【未確認】 | Play の CSV のファイル名と列名（公式のヘルプの説明から。列名は大文字・小文字の違いを許して読む）、Sales and Reports のキーで Analytics Reports を読めるか、Analytics Reports の列の名前（Date・Event・Counts）。オーナーの確かめは deploy.md の 15・16 |
 

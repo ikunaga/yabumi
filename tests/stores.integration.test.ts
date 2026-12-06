@@ -84,6 +84,32 @@ describe("取り込み", () => {
     expect(again.result).toBe("skipped");
   });
 
+  it("締め切りを過ぎたら次の日を読まず、読み終えた日までを残す。次の回は続きから読む（関数の打ち切りで止まり続けないように）", async () => {
+    // いったん App Store の取り込みを最初からにする
+    await admin.from("store_credentials").update({ last_imported_day: null }).eq("project_id", projectId).eq("provider", "app_store_connect");
+    await admin.from("store_daily").delete().eq("project_id", projectId).eq("source", "app_store");
+    const slow = vi.fn(async () => {
+      await new Promise((r) => setTimeout(r, 150));
+      return new Response(gzipSync(Buffer.from(TSV)), { status: 200 });
+    });
+    const o = await importForCredential(admin, await credRow("app_store_connect"), { keys, fetch: slow as typeof globalThis.fetch, now: () => NOW, deadlineMs: Date.now() + 200 });
+    expect(o).toMatchObject({ result: "imported", cut: true });
+    expect(o.days).toBeGreaterThanOrEqual(1);
+    expect(o.days).toBeLessThan(7);
+    const { data: first } = await alice.from("store_daily").select("day").eq("project_id", projectId).eq("source", "app_store").order("day");
+    expect(first).toHaveLength(o.days!);
+    expect((await credRow("app_store_connect")).last_imported_day).toBe(first![first!.length - 1].day);
+    // 締め切りをすでに過ぎていても、1 日は読む（どの回も少しずつ進む）
+    const late = await importForCredential(admin, await credRow("app_store_connect"), { keys, fetch: slow as typeof globalThis.fetch, now: () => NOW, deadlineMs: Date.now() - 1 });
+    expect(late).toMatchObject({ result: "imported", days: 1, cut: true });
+    // 締め切りなしで続きを読み、取りこぼしの日がない
+    const rest = await importForCredential(admin, await credRow("app_store_connect"), { keys, fetch: slow as typeof globalThis.fetch, now: () => NOW });
+    expect(rest.cut).toBeUndefined();
+    const { data: all } = await alice.from("store_daily").select("day").eq("project_id", projectId).eq("source", "app_store").order("day");
+    expect(all).toHaveLength(o.days! + 1 + rest.days!);
+    expect(new Set(all!.map((r) => r.day)).size).toBe(all!.length);
+  });
+
   it("RevenueCat: 今日の概要を残し、週ごとの合計の関数で、直近 28 日の売上が出る", async () => {
     await saveCredential(admin, { ownerId: aliceId, projectId, provider: "revenuecat", secret: { projectId: "proj1", secretKey: "sk_abcdefghijklmnop" }, hint: "" }, { keys });
     const fetch = vi.fn(async () => new Response(JSON.stringify({ metrics: [{ id: "revenue", value: 5400 }, { id: "mrr", value: 1200 }] }), { status: 200 }));

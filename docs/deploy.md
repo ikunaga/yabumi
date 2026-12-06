@@ -423,7 +423,7 @@ yabumi は利用者ごとに「読み取り用のサービスアカウント」�
 | # | 誰が | やること |
 |---|---|---|
 | 18-1 | オーナー | ターミナルで、yabumi のフォルダで `npx web-push generate-vapid-keys` を実行する。出た Public Key と Private Key を控える（ローカルとは**別の組**を作る。Private Key は人に見せない） |
-| 18-2 | オーナー | Vercel → Settings → Environment Variables に `VAPID_PUBLIC_KEY`（公開してよい値）、`VAPID_PRIVATE_KEY`（**Sensitive**）、`VAPID_SUBJECT`（`mailto:` と運営者のメールアドレス。例 `mailto:ops@yabumi.app`。push サービスが問題のあるときに連絡してくる先）を足し（Environment は Production。Preview に入れるときは本番と別の組）、Redeploy |
+| 18-2 | オーナー | Vercel → Settings → Environment Variables に `VAPID_PUBLIC_KEY`（公開してよい値）、`VAPID_PRIVATE_KEY`（**Sensitive**）、`VAPID_SUBJECT`（`mailto:` と運営者のメールアドレス。例 `mailto:ops@yabumi.app`。push サービスが問題のあるときに連絡してくる先。**`mailto:` を付け忘れてメールアドレスだけにすると送れない**。yabumi は「準備中」として扱い、ログに「VAPID_SUBJECT は mailto: か https: で始めてください」と出す）を足し（Environment は Production。Preview に入れるときは本番と別の組）、Redeploy |
 | 18-3 | 確かめ | 下の「実機で確認する」 |
 
 - **鍵を作り直すと**（漏れた疑いがあるときなど）、登録済みの端末には届かなくなる（古い鍵で登録した宛先は、新しい鍵の署名を受け付けない）。利用者が「お知らせの設定」を開き、「この端末で通知を受け取る」を押し直すと、新しい鍵で登録し直す。作り直したら、お知らせで登録し直すよう案内する

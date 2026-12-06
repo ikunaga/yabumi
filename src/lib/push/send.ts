@@ -30,9 +30,33 @@ export type PushPayload = { title: string; body: string; url: string; tag?: stri
 const FEATURE = "スマホの通知（Web Push）";
 const VAPID_ENV = ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"] as const;
 
-// 画面がブラウザに渡す公開鍵（秘密ではない）。鍵がそろっていなければ null（「準備中」）
+// VAPID_SUBJECT は mailto: か https: で始まる連絡先（RFC 8292）。メールアドレスだけだと web-push が送る前に断り、
+// 端末ごと・ジョブごとに「送れませんでした」が出つづける（2026-12-06 本番。mailto: の付け忘れ）
+export function isValidVapidSubject(subject: string | undefined): boolean {
+  if (!subject) return false;
+  if (/^mailto:[^\s@]+@[^\s@]+$/.test(subject)) return true;
+  try {
+    return new URL(subject).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+let subjectReported = false;
+// 鍵がそろっていて、VAPID_SUBJECT の形も正しいときだけ送れる。形が違うときは、サーバーのプロセスごとに 1 回だけログに出す（値は出さない）
+function vapidReady(env: Record<string, string | undefined>): boolean {
+  if (!envReady(FEATURE, VAPID_ENV, env)) return false;
+  if (isValidVapidSubject(env.VAPID_SUBJECT)) return true;
+  if (!subjectReported) {
+    subjectReported = true;
+    console.warn(`[env] ${FEATURE} は「準備中」です。VAPID_SUBJECT は mailto: か https: で始めてください（例 mailto: とメールアドレス）`);
+  }
+  return false;
+}
+
+// 画面がブラウザに渡す公開鍵（秘密ではない）。鍵がそろっていない・VAPID_SUBJECT の形が違うときは null（「準備中」）
 export function vapidPublicKey(env: Record<string, string | undefined> = process.env): string | null {
-  return envReady(FEATURE, VAPID_ENV, env) ? env.VAPID_PUBLIC_KEY! : null;
+  return vapidReady(env) ? env.VAPID_PUBLIC_KEY! : null;
 }
 
 type Target = { endpoint: string; keys: { p256dh: string; auth: string } };
@@ -55,6 +79,14 @@ export function topicOf(tag: string): string {
   return createHash("sha256").update(tag).digest("base64url").slice(0, 32);
 }
 
+// ログに出すエラーの種類（決まった名前だけ。e.message は出さない）
+function errorKind(e: unknown): string {
+  if (e instanceof WebPushError) return "WebPushError";
+  if (e instanceof TypeError) return "TypeError";
+  if (e instanceof Error) return /timeout|timed out/i.test(e.message) ? "timeout" : "Error";
+  return "unknown";
+}
+
 function statusOf(e: unknown): number | undefined {
   if (e instanceof WebPushError) return e.statusCode;
   const s = (e as { statusCode?: unknown } | null)?.statusCode;
@@ -62,7 +94,7 @@ function statusOf(e: unknown): number | undefined {
 }
 
 // その利用者が登録したすべての端末に送る。端末がなければ { sent: 0 }。
-// 送れなくなった宛先（404・410）はその場で消す。VAPID の鍵がなければ送らない（ログに出す）
+// 送れなくなった宛先（404・410）はその場で消す。VAPID の鍵がない・VAPID_SUBJECT の形が違うときは送らない（ログに出す）
 export async function sendPush(
   admin: Db,
   userId: string,
@@ -71,7 +103,7 @@ export async function sendPush(
 ): Promise<PushResult> {
   const env = deps.env ?? process.env;
   const result: PushResult = { sent: 0, removed: 0, failed: 0 };
-  if (!envReady(FEATURE, VAPID_ENV, env)) return result;
+  if (!vapidReady(env)) return result;
 
   let query = admin.from("push_subscriptions").select("id, endpoint, p256dh, auth").eq("user_id", userId);
   if (deps.onlyIds) query = query.in("id", deps.onlyIds);
@@ -108,8 +140,9 @@ export async function sendPush(
         if (status === 404 || status === 410) gone.push(s.id);
         else {
           result.failed += 1;
-          // 宛先の URL は端末ごとの ID を含むので、ログにはホストだけを出す
-          console.error("[push] 送れませんでした", new URL(s.endpoint).host, status ?? (e instanceof Error ? e.message : String(e)));
+          // 宛先の URL は端末ごとの ID を含むので、ログにはホストだけを出す。エラーの文は出さない
+          // （web-push の文は設定の値を含むことがある。2026-12-06 本番で VAPID_SUBJECT のメールアドレスが出た）。状態の番号か、エラーの種類の名前だけ
+          console.error("[push] 送れませんでした", new URL(s.endpoint).host, status ?? errorKind(e));
         }
       }
     }),

@@ -163,7 +163,7 @@ export async function startAppStorePageViews(projectId: string, _prev: StoreForm
     return { error: "レポートの依頼を作れませんでした。時間をおいてもう一度お試しください。" };
   }
   revalidatePath(`/projects/${projectId}/stores`);
-  return { ok: "レポートの依頼を作りました。Admin のキーは保存していません。Apple がレポートを作るまで 1〜2 日かかります。そのあとは、毎日取り込みます。" };
+  return { ok: "Apple にレポートを頼みました。1〜2 日たつと、見た人の数が毎日入ります。アクセスが「Admin」のキーは、もう取り消してかまいません。" };
 }
 
 export async function removeAppStorePageViews(projectId: string): Promise<void> {

@@ -7,7 +7,8 @@ import { VideoBox } from "../video-attachment";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ErrorBanner } from "@/components/ui/feedback";
 import { SnsTag } from "@/components/ui/marks";
-import { tabClass, tabListClass } from "@/components/ui/tabs";
+import { TabList } from "@/components/ui/tab-list";
+import { tabClass } from "@/components/ui/tabs";
 import { skipScheduledAutoRun } from "@/lib/auto-post/actions";
 import { dayWithWeekday, scheduledSentence } from "@/lib/posts/send-mode";
 import { isManualSns, SNS, type SnsKey } from "@/lib/sns";
@@ -98,13 +99,13 @@ export function ComposeScheduledView({ c }: { c: Composer }) {
       {error && <ErrorBanner>{error}</ErrorBanner>}
 
       {chosen.length > 1 && (
-        <div role="tablist" aria-label="SNS ごとの見え方" className={tabListClass}>
+        <TabList role="tablist" aria-label="SNS ごとの見え方">
           {chosen.map((s) => (
             <button key={s} type="button" role="tab" aria-selected={focus === s} onClick={() => setTab(s)} className={tabClass(focus === s)}>
               {SNS[s].label}
             </button>
           ))}
-        </div>
+        </TabList>
       )}
       {focus && (
         <div role={chosen.length > 1 ? "tabpanel" : undefined}>

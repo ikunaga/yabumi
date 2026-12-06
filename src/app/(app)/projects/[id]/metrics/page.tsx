@@ -17,7 +17,8 @@ import { chipSolidClass } from "@/components/ui/chip";
 import { Columns } from "@/components/ui/columns";
 import { SNS_COLOR, SnsMark } from "@/components/ui/marks";
 import { PageHeader } from "@/components/ui/page-header";
-import { tabClass, tabListClass } from "@/components/ui/tabs";
+import { TabList } from "@/components/ui/tab-list";
+import { tabClass } from "@/components/ui/tabs";
 import { Term } from "@/components/ui/term";
 import { aiConfigured } from "@/lib/ai/anthropic";
 import { loadDailyNumbers } from "@/lib/metrics/daily";
@@ -400,13 +401,13 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
         main={
           <>
             <Panel title="日ごとの数" aside={win ? `${win.until ? "" : `直近 ${chartDays} 日 / `}合計 ${formatCount(total)} ${CHARTS[current].unit} / ${latestAside(rows, arrived, CHARTS[current].unit)}` : NOT_ARRIVED}>
-              <nav className={`${tabListClass} mb-4`} aria-label="グラフの数字">
+              <TabList as="nav" className="mb-4" aria-label="グラフの数字">
                 {chartKeys.map((k) => (
                   <Link key={k} href={`?chart=${k}${days === 30 ? "&days=30" : ""}`} scroll={false} replace aria-current={k === current ? "page" : undefined} className={`${tabClass(k === current)} hover:no-underline`}>
                     {k === "clicks" ? clickLabel(project.product_type) : CHARTS[k].label}
                   </Link>
                 ))}
-              </nav>
+              </TabList>
               {!win ? (
                 <ChartEmpty>{NOT_ARRIVED}</ChartEmpty>
               ) : total > 0 ? (

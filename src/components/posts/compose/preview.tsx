@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { formatDuration } from "@/lib/media/video-rules";
 import { HelpTip } from "@/components/ui/help";
 import { VoiceInputButton } from "@/components/ui/voice-input";
-import { tabClass, tabListClass } from "@/components/ui/tabs";
+import { TabList } from "@/components/ui/tab-list";
+import { tabClass } from "@/components/ui/tabs";
 import { ShortLinkPreviewNote } from "@/components/links/short-link-toggle";
 import { SnsPreview } from "../sns-preview";
 import { PREVIEW, PREVIEW_DISCLAIMER } from "@/lib/sns/preview";
@@ -18,7 +19,7 @@ export function ComposePreview({ c }: { c: Composer }) {
     <>
       <section aria-label="SNS ごとの見え方と文面" className="overflow-hidden rounded-lg border border-border bg-surface">
         <div className="flex items-center gap-2 bg-surface2 pr-3">
-          <div role="tablist" aria-label="見え方を見る SNS" className={`${tabListClass} min-w-0 flex-1 px-2`}>
+          <TabList role="tablist" aria-label="見え方を見る SNS" className="min-w-0 flex-1 px-2">
             {previewSns.map((sns) => (
               <button key={sns} type="button" role="tab" aria-selected={focus === sns} onClick={() => setFocus(sns)} className={tabClass(focus === sns)}>
                 {SNS[sns].label}
@@ -29,7 +30,7 @@ export function ComposePreview({ c }: { c: Composer }) {
                 )}
               </button>
             ))}
-          </div>
+          </TabList>
           <HelpTip label={`${focusLabel} での出方`} align="right">
             {PREVIEW[focus].note}
             <p className="mt-2">{PREVIEW_DISCLAIMER}</p>

@@ -154,13 +154,83 @@ export function rateText(r: FunnelRate): string {
   return r.pct === null ? `${r.bottom}が${r.top}より多いので、率は出しません` : `${r.label} ${r.pct.toLocaleString("ja-JP")}%`;
 }
 
-export const MAX_BALLS = 24;
+export const MAX_BALLS = 40;
+// 件数がこれ以下の段は、粒を件数と同じ数だけ描く
+export const EXACT_BALLS = 30;
+// これ以上の件数は、粒を MAX_BALLS 個にする
+const FULL_AT = 3000;
 
-// ボールの数（件数そのものではなく、見た目の量。件数の 0.35 乗の 2 倍で縮める。0 は 0 個、1 で 2 個、10 で 4 個、60 で 8 個、280 で 14 個、最大 24 個）。
-// 対数だと 60 と 14 がほぼ同じ数になり、段の差が見えなかった（2026-12-06 ja-copy-reviewer の指摘）
+// ボールの数。30 以下は件数と同じ（1 なら 1 個、9 なら 9 個）。30 をこえたら、30〜40 個の間で件数の対数に沿って増やす
+// （31 で 30 個、280 で 35 個、3,000 以上で 40 個）。件数より多くはせず、件数が多いほど粒も多いか同じ。
+// 前は件数の 0.35 乗の 2 倍で、1 で 2 個・9 で 4 個になり、「ボールの数と右の数字があっていない」と言われた（2026-12-07 オーナーの指摘・決定）
 export function ballScale(n: number): number {
   if (n <= 0) return 0;
-  return Math.min(MAX_BALLS, Math.max(1, Math.round(2 * Math.pow(n, 0.35))));
+  if (n <= EXACT_BALLS) return Math.floor(n);
+  const t = Math.log(n / EXACT_BALLS) / Math.log(FULL_AT / EXACT_BALLS);
+  return Math.min(MAX_BALLS, n, EXACT_BALLS + Math.round((MAX_BALLS - EXACT_BALLS) * Math.min(1, t)));
+}
+
+// 粒を件数より少なく描いた段があるか（あるときだけ、図の下に注記を出す）
+export const ballsScaledDown = (stages: FunnelStage[]) => stages.some((s) => s.value != null && s.value > 0 && ballScale(s.value) < s.value);
+
+// 決まった並びのゆらぎ（毎回同じ図になるように。0〜1）。整数の計算だけにする
+// （Math.sin は Node と Chrome で小数の末尾が違い、サーバーで描いた位置とずれて hydration が合わなくなった）
+export function jitter(i: number, salt: number): number {
+  let h = Math.imul(i + 1, 2654435761) ^ Math.imul(salt + 1, 40503);
+  h = Math.imul(h ^ (h >>> 15), 2246822519);
+  h ^= h >>> 13;
+  return ((h >>> 0) % 10007) / 10007;
+}
+
+// 1 段の中の粒の置き方。段の中の四角（幅 w・高さ h）を格子に分け、1 マスに 1 粒ずつ置く（マスはばらばらに選ぶ）。
+// 粒はマスの中で少しずらし、漂う幅もマスの中に収める。だから、漂っても粒どうしは重ならず、段の枠からも出ない。
+// 入りきらないときは、入るまで粒を小さくする（30〜40 個入る一番下の細い段など。2026-12-07 オーナーの決定で最大 40 個にした）
+export type BallSpot = { x: number; y: number; r: number; ax: number; ay: number };
+const BALL_CLEAR = 2; // 粒と粒のすき間の最小（px）
+const MIN_R = 1.5;
+export function packBalls(count: number, w: number, h: number, rMax: number, sway: { x: number; y: number }, seed = 0): BallSpot[] {
+  if (count <= 0 || w <= 0 || h <= 0) return [];
+  let r = rMax;
+  let cols = 1;
+  let rows = 1;
+  for (; ; r -= 0.25) {
+    const d = 2 * r + BALL_CLEAR;
+    cols = Math.max(1, Math.floor(w / d));
+    rows = Math.max(1, Math.floor(h / d));
+    if ((cols * rows >= count && d <= Math.min(w, h)) || r - 0.25 < MIN_R) break;
+  }
+  // マスが多すぎると、粒がマスの中でほとんど動けず、格子に並んで見える。粒の数の 1.3 倍ほどのマスにして、
+  // マスの形が正方形に近いものを選ぶ（マスが大きいほど、粒をずらして散らせる）
+  const maxCols = cols;
+  const maxRows = rows;
+  let best = Infinity;
+  for (let rr = 1; rr <= maxRows; rr++) {
+    const cc = Math.min(maxCols, Math.max(1, Math.ceil((count * 1.3) / rr)));
+    if (cc * rr < count) continue;
+    const aspect = Math.abs(Math.log(w / cc / (h / rr)));
+    const score = aspect + (cc * rr) / count / 4;
+    if (score < best) {
+      best = score;
+      cols = cc;
+      rows = rr;
+    }
+  }
+  const cw = w / cols;
+  const ch = h / rows;
+  // 粒の端からマスの端までの余り（片側）
+  const freeX = Math.max(0, cw / 2 - r);
+  const freeY = Math.max(0, ch / 2 - r);
+  const cells = Array.from({ length: cols * rows }, (_, k) => k)
+    .sort((a, b) => jitter(seed + a, 11) - jitter(seed + b, 11))
+    .slice(0, count);
+  return cells.map((cell, i) => {
+    const j = seed + i;
+    const ax = Math.min(sway.x * (0.6 + 0.4 * jitter(j, 4)), freeX * 0.6) * (jitter(j, 8) < 0.5 ? -1 : 1);
+    const ay = Math.min(sway.y * (0.75 + 0.25 * jitter(j, 5)), freeY * 0.6);
+    const ox = (jitter(j, 2) * 2 - 1) * (freeX - Math.abs(ax)) * 0.8;
+    const oy = (jitter(j, 1) * 2 - 1) * (freeY - ay) * 0.8;
+    return { x: ((cell % cols) + 0.5) * cw + ox, y: (Math.floor(cell / cols) + 0.5) * ch + oy, r, ax, ay };
+  });
 }
 
 // 段ごとに止まる粒の数。段ごとの件数だけから決める（上の段を上限にしない）。

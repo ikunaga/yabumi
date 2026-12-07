@@ -1,6 +1,6 @@
 // 分析のファネルの図（src/lib/metrics/funnel.ts）: 段の数字・数字がないときの形・割合・粒の数
 import { describe, expect, it } from "vitest";
-import { ballScale, ballsReaching, ballStops, buildFunnel, rateText, sumReactions, type FunnelInput } from "@/lib/metrics/funnel";
+import { ballScale, ballsReaching, ballsScaledDown, ballStops, buildFunnel, packBalls, rateText, sumReactions, type FunnelInput } from "@/lib/metrics/funnel";
 
 const v = (thisWeek: number, lastWeek = thisWeek) => ({ thisWeek, lastWeek });
 const base: FunnelInput = { days: 7, isApp: true, reactions: null, hasLinks: false, iapUnits: null, activeSubscriptions: null };
@@ -70,16 +70,65 @@ describe("段と段の間の割合", () => {
 });
 
 describe("粒の数", () => {
-  it("件数を縮めた見た目の量（0 は 0 個、60 と 14 で差が見える、最大 24 個）", () => {
-    expect([0, 1, 14, 60, 280, 1e9].map(ballScale)).toEqual([0, 2, 5, 8, 14, 24]);
+  it("30 以下は件数と同じ数。30 をこえたら 30〜40 個に縮める（2026-12-07 オーナーの指摘: 9 に粒 4 つ・2 に粒 3 つ・1 に粒 2 つ）", () => {
+    expect([0, 1, 2, 9, 30].map(ballScale)).toEqual([0, 1, 2, 9, 30]);
+    expect([31, 280, 4700, 1e9].map(ballScale)).toEqual([30, 35, 40, 40]);
   });
 
+  it("件数より多くはせず、件数が多いほど粒も多いか同じ（段の間で順番が逆にならない）。最大 40 個", () => {
+    let prev = 0;
+    for (let n = 1; n <= 20000; n++) {
+      const b = ballScale(n);
+      expect(b).toBeLessThanOrEqual(n);
+      expect(b).toBeGreaterThanOrEqual(prev);
+      expect(b).toBeLessThanOrEqual(40);
+      prev = b;
+    }
+  });
+
+  it("縮めた段が 1 つでもあるときだけ、注記を出す", () => {
+    expect(ballsScaledDown(buildFunnel({ ...base, views: v(30), hasLinks: true, linkClicks: v(9), activeSubscriptions: 1 }).stages)).toBe(false);
+    expect(ballsScaledDown(buildFunnel({ ...base, views: v(31), hasLinks: true, linkClicks: v(9) }).stages)).toBe(true);
+    expect(ballsScaledDown(buildFunnel({ ...base, views: v(4700), hasLinks: true, linkClicks: v(9) }).stages)).toBe(true);
+    expect(ballsScaledDown(buildFunnel(base).stages)).toBe(false);
+  });
+
+  // 一番下の段（いちばん細い）の中の四角。funnel-chart.tsx の PC（幅 300・段 96px・粒 6px）とスマホ（幅 118・段 120px・粒 4.5px・下の幅 0.4）
+  const bottomBox = {
+    pc: { w: 296 - ((296 - 300 * 0.24) * 475) / 480 - 6, h: 80, r: 6, sway: { x: 5, y: 8 } },
+    sp: { w: 114 - ((114 - 118 * 0.4) * 595) / 600 - 6, h: 104, r: 4.5, sway: { x: 3.75, y: 6 } },
+  };
+  for (const [name, box] of Object.entries(bottomBox)) {
+    for (const count of [1, 9, 30, 40]) {
+      it(`${name}: 一番下の段に ${count} 個。漂っても枠から出ず、粒どうしが重ならない`, () => {
+        const balls = packBalls(count, box.w, box.h, box.r, box.sway, 4000);
+        expect(balls).toHaveLength(count);
+        for (const b of balls) {
+          expect(b.r).toBeGreaterThanOrEqual(3);
+          expect(b.x - Math.abs(b.ax) - b.r).toBeGreaterThanOrEqual(0);
+          expect(b.x + Math.abs(b.ax) + b.r).toBeLessThanOrEqual(box.w);
+          expect(b.y - b.ay - b.r).toBeGreaterThanOrEqual(0);
+          expect(b.y + b.ay + b.r).toBeLessThanOrEqual(box.h);
+        }
+        // 漂って一番近づいても、すき間が残る（横と縦の揺れの分を引いて比べる）
+        for (let i = 0; i < balls.length; i++)
+          for (let j = i + 1; j < balls.length; j++) {
+            const a = balls[i];
+            const b = balls[j];
+            const gapX = Math.abs(a.x - b.x) - Math.abs(a.ax) - Math.abs(b.ax);
+            const gapY = Math.abs(a.y - b.y) - a.ay - b.ay;
+            expect(Math.max(gapX, gapY)).toBeGreaterThanOrEqual(a.r + b.r);
+          }
+      });
+    }
+  }
+
   it("段ごとの件数だけから決める。下の段が上の段より多くてもよい。数字のない段は通り抜けて、そこでは止まらない", () => {
-    const { stages } = buildFunnel({ ...base, views: v(999), hasLinks: true, linkClicks: v(9), downloads: v(40) });
-    // 知る 22・興味を持つ（なし）・比べる 4・行動する 7・続ける（なし）
-    expect(ballsReaching(stages)).toEqual([22, 0, 4, 7, 0]);
+    const { stages } = buildFunnel({ ...base, views: v(999), hasLinks: true, linkClicks: v(9), downloads: v(31) });
+    // 知る 999 は 38 個・興味を持つ（なし）・比べる 9・行動する 31 は 30 個・続ける（なし）
+    expect(ballsReaching(stages)).toEqual([38, 0, 9, 30, 0]);
     const stops = ballStops(stages);
-    expect([0, 1, 2, 3, 4].map((k) => stops.filter((x) => x === k).length)).toEqual([22, 0, 4, 7, 0]);
+    expect([0, 1, 2, 3, 4].map((k) => stops.filter((x) => x === k).length)).toEqual([38, 0, 9, 30, 0]);
   });
 
   it("上の段が 0 でも、下の段に数があれば粒が止まる。0 の段は止まらない。1 でも 1 つは止まる（2026-12-06 本番で粒が出なかった形）", () => {
@@ -89,9 +138,9 @@ describe("粒の数", () => {
     const reach = ballsReaching(stages);
     expect(reach[0]).toBe(0);
     expect(reach[1]).toBe(0);
-    expect(reach[2]).toBeGreaterThan(0);
+    expect(reach[2]).toBe(9);
     expect(reach[3]).toBe(0);
-    expect(reach[4]).toBeGreaterThanOrEqual(1);
+    expect(reach[4]).toBe(1);
     expect(ballStops(stages).length).toBe(reach[2] + reach[4]);
     // 割合は、上の段が 0 なら出さない（0 で割らない）。クリック 9 → ダウンロード 0 は 0%
     expect(buildFunnel({ ...base, views: v(0), reactions: 0, hasLinks: true, linkClicks: v(9), downloads: { thisWeek: 0, lastWeek: 0, until: "2026-11-27" } }).rates.map(rateText)).toEqual([

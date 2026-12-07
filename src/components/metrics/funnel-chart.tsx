@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { ballStops, rateText, type FunnelRate, type FunnelStage } from "@/lib/metrics/funnel";
+import { ballsReaching, ballsScaledDown, jitter, packBalls, rateText, type FunnelRate, type FunnelStage } from "@/lib/metrics/funnel";
 
 // 分析のファネルの図（2026-12-06 オーナーの依頼）。じょうごを上から粒が落ち、段ごとに止まる。
-// 粒の数は件数を縮めた見た目の量で、件数は右の文字で出す。新しいライブラリは使わず SVG と CSS だけ。
+// 粒の数は、12 以下の段は件数と同じ。多い段は 12〜24 個に縮め、図の下に注記を出す（ballScale）。件数は右の文字で出す。新しいライブラリは使わず SVG と CSS だけ。
 // 色はトークンのクラスだけ（グラフの主の色 info。朱は使わない）。動きを減らす設定のときは、粒を止まる段に並べた止まった図。
 // 粒は画面に入ったときに 1 回だけ落ち、全部が止まったらそのまま止めた図になる（最後の形は動きを減らす設定の図と同じ）。
 // ループすると、ずっと増えていくように見えた（2026-12-06 オーナーの指摘）。期間を変えて数が変わったときは、もう 1 回落とす。
 // スマホは細いじょうごを別に描く（横にはみ出さない）
+// 落ち切ったあとは、止まった粒が水に浮かぶように、それぞれずれてゆっくり漂う（2026-12-06 オーナーの依頼「ずっと眺めていたくなる」。
+// 3 案から選び、揺れを 6〜8px に広げた）。粒の数と止まった段は変えない（新しい粒を足さない・段をまたがない）。点滅させない。
+// 動きを減らす設定のときは動かさない。画面の外・タブが裏のときは止める
 
 // 1 段の高さ（px。右の文字の行と同じ）。スマホは文字の列が細く折り返すので高くする
 const ROW_PC = 96;
@@ -16,15 +19,11 @@ const ROW_SP = 120;
 const GAP = 10; // 段と段のすき間
 const FALL = 1.1; // 1 粒が落ちて、跳ねて止まるまで（秒）
 const SPREAD = 1.3; // 落ち始めを散らす幅（秒）。全部が止まるのは FALL + SPREAD = 2.4 秒
-
-// 決まった並びのゆらぎ（毎回同じ図になるように。0〜1）。整数の計算だけにする
-// （Math.sin は Node と Chrome で小数の末尾が違い、サーバーで描いた位置とずれて hydration が合わなくなった）
-function jitter(i: number, salt: number): number {
-  let h = Math.imul(i + 1, 2654435761) ^ Math.imul(salt + 1, 40503);
-  h = Math.imul(h ^ (h >>> 15), 2246822519);
-  h ^= h >>> 13;
-  return ((h >>> 0) % 10007) / 10007;
-}
+const SETTLED = FALL + SPREAD + 0.4; // 漂い始める時刻（秒）
+// 漂う幅の上限（PC の粒の半径 6px のとき。粒が小さいスマホは半径に合わせて縮める）。縦は 6〜8px、横は 3〜5px。
+// 粒が混んだ段では、粒のマスに収まるまで小さくする（packBalls）
+const SWAY = { x: 5, y: 8 };
+const PAD = 3; // 段の枠の内側に空ける幅（px）
 
 // 座標は小数 2 桁にそろえる
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -34,24 +33,34 @@ function Funnel({
   width,
   row: ROW,
   r: R,
+  bottomRatio,
   className,
 }: {
   stages: FunnelStage[];
   width: number;
   // 1 段の高さ（右の文字の行と同じ）
   row: number;
-  // 粒の半径
+  // 粒の半径（入りきらない段では小さくする）
   r: number;
+  // じょうごの下の幅（上の幅に対する割合）。スマホは細いので広めにして、一番下の段にも 40 個まで入るようにする
+  bottomRatio: number;
   className: string;
 }) {
   const n = stages.length;
   const height = n * ROW;
   const cx = width / 2;
   const top = width - 4;
-  const bottom = width * 0.24;
+  const bottom = width * bottomRatio;
   // 高さ y でのじょうごの幅
   const widthAt = (y: number) => top - ((top - bottom) * y) / height;
-  const stops = ballStops(stages);
+  // 段ごとに、段の中の四角（段の一番細いところの幅）に粒を並べる
+  const reach = ballsReaching(stages);
+  const scale = R / 6;
+  const balls = stages.flatMap((_, k) => {
+    const w = widthAt((k + 1) * ROW - GAP / 2) - PAD * 2;
+    const y0 = k * ROW + GAP / 2 + PAD;
+    return packBalls(reach[k], w, ROW - GAP - PAD * 2, R, { x: SWAY.x * scale, y: SWAY.y * scale }, k * 1000).map((b) => ({ ...b, x: cx - w / 2 + b.x, y: y0 + b.y }));
+  });
   // 数字のない段（点線の帯）を通るあいだは粒を薄くする（数えていない段を通ったことがわかるように。2026-12-06 PM の依頼）。
   // マスクは明るさで効くので、色のトークンではなく white・black の濃さで決める
   const maskId = `funnel-fade-${useId().replace(/:/g, "")}`;
@@ -74,17 +83,26 @@ function Funnel({
         {stages.map((s, k) => (s.value == null ? <rect key={s.key} x={-10} y={k * ROW} width={width + 20} height={ROW} fill="black" fillOpacity={0.7} /> : null))}
       </mask>
       <g mask={`url(#${maskId})`}>
-        {stops.map((k, i) => {
-          // 止まる段の中の高さ（段の真ん中あたりで少しずらす）と、そこでのじょうごの幅に収まる横の位置
-          const y = k * ROW + ROW * (0.32 + 0.36 * jitter(i, 1));
-          const half = widthAt(k * ROW + ROW - GAP / 2) / 2 - R - 3;
-          const x = cx + (jitter(i, 2) * 2 - 1) * Math.max(0, half);
+        {balls.map(({ x, y, r, ax, ay }, i) => {
           return (
+            <g
+              key={i}
+              className="yb-float"
+              style={
+                {
+                  "--ax": `${round2(ax)}px`,
+                  "--ay": `${round2(ay)}px`,
+                  // 一周 6〜10 秒。始まりもずらす（そろって動くと、ひとかたまりに見える）
+                  animationDuration: `${(6 + jitter(i, 6) * 4).toFixed(2)}s`,
+                  animationDelay: `${(SETTLED + jitter(i, 7) * 1.5).toFixed(2)}s`,
+                } as React.CSSProperties
+              }
+            >
             <circle
               key={i}
               cx={round2(x)}
               cy={0}
-              r={R}
+              r={round2(r)}
               className="yb-ball fill-info"
               style={
                 {
@@ -94,6 +112,7 @@ function Funnel({
                 } as React.CSSProperties
               }
             />
+            </g>
           );
         })}
       </g>
@@ -104,6 +123,24 @@ function Funnel({
 export function FunnelChart({ stages, rates }: { stages: FunnelStage[]; rates: FunnelRate[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const [run, setRun] = useState(false);
+  // 見えていて、タブが表のときだけ漂わせる
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    let visible = false;
+    const update = () => setLive(visible && document.visibilityState === "visible");
+    const io = new IntersectionObserver((entries) => {
+      visible = entries.some((e) => e.isIntersecting);
+      update();
+    });
+    io.observe(el);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, []);
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined") {
@@ -128,7 +165,8 @@ export function FunnelChart({ stages, rates }: { stages: FunnelStage[]; rates: F
   const replay = stages.map((s) => s.value ?? "-").join(",");
 
   return (
-    <div ref={ref} data-run={run ? "1" : "0"} className="yb-funnel flex items-start gap-4 max-sm:gap-3">
+    <div>
+    <div ref={ref} data-run={run ? "1" : "0"} data-live={live ? "1" : "0"} className="yb-funnel flex items-start gap-4 max-sm:gap-3">
       <style>{`
         @keyframes yb-funnel-drop {
           0% { transform: translateY(0); opacity: 0; animation-timing-function: cubic-bezier(.45,0,.9,.6); }
@@ -139,12 +177,21 @@ export function FunnelChart({ stages, rates }: { stages: FunnelStage[]; rates: F
         }
         .yb-funnel .yb-ball { animation: yb-funnel-drop ${FALL}s 1 both; animation-play-state: paused; }
         .yb-funnel[data-run="1"] .yb-ball { animation-play-state: running; }
+        @keyframes yb-funnel-float {
+          0%, 100% { transform: translate(0, 0); }
+          25% { transform: translate(var(--ax), calc(var(--ay) * -1)); }
+          50% { transform: translate(calc(var(--ax) * 0.3), calc(var(--ay) * -0.2)); }
+          75% { transform: translate(calc(var(--ax) * -1), var(--ay)); }
+        }
+        .yb-funnel .yb-float { animation-name: yb-funnel-float; animation-timing-function: ease-in-out; animation-iteration-count: infinite; animation-play-state: paused; }
+        .yb-funnel[data-run="1"][data-live="1"] .yb-float { animation-play-state: running; }
         @media (prefers-reduced-motion: reduce) {
           .yb-funnel .yb-ball { animation: none; opacity: 1; transform: translateY(var(--y)); }
+          .yb-funnel .yb-float { animation: none; }
         }
       `}</style>
-      <Funnel key={`pc-${replay}`} stages={stages} width={300} row={ROW_PC} r={6} className="max-sm:hidden" />
-      <Funnel key={`sp-${replay}`} stages={stages} width={118} row={ROW_SP} r={4.5} className="sm:hidden" />
+      <Funnel key={`pc-${replay}`} stages={stages} width={300} row={ROW_PC} r={6} bottomRatio={0.24} className="max-sm:hidden" />
+      <Funnel key={`sp-${replay}`} stages={stages} width={118} row={ROW_SP} r={4.5} bottomRatio={0.4} className="sm:hidden" />
       <ol className="min-w-0 flex-1">
         {stages.map((s) => {
           const rate = rateAfter.get(s.key);
@@ -174,6 +221,9 @@ export function FunnelChart({ stages, rates }: { stages: FunnelStage[]; rates: F
           );
         })}
       </ol>
+    </div>
+    {/* 粒を件数より少なく描いた段があるときだけ（2026-12-07 オーナーの指摘「ボールの数と右の数字があっていない」） */}
+    {ballsScaledDown(stages) && <p className="mt-2 text-[12px] text-faint">数が多い段の粒は、実際より少なめです。右の数字が正しい数です。</p>}
     </div>
   );
 }

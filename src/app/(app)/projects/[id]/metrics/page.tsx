@@ -35,7 +35,7 @@ import { formatMetric, kpiCardKeys, md, milestoneName } from "@/lib/goals/view";
 import { isAppProject, OUTCOME_ACTIONS } from "@/lib/projects/product-types";
 import { OutcomesBox } from "@/components/metrics/outcomes-box";
 import { FunnelChart } from "@/components/metrics/funnel-chart";
-import { buildFunnel, funnelIdleFromQuery } from "@/lib/metrics/funnel";
+import { buildFunnel } from "@/lib/metrics/funnel";
 import { loadActiveSubscriptions, loadPeriodReactions } from "@/lib/metrics/funnel-queries";
 import { listManualTargets, loadMetricsOverview, METRICS_PERIODS, snsNeedingInsightsReconnect, xMetricsOverLimit, type ClicksBySns, type MetricsPeriod, type WeekValue } from "@/lib/metrics/queries";
 import { CHART_DAYS, chartWindow, dailySeries, latestAside, pctChange, shortDay, type Daily } from "@/lib/overview/numbers";
@@ -185,7 +185,7 @@ function GoalLine({ goals, href }: { goals: GoalsView; href: string }) {
 
 export default async function MetricsPage(props: PageProps<"/projects/[id]/metrics">) {
   const { id } = await props.params;
-  const { chart, days: daysParam, done, items, reviewed, funnel_idle } = await props.searchParams;
+  const { chart, days: daysParam, done, items, reviewed } = await props.searchParams;
   // 期間（数字の段 2）。7 日（既定）か 30 日
   const days: MetricsPeriod = daysParam === "30" ? 30 : 7;
   const chartDays = days === 30 ? 30 : CHART_DAYS;
@@ -382,7 +382,7 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
         }
         aside={`直近 ${days} 日`}
       >
-        <FunnelChart stages={funnel.stages} rates={funnel.rates} idle={funnelIdleFromQuery(funnel_idle)} />
+        <FunnelChart stages={funnel.stages} rates={funnel.rates} />
         {funnelEmpty && (
           <div className="mt-3 flex flex-wrap gap-2">
             <ButtonLink variant="secondary" size="sm" href={projectSettingsHref(project.id, "sns")}>

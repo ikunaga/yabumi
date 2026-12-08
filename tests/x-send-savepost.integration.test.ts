@@ -109,6 +109,12 @@ describe("checkXSend は今月の額を読み直すのを利用者ごとに 1 �
     const { savePost } = await import("@/lib/posts/actions");
     const { clearXSpendCache, X_SPEND_LOADS_PER_WINDOW } = await import("@/lib/sns/x/spend-cache");
     const { createAdminClient } = await import("@/lib/supabase/admin");
+    // 全体を流すと、ほかのテストが同じ DB に X の額を同時に入れる（x-publisher の $5 など）。全員の合計で見る全体の上限（既定 $3）に
+    // 当たって "global" になると、ここで確かめたい 1 人の上限の判定がずれるので、全体の上限は当たらない額にする
+    const budgetBefore = process.env.X_MONTHLY_BUDGET_USD;
+    vi.stubEnv("X_MONTHLY_BUDGET_USD", "1000000");
+    // 1 分の枠は Date.now() で数える。負荷で 1 分を過ぎると枠が替わって読み直すので、時刻を止める（タイマーは本物のまま）
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() });
     clearXSpendCache();
     const rpc = vi.spyOn(createAdminClient(), "rpc");
     const text = "新しい版を出しました";
@@ -118,12 +124,12 @@ describe("checkXSend は今月の額を読み直すのを利用者ごとに 1 �
       expect(rpc.mock.calls.length).toBe(2);
       // 額が増えたら、次の見込み（押したときの調べ直し）に出る
       await admin.from("sns_api_usage").insert({ owner_id: aliceId, sns: "x", operation: "post", cost_usd: 0.995 });
-      expect((await check())?.now.over).not.toBeNull();
+      expect((await check())?.now.over).toBe("user");
       for (let i = 2; i < X_SPEND_LOADS_PER_WINDOW; i++) await check();
       expect(rpc.mock.calls.length).toBe(2 * X_SPEND_LOADS_PER_WINDOW);
       // 超えたら RPC を流さない（最後に読んだ額で答える）
       await admin.from("sns_api_usage").delete().eq("owner_id", aliceId);
-      for (let i = 0; i < 10; i++) expect((await check())?.now.over).not.toBeNull();
+      for (let i = 0; i < 10; i++) expect((await check())?.now.over).toBe("user");
       expect(rpc.mock.calls.length).toBe(2 * X_SPEND_LOADS_PER_WINDOW);
       // 見込みが古い額（上限に当たらない）のままでも、送るときは今の額で止める（投稿もつくらない）
       clearXSpendCache();
@@ -134,6 +140,8 @@ describe("checkXSend は今月の額を読み直すのを利用者ごとに 1 �
       expect(blocked.fieldErrors?.targets).toContain("今月の X の自動投稿の上限（1 人 $1）");
       expect((await admin.from("posts").select("id").eq("project_id", projectId)).data).toEqual([]);
     } finally {
+      vi.useRealTimers();
+      vi.stubEnv("X_MONTHLY_BUDGET_USD", budgetBefore);
       rpc.mockRestore();
       clearXSpendCache();
       await admin.from("sns_api_usage").delete().eq("owner_id", aliceId);

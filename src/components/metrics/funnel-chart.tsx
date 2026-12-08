@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ballsReaching, ballsScaledDown, jitter, packBalls, rateText, type FunnelRate, type FunnelStage } from "@/lib/metrics/funnel";
 
 // 分析のファネルの図（2026-12-06 オーナーの依頼）。じょうごを上から粒が落ち、段ごとに止まる。
-// 粒の数は、12 以下の段は件数と同じ。多い段は 12〜24 個に縮め、図の下に注記を出す（ballScale）。件数は右の文字で出す。新しいライブラリは使わず SVG と CSS だけ。
+// 粒の数は、30 以下の段は件数と同じ。多い段は 30〜40 個に縮め、図の下に注記を出す（ballScale）。件数は右の文字で出す。新しいライブラリは使わず SVG と CSS だけ。
 // 色はトークンのクラスだけ（グラフの主の色 info。朱は使わない）。動きを減らす設定のときは、粒を止まる段に並べた止まった図。
 // 粒は画面に入ったときに 1 回だけ落ち、全部が止まったらそのまま止めた図になる（最後の形は動きを減らす設定の図と同じ）。
 // ループすると、ずっと増えていくように見えた（2026-12-06 オーナーの指摘）。期間を変えて数が変わったときは、もう 1 回落とす。
@@ -21,7 +21,7 @@ const FALL = 1.1; // 1 粒が落ちて、跳ねて止まるまで（秒）
 const SPREAD = 1.3; // 落ち始めを散らす幅（秒）。全部が止まるのは FALL + SPREAD = 2.4 秒
 const SETTLED = FALL + SPREAD + 0.4; // 漂い始める時刻（秒）
 // 漂う幅の上限（PC の粒の半径 6px のとき。粒が小さいスマホは半径に合わせて縮める）。縦は 6〜8px、横は 3〜5px。
-// 粒が混んだ段では、粒のマスに収まるまで小さくする（packBalls）
+// 粒が混んだ段では、漂う幅を狭め、それでも入らなければ粒を小さくする（packBalls）
 const SWAY = { x: 5, y: 8 };
 const PAD = 3; // 段の枠の内側に空ける幅（px）
 
@@ -53,13 +53,14 @@ function Funnel({
   const bottom = width * bottomRatio;
   // 高さ y でのじょうごの幅
   const widthAt = (y: number) => top - ((top - bottom) * y) / height;
-  // 段ごとに、段の中の四角（段の一番細いところの幅）に粒を並べる
+  // 段ごとに、段の台形（枠から PAD だけ内側）の中に粒を置く。乱数の種は段と件数から決める
   const reach = ballsReaching(stages);
   const scale = R / 6;
   const balls = stages.flatMap((_, k) => {
-    const w = widthAt((k + 1) * ROW - GAP / 2) - PAD * 2;
     const y0 = k * ROW + GAP / 2 + PAD;
-    return packBalls(reach[k], w, ROW - GAP - PAD * 2, R, { x: SWAY.x * scale, y: SWAY.y * scale }, k * 1000).map((b) => ({ ...b, x: cx - w / 2 + b.x, y: y0 + b.y }));
+    const y1 = (k + 1) * ROW - GAP / 2 - PAD;
+    const shape = { top: widthAt(y0) - PAD * 2, bottom: widthAt(y1) - PAD * 2, h: y1 - y0 };
+    return packBalls(reach[k], shape, R, { x: SWAY.x * scale, y: SWAY.y * scale }, k * 1000 + reach[k]).map((b) => ({ ...b, x: cx + b.x, y: y0 + b.y }));
   });
   // 数字のない段（点線の帯）を通るあいだは粒を薄くする（数えていない段を通ったことがわかるように。2026-12-06 PM の依頼）。
   // マスクは明るさで効くので、色のトークンではなく white・black の濃さで決める

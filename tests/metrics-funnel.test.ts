@@ -93,34 +93,58 @@ describe("粒の数", () => {
     expect(ballsScaledDown(buildFunnel(base).stages)).toBe(false);
   });
 
-  // 一番下の段（いちばん細い）の中の四角。funnel-chart.tsx の PC（幅 300・段 96px・粒 6px）とスマホ（幅 118・段 120px・粒 4.5px・下の幅 0.4）
-  const bottomBox = {
-    pc: { w: 296 - ((296 - 300 * 0.24) * 475) / 480 - 6, h: 80, r: 6, sway: { x: 5, y: 8 } },
-    sp: { w: 114 - ((114 - 118 * 0.4) * 595) / 600 - 6, h: 104, r: 4.5, sway: { x: 3.75, y: 6 } },
+  // 段の台形。funnel-chart.tsx と同じ計算（PC: 幅 300・段 96px・粒 6px・下の幅 0.24。スマホ: 幅 118・段 120px・粒 4.5px・下の幅 0.4）
+  const shapes = (width: number, row: number, bottomRatio: number) => {
+    const height = row * 5;
+    const top = width - 4;
+    const widthAt = (y: number) => top - ((top - width * bottomRatio) * y) / height;
+    return [0, 1, 2, 3, 4].map((k) => {
+      const y0 = k * row + 5 + 3;
+      const y1 = (k + 1) * row - 5 - 3;
+      return { top: widthAt(y0) - 6, bottom: widthAt(y1) - 6, h: y1 - y0 };
+    });
   };
-  for (const [name, box] of Object.entries(bottomBox)) {
-    for (const count of [1, 9, 30, 40]) {
-      it(`${name}: 一番下の段に ${count} 個。漂っても枠から出ず、粒どうしが重ならない`, () => {
-        const balls = packBalls(count, box.w, box.h, box.r, box.sway, 4000);
-        expect(balls).toHaveLength(count);
-        for (const b of balls) {
-          expect(b.r).toBeGreaterThanOrEqual(3);
-          expect(b.x - Math.abs(b.ax) - b.r).toBeGreaterThanOrEqual(0);
-          expect(b.x + Math.abs(b.ax) + b.r).toBeLessThanOrEqual(box.w);
-          expect(b.y - b.ay - b.r).toBeGreaterThanOrEqual(0);
-          expect(b.y + b.ay + b.r).toBeLessThanOrEqual(box.h);
-        }
-        // 漂って一番近づいても、すき間が残る（横と縦の揺れの分を引いて比べる）
-        for (let i = 0; i < balls.length; i++)
-          for (let j = i + 1; j < balls.length; j++) {
-            const a = balls[i];
-            const b = balls[j];
-            const gapX = Math.abs(a.x - b.x) - Math.abs(a.ax) - Math.abs(b.ax);
-            const gapY = Math.abs(a.y - b.y) - a.ay - b.ay;
-            expect(Math.max(gapX, gapY)).toBeGreaterThanOrEqual(a.r + b.r);
+  const charts = {
+    pc: { shapes: shapes(300, 96, 0.24), r: 6, sway: { x: 5, y: 8 } },
+    sp: { shapes: shapes(118, 120, 0.4), r: 4.5, sway: { x: 3.75, y: 6 } },
+  };
+  const nearest = (balls: { x: number; y: number }[]) =>
+    balls.map((a, i) => Math.min(...balls.filter((_, j) => j !== i).map((b) => Math.hypot(a.x - b.x, a.y - b.y))));
+  for (const [name, chart] of Object.entries(charts)) {
+    chart.shapes.forEach((shape, k) => {
+      for (const count of [1, 3, 5, 9, 30, 40]) {
+        it(`${name}: ${k + 1} 段目に ${count} 個。漂っても台形から出ず、粒どうしが重ならない。毎回同じ置き方`, () => {
+          const balls = packBalls(count, shape, chart.r, chart.sway, k * 1000 + count);
+          expect(balls).toHaveLength(count);
+          expect(packBalls(count, shape, chart.r, chart.sway, k * 1000 + count)).toEqual(balls);
+          const slope = (shape.top - shape.bottom) / (2 * shape.h);
+          for (const b of balls) {
+            expect(b.r).toBeGreaterThanOrEqual(3);
+            expect(Math.abs(b.ax)).toBeLessThanOrEqual(chart.sway.x);
+            expect(b.ay).toBeLessThanOrEqual(chart.sway.y);
+            expect(b.y - b.ay - b.r).toBeGreaterThanOrEqual(0);
+            expect(b.y + b.ay + b.r).toBeLessThanOrEqual(shape.h);
+            // 漂って一番下・一番外に来たときも、斜めの辺までの距離が半径以上
+            const half = shape.top / 2 - slope * (b.y + b.ay);
+            expect((half - Math.abs(b.x) - Math.abs(b.ax)) / Math.sqrt(1 + slope * slope)).toBeGreaterThanOrEqual(b.r - 1e-9);
           }
-      });
-    }
+          // 漂って一番近づいても重ならない（それぞれの中心は、もとの位置から揺れの幅の対角線までしか動かない）
+          for (let i = 0; i < balls.length; i++)
+            for (let j = i + 1; j < balls.length; j++) {
+              const a = balls[i];
+              const b = balls[j];
+              expect(Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(a.ax, a.ay) - Math.hypot(b.ax, b.ay)).toBeGreaterThanOrEqual(a.r + b.r);
+            }
+          if (count >= 2 && count <= 10) {
+            // 少ない段は真ん中寄りにまとまり、1 つだけ離れた粒がない（どの粒も、一番近い粒までの距離が、ほかの粒の 2 倍をこえない）
+            const nn = nearest(balls);
+            expect(Math.max(...nn)).toBeLessThanOrEqual(2 * Math.min(...nn));
+            // まとまりの重心は、段の真ん中から段の幅の 1/6 以内
+            expect(Math.abs(balls.reduce((a, b) => a + b.x, 0) / count)).toBeLessThanOrEqual(shape.bottom / 6);
+          }
+        });
+      }
+    });
   }
 
   it("段ごとの件数だけから決める。下の段が上の段より多くてもよい。数字のない段は通り抜けて、そこでは止まらない", () => {

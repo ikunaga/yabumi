@@ -182,55 +182,197 @@ export function jitter(i: number, salt: number): number {
   return ((h >>> 0) % 10007) / 10007;
 }
 
-// 1 段の中の粒の置き方。段の中の四角（幅 w・高さ h）を格子に分け、1 マスに 1 粒ずつ置く（マスはばらばらに選ぶ）。
-// 粒はマスの中で少しずらし、漂う幅もマスの中に収める。だから、漂っても粒どうしは重ならず、段の枠からも出ない。
-// 入りきらないときは、入るまで粒を小さくする（30〜40 個入る一番下の細い段など。2026-12-07 オーナーの決定で最大 40 個にした）
+// 1 段の中の粒の置き方。段の台形（上の幅 top・下の幅 bottom・高さ h。x は段の真ん中を 0 にする）の中に、
+// 粒どうしの距離を一定以上あけて、ばらばらに置く（Poisson disk）。段の真ん中に 1 粒置き、そこに近い粒から順に周りへ広げるので、
+// 粒が少ない段は真ん中寄りにまとまり、端に 1 つだけ離れた粒は出ない。入りきらない段だけ、六角形の詰め方（1 行ごとに半分ずらす）にして少し揺らす。
+// 前は段の一番細い幅の四角を格子に分けてマスをばらばらに選んでいて、粒が少ないと行と列がそろい、四角の枠のように見えた（2026-12-08 オーナーの指摘「位置が自然じゃない」）。
+// 漂う幅も含めて、粒は台形（斜めの辺の内側）から出ず、粒どうしも重ならない。それでも入りきらないときは、漂う幅を狭め、粒を小さくする。
+// 乱数は種（段と件数から決める）だけで決まり、毎回同じ図になる。三角関数・対数は使わない（Node と Chrome で小数の末尾が違うことがあり、hydration が合わなくなる）
 export type BallSpot = { x: number; y: number; r: number; ax: number; ay: number };
-const BALL_CLEAR = 2; // 粒と粒のすき間の最小（px）
+export type FunnelShape = { top: number; bottom: number; h: number };
+const BALL_CLEAR = 2; // 漂って一番近づいたときの、粒と粒のすき間の最小（px）
 const MIN_R = 1.5;
-export function packBalls(count: number, w: number, h: number, rMax: number, sway: { x: number; y: number }, seed = 0): BallSpot[] {
-  if (count <= 0 || w <= 0 || h <= 0) return [];
-  let r = rMax;
-  let cols = 1;
-  let rows = 1;
-  for (; ; r -= 0.25) {
-    const d = 2 * r + BALL_CLEAR;
-    cols = Math.max(1, Math.floor(w / d));
-    rows = Math.max(1, Math.floor(h / d));
-    if ((cols * rows >= count && d <= Math.min(w, h)) || r - 0.25 < MIN_R) break;
-  }
-  // マスが多すぎると、粒がマスの中でほとんど動けず、格子に並んで見える。粒の数の 1.3 倍ほどのマスにして、
-  // マスの形が正方形に近いものを選ぶ（マスが大きいほど、粒をずらして散らせる）
-  const maxCols = cols;
-  const maxRows = rows;
-  let best = Infinity;
-  for (let rr = 1; rr <= maxRows; rr++) {
-    const cc = Math.min(maxCols, Math.max(1, Math.ceil((count * 1.3) / rr)));
-    if (cc * rr < count) continue;
-    const aspect = Math.abs(Math.log(w / cc / (h / rr)));
-    const score = aspect + (cc * rr) / count / 4;
-    if (score < best) {
-      best = score;
-      cols = cc;
-      rows = rr;
+
+// 決まった種から決まる乱数（mulberry32。0〜1）
+function seededRandom(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// 粒（半径 r。漂って中心が横に ±ex・縦に ±ey 動く）が、台形の中に収まるか。斜めの辺までの距離で比べる
+export function ballInShape(shape: FunnelShape, x: number, y: number, r: number, ex: number, ey: number): boolean {
+  const { top, bottom, h } = shape;
+  const slope = (top - bottom) / (2 * h);
+  const half = top / 2 - slope * (y + ey); // 下ほど細いので、漂って一番下に来たときの幅で比べる
+  return y - ey - r >= 0 && y + ey + r <= h && half - Math.abs(x) - ex >= r * Math.sqrt(1 + slope * slope);
+}
+
+export function packBalls(count: number, shape: FunnelShape, rMax: number, sway: { x: number; y: number }, seed = 0): BallSpot[] {
+  const { top, bottom, h } = shape;
+  if (count <= 0 || top <= 0 || bottom <= 0 || h <= 0) return [];
+  // 真ん中からの近さ（横と縦を同じに比べる。段が横長でも、粒が少なければ丸くまとまり、多いと上下が詰まって横に広がる）
+  const cy = h / 2;
+  const near = (p: { x: number; y: number }) => p.x ** 2 + (p.y - cy) ** 2;
+  const finish = (pts: { x: number; y: number }[], r: number, ex: number, ey: number) => {
+    const rand = seededRandom(seed * 7 + 3);
+    return pts.map((p) => {
+      const ax = ex * (0.6 + 0.4 * rand()) * (rand() < 0.5 ? -1 : 1);
+      const ay = ey * (0.75 + 0.25 * rand());
+      return { x: p.x, y: p.y, r, ax, ay };
+    });
+  };
+  // 1) ばらばらに置く。漂う幅 → 粒どうしの間隔の順に、入るまで詰める
+  for (const f of [1, 0.75, 0.5, 0.25]) {
+    const ex = sway.x * f;
+    const ey = sway.y * f;
+    const minGap = 2 * rMax + BALL_CLEAR + 2 * Math.sqrt(ex * ex + ey * ey);
+    // 間隔は最小の 1.1 倍から詰め、最後は最小の間隔で試す
+    const steps = [minGap * 1.1, minGap * 1.05, minGap];
+    for (const s of steps) {
+      const fits = (x: number, y: number) => ballInShape(shape, x, y, rMax, ex, ey);
+      const rand = seededRandom(seed);
+      const pts = spreadFromCenter(count, shape, s, fits, near, rand);
+      if (pts.length >= count) return finish(gather(pts, s, cy, fits, rand), rMax, ex, ey);
     }
   }
-  const cw = w / cols;
-  const ch = h / rows;
-  // 粒の端からマスの端までの余り（片側）
-  const freeX = Math.max(0, cw / 2 - r);
-  const freeY = Math.max(0, ch / 2 - r);
-  const cells = Array.from({ length: cols * rows }, (_, k) => k)
-    .sort((a, b) => jitter(seed + a, 11) - jitter(seed + b, 11))
-    .slice(0, count);
-  return cells.map((cell, i) => {
-    const j = seed + i;
-    const ax = Math.min(sway.x * (0.6 + 0.4 * jitter(j, 4)), freeX * 0.6) * (jitter(j, 8) < 0.5 ? -1 : 1);
-    const ay = Math.min(sway.y * (0.75 + 0.25 * jitter(j, 5)), freeY * 0.6);
-    const ox = (jitter(j, 2) * 2 - 1) * (freeX - Math.abs(ax)) * 0.8;
-    const oy = (jitter(j, 1) * 2 - 1) * (freeY - ay) * 0.8;
-    return { x: ((cell % cols) + 0.5) * cw + ox, y: (Math.floor(cell / cols) + 0.5) * ch + oy, r, ax, ay };
-  });
+  // 2) 入りきらない段だけ、六角形に詰めて少し揺らす。入らなければ、漂う幅を狭め、それでも入らなければ粒を小さくする
+  for (let r = rMax; r >= MIN_R; r -= 0.25) {
+    for (const f of [0.25, 0.1]) {
+      const ex = sway.x * f;
+      const ey = sway.y * f;
+      const minGap = 2 * r + BALL_CLEAR + 2 * Math.sqrt(ex * ex + ey * ey);
+      const pts = hexPack(count, shape, minGap, (x, y) => ballInShape(shape, x, y, r, ex, ey), near, seededRandom(seed));
+      if (pts.length >= count) return finish(pts, r, ex, ey);
+    }
+  }
+  return [];
+}
+
+// 真ん中に 1 粒置き、置いた粒のうち真ん中に近いものの周り（間隔 s〜1.4s）に、真ん中に近い場所から足していく（Bridson の方法を、真ん中から広がるようにしたもの）
+function spreadFromCenter(
+  count: number,
+  shape: FunnelShape,
+  s: number,
+  fits: (x: number, y: number) => boolean,
+  near: (p: { x: number; y: number }) => number,
+  rand: () => number,
+): { x: number; y: number }[] {
+  const pts: { x: number; y: number }[] = [];
+  const free = (x: number, y: number) => fits(x, y) && pts.every((p) => (p.x - x) ** 2 + (p.y - y) ** 2 >= s * s);
+  // 最初の粒は真ん中の近く（あとで gather が、まとまりごと真ん中に寄せる）
+  for (let t = 0; t < 30 && !pts.length; t++) {
+    const x = (rand() * 2 - 1) * s * 0.3;
+    const y = shape.h / 2 + (rand() * 2 - 1) * s * 0.2;
+    if (fits(x, y)) pts.push({ x, y });
+  }
+  if (!pts.length) return pts;
+  const active = [0];
+  const R2 = 1.4 * s;
+  while (pts.length < count && active.length) {
+    // 真ん中に一番近い、まだ周りに置ける粒
+    let ai = 0;
+    for (let i = 1; i < active.length; i++) if (near(pts[active[i]]) < near(pts[active[ai]])) ai = i;
+    const c = pts[active[ai]];
+    // 置いた粒の重心にも近い場所を選ぶ（段の真ん中だけに寄せると、真ん中をはさんで一直線に並びやすい）
+    const gx = pts.reduce((a, p) => a + p.x, 0) / pts.length;
+    const gy = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+    const score = (q: { x: number; y: number }) => near(q) + 4 * ((q.x - gx) ** 2 + (q.y - gy) ** 2);
+    let best: { x: number; y: number } | null = null;
+    for (let t = 0, found = 0; t < 80 && found < 6; t++) {
+      const dx = (rand() * 2 - 1) * R2;
+      const dy = (rand() * 2 - 1) * R2;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < s * s || d2 > R2 * R2) continue;
+      found++;
+      const q = { x: c.x + dx, y: c.y + dy };
+      if (free(q.x, q.y) && (!best || score(q) < score(best))) best = q;
+    }
+    if (best) {
+      pts.push(best);
+      active.push(pts.length - 1);
+    } else active.splice(ai, 1);
+  }
+  return pts;
+}
+
+// 粒を 1 つずつ、段の真ん中の方へ少し寄せてみて、枠から出ず、ほかの粒と s 以上あくときだけ動かす（何回もくり返す）。
+// まとまりが片側に寄ったり、外側に 1 つだけ離れた粒が残ったりしないようにする
+function gather(pts: { x: number; y: number }[], s: number, cy: number, fits: (x: number, y: number) => boolean, rand: () => number): { x: number; y: number }[] {
+  // まず、まとまりごと動かして、重心を段の真ん中に近づける（入らなければ半分ずつ）
+  const gx = pts.reduce((a, p) => a + p.x, 0) / pts.length;
+  const gy = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+  let out = pts.map((p) => ({ ...p }));
+  for (let f = 1; f > 0.1; f /= 2) {
+    const moved = pts.map((p) => ({ x: p.x - gx * f, y: p.y + (cy - gy) * f }));
+    if (moved.every((p) => fits(p.x, p.y))) {
+      out = moved;
+      break;
+    }
+  }
+  for (let round = 0; round < 40; round++) {
+    // 遠い粒から順に寄せる
+    const order = out.map((p, i) => [p.x * p.x + (p.y - cy) ** 2, i] as const).sort((a, b) => b[0] - a[0]);
+    for (const [, i] of order) {
+      const dx = -out[i].x;
+      const dy = cy - out[i].y;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      if (d < s * 0.2) continue;
+      const k = (s * 0.2 * (0.5 + rand())) / d;
+      const x = out[i].x + dx * k + (rand() * 2 - 1) * s * 0.3;
+      const y = out[i].y + dy * k + (rand() * 2 - 1) * s * 0.3;
+      if (fits(x, y) && out.every((q, j) => j === i || (q.x - x) ** 2 + (q.y - y) ** 2 >= s * s)) out[i] = { x, y };
+    }
+  }
+  return out;
+}
+
+// 六角形の詰め方（1 行ごとに半分ずらす）。真ん中に近い場所から count 個を選び、揺らして行と列のそろいを崩す
+function hexPack(
+  count: number,
+  shape: FunnelShape,
+  minGap: number,
+  fits: (x: number, y: number) => boolean,
+  near: (p: { x: number; y: number }) => number,
+  rand: () => number,
+): { x: number; y: number }[] {
+  const lattice = (s: number, ox: number, oy: number) => {
+    const pitch = (s * Math.sqrt(3)) / 2;
+    const out: { x: number; y: number }[] = [];
+    for (let row = 0, y = oy; y <= shape.h; row++, y += pitch)
+      for (let x = -shape.top / 2 + ox + (row % 2 ? s / 2 : 0); x <= shape.top / 2; x += s) if (fits(x, y)) out.push({ x, y });
+    return out;
+  };
+  const ox = rand();
+  const oy = rand();
+  for (let s = minGap * 1.15; ; s = Math.max(minGap, s * 0.97)) {
+    const pts = lattice(s, ox * s, oy * s);
+    if (pts.length >= count) return shake(pts.sort((a, b) => near(a) - near(b)).slice(0, count), minGap, fits, rand);
+    if (s === minGap) return pts;
+  }
+}
+
+// 粒を 1 つずつ少し動かしてみて、枠から出ず、ほかの粒と minGap 以上あくときだけ動かす（何回もくり返す）。
+// 六角形に詰めたままだと行と列がそろって見えるので、すき間のある分だけ崩す
+function shake(
+  pts: { x: number; y: number }[],
+  minGap: number,
+  fits: (x: number, y: number) => boolean,
+  rand: () => number,
+): { x: number; y: number }[] {
+  const out = pts.map((p) => ({ ...p }));
+  const step = minGap * 0.35;
+  for (let round = 0; round < 40; round++)
+    for (let i = 0; i < out.length; i++) {
+      const x = out[i].x + (rand() * 2 - 1) * step;
+      const y = out[i].y + (rand() * 2 - 1) * step;
+      if (fits(x, y) && out.every((q, j) => j === i || (q.x - x) ** 2 + (q.y - y) ** 2 >= minGap * minGap)) out[i] = { x, y };
+    }
+  return out;
 }
 
 // 段ごとに止まる粒の数。段ごとの件数だけから決める（上の段を上限にしない）。

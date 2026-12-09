@@ -9,8 +9,9 @@ import { ballsReaching, ballsScaledDown, jitter, packBalls, rateText, type Funne
 // 粒は画面に入ったときに 1 回だけ落ち、全部が止まったらそのまま止めた図になる（最後の形は動きを減らす設定の図と同じ）。
 // ループすると、ずっと増えていくように見えた（2026-12-06 オーナーの指摘）。期間を変えて数が変わったときは、もう 1 回落とす。
 // スマホは細いじょうごを別に描く（横にはみ出さない）
-// 落ち切ったあとは、止まった粒が水に浮かぶように、それぞれずれてゆっくり漂う（2026-12-06 オーナーの依頼「ずっと眺めていたくなる」。
-// 3 案から選び、揺れを 6〜8px に広げた）。粒の数と止まった段は変えない（新しい粒を足さない・段をまたがない）。点滅させない。
+// 粒は段の底に積もる（packBalls。2026-12-09 オーナーの指摘「集合体恐怖症になりそう。下に積むのってできる？」）。段の中では下の行の粒から先に止まる。
+// 落ち切ったあとは、積んだ形が崩れないように、粒がそれぞれずれて上へ 1〜2px ふわっと浮く（2026-12-06 オーナーの依頼「ずっと眺めていたくなる」。
+// 前の 6〜8px の揺れは、積んだ形が崩れて見えるので小さくした）。粒の数と止まった段は変えない（新しい粒を足さない・段をまたがない）。点滅させない。
 // 動きを減らす設定のときは動かさない。画面の外・タブが裏のときは止める
 
 // 1 段の高さ（px。右の文字の行と同じ）。スマホは文字の列が細く折り返すので高くする
@@ -20,9 +21,8 @@ const GAP = 10; // 段と段のすき間
 const FALL = 1.1; // 1 粒が落ちて、跳ねて止まるまで（秒）
 const SPREAD = 1.3; // 落ち始めを散らす幅（秒）。全部が止まるのは FALL + SPREAD = 2.4 秒
 const SETTLED = FALL + SPREAD + 0.4; // 漂い始める時刻（秒）
-// 漂う幅の上限（PC の粒の半径 6px のとき。粒が小さいスマホは半径に合わせて縮める）。縦は 6〜8px、横は 3〜5px。
-// 粒が混んだ段では、漂う幅を狭め、それでも入らなければ粒を小さくする（packBalls）
-const SWAY = { x: 5, y: 8 };
+// 浮く高さの上限（PC の粒の半径 6px のとき。粒が小さいスマホは半径に合わせて縮める）。粒ごとに上限の半分〜上限（PC は 1〜2px）
+const LIFT = 2;
 const PAD = 3; // 段の枠の内側に空ける幅（px）
 
 // 座標は小数 2 桁にそろえる
@@ -60,7 +60,8 @@ function Funnel({
     const y0 = k * ROW + GAP / 2 + PAD;
     const y1 = (k + 1) * ROW - GAP / 2 - PAD;
     const shape = { top: widthAt(y0) - PAD * 2, bottom: widthAt(y1) - PAD * 2, h: y1 - y0 };
-    return packBalls(reach[k], shape, R, { x: SWAY.x * scale, y: SWAY.y * scale }, k * 1000 + reach[k]).map((b) => ({ ...b, x: cx + b.x, y: y0 + b.y }));
+    // order: 段の中で止まる順（0〜1。下の行の真ん中から）
+    return packBalls(reach[k], shape, R, LIFT * scale, k * 1000 + reach[k]).map((b, j, all) => ({ ...b, x: cx + b.x, y: y0 + b.y, order: j / all.length }));
   });
   // 数字のない段（点線の帯）を通るあいだは粒を薄くする（数えていない段を通ったことがわかるように。2026-12-06 PM の依頼）。
   // マスクは明るさで効くので、色のトークンではなく white・black の濃さで決める
@@ -84,7 +85,7 @@ function Funnel({
         {stages.map((s, k) => (s.value == null ? <rect key={s.key} x={-10} y={k * ROW} width={width + 20} height={ROW} fill="black" fillOpacity={0.7} /> : null))}
       </mask>
       <g mask={`url(#${maskId})`}>
-        {balls.map(({ x, y, r, ax, ay }, i) => {
+        {balls.map(({ x, y, r, ax, ay, order }, i) => {
           return (
             <g
               key={i}
@@ -93,8 +94,8 @@ function Funnel({
                 {
                   "--ax": `${round2(ax)}px`,
                   "--ay": `${round2(ay)}px`,
-                  // 一周 6〜10 秒。始まりもずらす（そろって動くと、ひとかたまりに見える）
-                  animationDuration: `${(6 + jitter(i, 6) * 4).toFixed(2)}s`,
+                  // 一周 3.5〜6 秒。始まりもずらす（そろって動くと、ひとかたまりに見える）
+                  animationDuration: `${(3.5 + jitter(i, 6) * 2.5).toFixed(2)}s`,
                   animationDelay: `${(SETTLED + jitter(i, 7) * 1.5).toFixed(2)}s`,
                 } as React.CSSProperties
               }
@@ -108,8 +109,8 @@ function Funnel({
               style={
                 {
                   "--y": `${round2(y)}px`,
-                  // 段の順に並んでいるので、落ち始めを散らす（上の段の粒ばかりが続けて落ちないように）
-                  animationDelay: `${(jitter(i, 3) * SPREAD).toFixed(2)}s`,
+                  // 段の中では、下の行の粒から先に止まる（積もるように）。少しだけ散らす
+                  animationDelay: `${(order * SPREAD * 0.85 + jitter(i, 3) * SPREAD * 0.15).toFixed(2)}s`,
                 } as React.CSSProperties
               }
             />
@@ -173,16 +174,14 @@ export function FunnelChart({ stages, rates }: { stages: FunnelStage[]; rates: F
           0% { transform: translateY(0); opacity: 0; animation-timing-function: cubic-bezier(.45,0,.9,.6); }
           10% { opacity: 1; }
           72% { transform: translateY(var(--y)); opacity: 1; animation-timing-function: ease-out; }
-          84% { transform: translateY(calc(var(--y) - 7px)); animation-timing-function: ease-in; }
+          84% { transform: translateY(calc(var(--y) - 2px)); animation-timing-function: ease-in; }
           100% { transform: translateY(var(--y)); opacity: 1; }
         }
         .yb-funnel .yb-ball { animation: yb-funnel-drop ${FALL}s 1 both; animation-play-state: paused; }
         .yb-funnel[data-run="1"] .yb-ball { animation-play-state: running; }
         @keyframes yb-funnel-float {
           0%, 100% { transform: translate(0, 0); }
-          25% { transform: translate(var(--ax), calc(var(--ay) * -1)); }
-          50% { transform: translate(calc(var(--ax) * 0.3), calc(var(--ay) * -0.2)); }
-          75% { transform: translate(calc(var(--ax) * -1), var(--ay)); }
+          50% { transform: translate(var(--ax), calc(var(--ay) * -1)); }
         }
         .yb-funnel .yb-float { animation-name: yb-funnel-float; animation-timing-function: ease-in-out; animation-iteration-count: infinite; animation-play-state: paused; }
         .yb-funnel[data-run="1"][data-live="1"] .yb-float { animation-play-state: running; }

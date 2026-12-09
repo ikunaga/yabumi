@@ -105,42 +105,62 @@ describe("粒の数", () => {
     });
   };
   const charts = {
-    pc: { shapes: shapes(300, 96, 0.24), r: 6, sway: { x: 5, y: 8 } },
-    sp: { shapes: shapes(118, 120, 0.4), r: 4.5, sway: { x: 3.75, y: 6 } },
+    pc: { shapes: shapes(300, 96, 0.24), r: 6, lift: 2 },
+    sp: { shapes: shapes(118, 120, 0.4), r: 4.5, lift: 1.5 },
   };
-  const nearest = (balls: { x: number; y: number }[]) =>
-    balls.map((a, i) => Math.min(...balls.filter((_, j) => j !== i).map((b) => Math.hypot(a.x - b.x, a.y - b.y))));
   for (const [name, chart] of Object.entries(charts)) {
     chart.shapes.forEach((shape, k) => {
-      for (const count of [1, 3, 5, 9, 30, 40]) {
-        it(`${name}: ${k + 1} 段目に ${count} 個。漂っても台形から出ず、粒どうしが重ならない。毎回同じ置き方`, () => {
-          const balls = packBalls(count, shape, chart.r, chart.sway, k * 1000 + count);
+      for (const count of [1, 3, 9, 17, 30, 40]) {
+        it(`${name}: ${k + 1} 段目に ${count} 個。底に積み、浮いても台形から出ず、粒どうしが重ならない。毎回同じ置き方`, () => {
+          const balls = packBalls(count, shape, chart.r, chart.lift, k * 1000 + count);
           expect(balls).toHaveLength(count);
-          expect(packBalls(count, shape, chart.r, chart.sway, k * 1000 + count)).toEqual(balls);
+          expect(packBalls(count, shape, chart.r, chart.lift, k * 1000 + count)).toEqual(balls);
           const slope = (shape.top - shape.bottom) / (2 * shape.h);
           for (const b of balls) {
+            // 一番下の段に 40 個でも、数えられる大きさ
             expect(b.r).toBeGreaterThanOrEqual(3);
-            expect(Math.abs(b.ax)).toBeLessThanOrEqual(chart.sway.x);
-            expect(b.ay).toBeLessThanOrEqual(chart.sway.y);
+            // 横には動かず、上へ 上限の半分〜上限 だけ浮く
+            expect(b.ax).toBe(0);
+            // 粒を小さくした段では、浮く高さも同じ割合で小さい
+            expect(b.ay).toBeGreaterThanOrEqual(((chart.lift / 2) * b.r) / chart.r - 1e-9);
+            expect(b.ay).toBeLessThanOrEqual((chart.lift * b.r) / chart.r + 1e-9);
             expect(b.y - b.ay - b.r).toBeGreaterThanOrEqual(0);
-            expect(b.y + b.ay + b.r).toBeLessThanOrEqual(shape.h);
-            // 漂って一番下・一番外に来たときも、斜めの辺までの距離が半径以上
-            const half = shape.top / 2 - slope * (b.y + b.ay);
-            expect((half - Math.abs(b.x) - Math.abs(b.ax)) / Math.sqrt(1 + slope * slope)).toBeGreaterThanOrEqual(b.r - 1e-9);
+            expect(b.y + b.r).toBeLessThanOrEqual(shape.h);
+            // 下ほど細いので、浮く前の位置で、斜めの辺までの距離が半径以上
+            const half = shape.top / 2 - slope * b.y;
+            expect((half - Math.abs(b.x)) / Math.sqrt(1 + slope * slope)).toBeGreaterThanOrEqual(b.r - 1e-9);
           }
-          // 漂って一番近づいても重ならない（それぞれの中心は、もとの位置から揺れの幅の対角線までしか動かない）
           for (let i = 0; i < balls.length; i++)
             for (let j = i + 1; j < balls.length; j++) {
               const a = balls[i];
               const b = balls[j];
-              expect(Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(a.ax, a.ay) - Math.hypot(b.ax, b.ay)).toBeGreaterThanOrEqual(a.r + b.r);
+              const d = Math.hypot(a.x - b.x, a.y - b.y);
+              // どちらも真上に 0〜ay 浮くだけなので、一番近づいても、もとの距離から大きいほうの ay までしか縮まない
+              expect(d - Math.max(a.ay, b.ay)).toBeGreaterThanOrEqual(a.r + b.r);
             }
-          if (count >= 2 && count <= 10) {
-            // 少ない段は真ん中寄りにまとまり、1 つだけ離れた粒がない（どの粒も、一番近い粒までの距離が、ほかの粒の 2 倍をこえない）
-            const nn = nearest(balls);
-            expect(Math.max(...nn)).toBeLessThanOrEqual(2 * Math.min(...nn));
-            // まとまりの重心は、段の真ん中から段の幅の 1/6 以内
-            expect(Math.abs(balls.reduce((a, b) => a + b.x, 0) / count)).toBeLessThanOrEqual(shape.bottom / 6);
+          // 底に積む: 一番下の行は底に着き、上の行の粒は、すぐ下の行の 2 粒に乗るか、行の一番外側なら下の 1 粒と斜めの辺にもたれる。
+          // 支える粒とは、ほぼ触れる（すき間は浮く高さとずらす幅の分だけ）。下の行から並ぶ
+          const r = balls[0].r;
+          const s = 2 * r + 0.5 + (chart.lift * r) / chart.r + 0.2 * r;
+          const touching = (a: (typeof balls)[number], b: (typeof balls)[number]) => Math.hypot(a.x - b.x, a.y - b.y) <= s + 0.2 * r * Math.SQRT2 + 1e-9;
+          for (const b of balls) {
+            if (b.row === 0) {
+              expect(shape.h - (b.y + b.r)).toBeLessThan(r * 0.3);
+              continue;
+            }
+            const sup = balls.filter((q) => q.row === b.row - 1 && touching(q, b));
+            const sameSide = balls.filter((q) => q.row === b.row && Math.sign(q.x) === Math.sign(b.x));
+            if (sup.length < 2) {
+              expect(sup).toHaveLength(1);
+              expect(Math.abs(b.x)).toBe(Math.max(...sameSide.map((q) => Math.abs(q.x))));
+            }
+          }
+          expect(balls.map((b) => b.row)).toEqual([...balls.map((b) => b.row)].sort((p, q) => p - q));
+          // 左右の釣り合い: 行ごとの重心は真ん中に近い（真ん中から埋める）
+          for (const row of new Set(balls.map((b) => b.row))) {
+            const xs = balls.filter((b) => b.row === row).map((b) => b.x);
+            // 半分ずれた行に奇数個のときは、半個分（s / 2）片側に寄る
+            expect(Math.abs(xs.reduce((p, q) => p + q, 0) / xs.length)).toBeLessThanOrEqual(s / 2 + 0.2 * r);
           }
         });
       }

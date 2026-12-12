@@ -3212,14 +3212,29 @@ yabumi のコンセプトは、使って SNS を運用するうちに、マー�
 | 項目 | 決めたこと |
 |---|---|
 | しくみ | Supabase Auth の MFA の TOTP（認証アプリの 6 桁）。新しいライブラリは入れない。supabase/config.toml の [auth.mfa.totp] を有効にした。本番はダッシュボードで有効にする（docs/deploy.md の 5-9） |
-| 有効にする | 「ログインと退会」の「2 段階認証」の欄 → /settings/mfa。「QR コードを出す」で enroll（途中で閉じた確認の済んでいない分は、次に始めるときに片付ける）→ 認証アプリで読む → 6 桁で challengeAndVerify。確かめられたら、いまの session も aal2 になる。1 人 1 つまで |
-| 止める | /settings/mfa/disable。6 桁で本人か確かめてから unenroll。aal2 の session からしか止められない（requireUser が先に 6 桁の画面へ送る） |
-| ログイン | パスワードが通ったあと、確認の済んだ認証アプリがあれば /login/mfa（6 桁・ログアウトする・なくしたとき）。パスワードの再設定のメールから来た人も aal1 なので、6 桁を入れるまでパスワードを変えられない |
+| 有効にする | 「ログインと退会」の「2 段階認証」の欄 → /settings/mfa。「QR コードを出す」で enroll（途中で閉じた確認の済んでいない分は、次に始めるときに片付ける）→ 認証アプリで読む → 6 桁で challengeAndVerify。確かめられたら、いまの session も aal2 になる。1 人 2 つまで（なくしたときの予備に、別のスマホなどにも入れられる。src/lib/auth/mfa.ts の MAX_TOTP_FACTORS。名前は「認証アプリ 1」「認証アプリ 2」。2026-12-12 PM の依頼で 1 つから増やした）。2 つあるときは「なくしたスマホの登録を削除する」（/settings/mfa/remove）: 手元に残すスマホの 6 桁を入れてもらい、合ったほうを残してもう一方を unenroll（利用者に「1」「2」を見分けさせない。スマホのアプリでは 2 つとも yabumi と出るため。2026-12-12 の文の確認の指摘）。最後の 1 つは「止める」から |
+| 止める | /settings/mfa/disable。6 桁（どちらのアプリのものでもよい）で本人か確かめてから、すべての認証アプリを unenroll。aal2 の session からしか止められない（requireUser が先に 6 桁の画面へ送る） |
+| ログイン | パスワードが通ったあと、確認の済んだ認証アプリがあれば /login/mfa（6 桁・ログアウトする・なくしたとき）。6 桁は、登録したアプリのどれのものでもよい（順に challengeAndVerify し、数字が違うときだけ次のアプリで試す）。パスワードの再設定のメールから来た人も aal1 なので、6 桁を入れるまでパスワードを変えられない |
 | 守る場所 | src/lib/supabase/proxy.ts（updateSession）: ログインしていて、ログインの前でも開けるパス以外では、JWT の aal が aal1 なら getUser で確認の済んだ認証アプリがあるかを Auth のサーバーに問い合わせ、あれば /login/mfa へ送る（画面・API。問い合わせられないときも通さない）。認証アプリの有無は cookie の中の利用者の情報（利用者が書き換えられる）からは読まない。通したときは、request のヘッダー x-yabumi-mfa-passed に「ok.<session の番号>.<署名>」を付ける（署名の鍵は SUPABASE_SECRET_KEY から作る。src/lib/auth/mfa-pass.ts。proxy が毎回消してから付け、proxy を通らない URL でブラウザが送っても署名を作れない）。requireUser は印を確かめ、無ければ自分で問い合わせる。**Server Action** は、どの URL に送られても同じ処理が動く（action の番号で決まる）ので、ログインの前でも開けるパスに送られたものも proxy が確かめ、6 桁の前なら印を verify にする。createClient（src/lib/supabase/server.ts）が、Server Action のときは印（無ければ問い合わせ）を確かめ、6 桁の前なら /login/mfa へ送る。6 桁の前でも動かす処理（ログイン・登録・パスワードを忘れた・ログアウト・6 桁を入れる）だけ createClient({ beforeMfa: true }) で呼ぶ（2026-12-12 の自動のセキュリティ確認の指摘で直した） |
 | 運営者 | 2 段階認証が必須。src/lib/waitlist/operator-server.ts の operatorAccess が、運営者（OPERATOR_ADMIN_EMAILS・メールの確認済み）で、確認の済んだ認証アプリがあり、いまの session が aal2 のときだけ通す。運営の画面は、2 段階認証の無い運営者を /settings?mfa=admin#mfa の案内へ送る（運営者でなければ今までどおり 404）。運営の処理（Server Actions・/api/admin/render-check）は断る |
 | 費用 | 2 段階認証の無い人（aal1）は、画面と処理のたびに Auth への問い合わせ（getUser）が 1 回増える。ローカルで中央 1.1ms・90% 3.9ms（2026-12-12 に 40 回測った）。本番は Vercel から Supabase への往復の分。減らす案（「この session は認証アプリなし」を署名した cookie に数分だけ持たせる）は、PM が測った結果を見て決める。新しい有料の API はない |
 | パスワードの変更 | [auth.email] secure_password_change = true。Supabase は、session を作ってから 24 時間たっているとメールの確認のコード（reauthenticate の nonce）を求める。/reset-password は、JWT の amr の一番古い時刻から要りそうなときにコードの欄を出し（「コードをメールで送る」）、Supabase が reauthentication_needed を返したときも欄を出す。メールの本文は supabase/templates/reauthentication.html |
 | メールアドレスの変更 | 画面は無い（問い合わせで受ける）。double_confirm_changes = true（古いアドレスと新しいアドレスの両方で確認）は前から |
 | なくしたとき | 予備の手段はまだ無い。画面・マニュアル・規約に「運営者に連絡して、本人と確認できたら運営者が外す」と書いた。運営者は Supabase のダッシュボード（Authentication → Users → その利用者 → MFA factors）か admin API（auth.admin.mfa.deleteFactor）で外す |
-| テスト | tests/mfa.integration.test.ts（本物の session で proxy・requireUser・運営者・Server Actions）、tests/mfa.test.ts、tests/operator.test.ts、tests/mfa-legal.test.ts |
+| テスト | tests/mfa.integration.test.ts（本物の session で proxy・requireUser・運営者・Server Actions・2 つめの追加と削除）、tests/mfa-rls.integration.test.ts（4.85）、tests/mfa.test.ts、tests/operator.test.ts、tests/mfa-legal.test.ts |
 | 規約 | ②（docs/legal.md の「2 段階認証とパスワードの変更の本人確認」） |
+
+### 4.85 2 段階認証を DB でも求める（2026-12-12 PM の依頼。4.84 の自動のセキュリティ確認の指摘。feat/mfa-rls）
+
+4.84 はアプリ（proxy・requireUser・createClient）で止めるだけで、パスワードだけを知った人が aal1 の JWT で PostgREST や Storage を直接呼ぶと、読み書きできた。DB で次の 2 つを重ねる（supabase/migrations/20261212130000_mfa_required.sql）。
+
+| 項目 | 決めたこと |
+|---|---|
+| 判定 | private.mfa_ok()（security definer・search_path 固定・anon / authenticated / service_role にだけ execute）。authenticated でないロール（anon・service_role）は true。authenticated は、aal2 なら true、aal1 なら auth.mfa_factors に確認の済んだ認証アプリが無いときだけ true。JWT が無い・sub が読めない・aal が aal1 でも aal2 でもないときは false（断る） |
+| API（PostgREST） | `alter role authenticator set pgrst.db_pre_request = 'private.require_mfa'`。テーブルも rpc も、すべての問い合わせの前に mfa_ok を見て、false なら 401（message は mfa_required）。security definer の関数（31 個）は RLS を通らないので、ここで守る。新しい関数も自動で守られる |
+| テーブル | RLS のある public の全テーブル（2026-12-12 に 76）に restrictive のポリシー mfa_required（to authenticated・for all・using と with check に `(select private.mfa_ok())`）。API と重ねて二重にする |
+| Storage | storage.objects にも同じ restrictive のポリシー。Storage は PostgREST を通らないため、ここだけが DB の守り |
+| 付け忘れ | public.mfa_guard_gaps()（service_role だけ）が、RLS の無い public のテーブル・mfa_required の無いテーブルと storage.objects・db_pre_request の設定漏れを返す。tests/mfa-rls.integration.test.ts が 0 行であることを見る。テーブルを足したら、マイグレーションで `create policy mfa_required ...` も書く（書き忘れるとテストが落ちる） |
+| 費用 | 問い合わせ 1 回ごとに mfa_ok を 1 回（aal1 のとき auth.mfa_factors を user_id の索引で 1 回引く）。ローカルで 1 回あたり約 4µs（1,000 回で 4ms。2026-12-12 に測った） |
+| 戻し方 | 不具合で止めるときは `alter role authenticator reset pgrst.db_pre_request; notify pgrst, 'reload config';`（ポリシーは残る）。本番の確かめ方は docs/deploy.md の 5-10 |
+| テスト | tests/mfa-rls.integration.test.ts（認証アプリがあるのに aal1 はテーブル・rpc が 401・Storage に上げられない。aal2・2 段階認証の無い人・anon・service_role は今までどおり。付け忘れ 0） |

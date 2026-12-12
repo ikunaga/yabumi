@@ -3650,6 +3650,13 @@ export type Database = {
           views_prev: number
         }[]
       }
+      mfa_guard_gaps: {
+        Args: never
+        Returns: {
+          kind: string
+          name: string
+        }[]
+      }
       my_x_metrics_spend_this_month: { Args: never; Returns: number }
       operator_auto_post_holds: {
         Args: never

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
 import { ErrorBanner, SuccessBanner } from "@/components/ui/feedback";
 import { MfaTitle } from "@/components/mfa/code-field";
-import { verifiedTotpFactors } from "@/lib/auth/mfa";
+import { MAX_TOTP_FACTORS, verifiedTotpFactors } from "@/lib/auth/mfa";
 import { WithdrawForm } from "@/components/account/withdraw-form";
 import { TopBar } from "@/components/nav/top-bar";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -25,9 +25,10 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
     supabase.auth.getUser(),
   ]);
   // 2 段階認証（4.84）。運営の画面から送られてきた運営者には、有効にするよう案内する
-  const factor = verifiedTotpFactors(authUser.user?.factors)[0] ?? null;
-  const operatorNeedsMfa = searchParams.mfa === "admin" && !factor;
-  const mfaDone = searchParams.done === "mfa_on" ? "2 段階認証を有効にしました。" : searchParams.done === "mfa_off" ? "2 段階認証を止めました。" : null;
+  // 認証アプリは 2 つまで（なくしたときの予備）。古い順
+  const factors = verifiedTotpFactors(authUser.user?.factors).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const operatorNeedsMfa = searchParams.mfa === "admin" && factors.length === 0;
+  const mfaDone = typeof searchParams.done === "string" ? MFA_DONE[searchParams.done] ?? null : null;
 
   return (
     <>
@@ -74,16 +75,37 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
                 <div className="flex flex-col gap-3 px-6 pt-1 pb-5 text-[14px] leading-7">
                   {operatorNeedsMfa && <ErrorBanner>運営の画面を開くには、2 段階認証を有効にしてください。</ErrorBanner>}
                   {mfaDone && <SuccessBanner>{mfaDone}</SuccessBanner>}
-                  {factor ? (
-                    <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                      <span>
+                  {factors.length > 0 ? (
+                    <>
+                      <p>
                         <b>有効</b>
-                        <span className="text-muted">・{formatFactorDate(factor.createdAt)}から。ログインのとき、認証アプリの 6 桁も入れます</span>
-                      </span>
-                      <ButtonLink variant="secondary" size="sm" href="/settings/mfa/disable">
-                        2 段階認証を止める
-                      </ButtonLink>
-                    </p>
+                        <span className="text-muted">。ログインのとき、認証アプリの 6 桁の数字も入れます</span>
+                      </p>
+                      <ul className="flex flex-col divide-y divide-line border-y border-line">
+                        {factors.map((f, i) => (
+                          <li key={f.id} className="py-2">
+                            {i === 0 ? "最初に登録したスマホ" : "あとから追加したスマホ"}
+                            <span className="text-muted">・{formatFactorDate(f.createdAt)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      {factors.length < MAX_TOTP_FACTORS && <p className="text-muted">スマホをなくしたときのために、別のスマホにも入れておけます。</p>}
+                      <div className="flex flex-wrap gap-3">
+                        {factors.length < MAX_TOTP_FACTORS && (
+                          <ButtonLink variant="secondary" size="sm" href="/settings/mfa">
+                            認証アプリを追加する
+                          </ButtonLink>
+                        )}
+                        {factors.length > 1 && (
+                          <ButtonLink variant="secondary" size="sm" href="/settings/mfa/remove">
+                            なくしたスマホの登録を削除する
+                          </ButtonLink>
+                        )}
+                        <ButtonLink variant="secondary" size="sm" href="/settings/mfa/disable">
+                          2 段階認証を止める
+                        </ButtonLink>
+                      </div>
+                    </>
                   ) : (
                     <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
                       <span>有効にすると、ログインのときに認証アプリの 6 桁の数字も入れます</span>
@@ -152,3 +174,11 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
 function formatFactorDate(iso: string): string {
   return new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", year: "numeric", month: "long", day: "numeric" }).format(new Date(iso));
 }
+
+// 2 段階認証の操作のあとの知らせ
+const MFA_DONE: Record<string, string> = {
+  mfa_on: "2 段階認証を有効にしました。",
+  mfa_off: "2 段階認証を止めました。",
+  mfa_added: "認証アプリを追加しました。",
+  mfa_removed: "なくしたスマホの登録を削除しました。",
+};

@@ -47,7 +47,7 @@ const { updateSession } = await import("@/lib/supabase/proxy");
 const { requireUser } = await import("@/lib/auth/user");
 const { MFA_PASSED_HEADER, MFA_PENDING, mfaPassToken } = await import("@/lib/auth/mfa-pass");
 const { createClient: createServerSupabase } = await import("@/lib/supabase/server");
-const { verifyMfaLogin, disableMfa, startMfaEnroll, confirmMfaEnroll, cancelMfaEnroll } = await import("@/lib/auth/mfa-actions");
+const { verifyMfaLogin, disableMfa, startMfaEnroll, confirmMfaEnroll, cancelMfaEnroll, removeLostMfaFactor } = await import("@/lib/auth/mfa-actions");
 const { operatorAccess, currentOperatorEmail } = await import("@/lib/waitlist/operator-server");
 
 // session を、@supabase/ssr と同じ形の cookie にする
@@ -300,21 +300,53 @@ describe("有効にする・止める（Server Actions）", () => {
     await expect(confirmMfaEnroll({}, right)).rejects.toThrow("REDIRECT:/settings?done=mfa_on#mfa");
     const { data: factors } = await adminClient().auth.admin.mfa.listFactors({ userId: c.userId });
     expect(factors?.factors.filter((f) => f.status === "verified")).toHaveLength(1);
-    // 有効にした session は aal2 のまま使える。もう一度始めようとしても断る
+    // 有効にした session は aal2 のまま使える
     expect((await requireUser()).id).toBe(c.userId);
-    expect(await startMfaEnroll()).toEqual({ ok: false, error: "2 段階認証は、すでに有効です。" });
+
+    // 2 つめ（予備）を追加する。名前は重ならない。3 つめは断る
+    const second = await startMfaEnroll();
+    if (!second.ok) throw new Error(second.error);
+    const add = new FormData();
+    add.set("factorId", second.factorId);
+    add.set("code", totpCode(second.secret));
+    await expect(confirmMfaEnroll({}, add)).rejects.toThrow("REDIRECT:/settings?done=mfa_added#mfa");
+    const { data: two } = await adminClient().auth.admin.mfa.listFactors({ userId: c.userId });
+    const verifiedTwo = (two?.factors ?? []).filter((f) => f.status === "verified");
+    expect(verifiedTwo.map((f) => f.friendly_name).sort()).toEqual(["認証アプリ 1", "認証アプリ 2"]);
+    expect(await startMfaEnroll()).toEqual({ ok: false, error: "認証アプリは 2 つまで登録できます。" });
+    // ログインの 6 桁は、どちらのアプリの数字でも通る（1 つめで違えば 2 つめで確かめる）
+    const login = new FormData();
+    login.set("code", totpCode(second.secret));
+    login.set("next", "/projects");
+    await expect(verifyMfaLogin({}, login)).rejects.toThrow("REDIRECT:/projects");
+
+    // なくしたスマホの登録を削除する: 違う 6 桁は断る。手元に残すほう（2 つめ）の 6 桁で、合ったほうを残してもう一方を消す
+    const removeWrong = new FormData();
+    removeWrong.set("code", wrongTotpCode(second.secret));
+    expect((await removeLostMfaFactor({}, removeWrong)).error).toContain("6 桁の数字が違います");
+    await nextWindow();
+    const remove = new FormData();
+    remove.set("code", totpCode(second.secret));
+    await expect(removeLostMfaFactor({}, remove)).rejects.toThrow("REDIRECT:/settings?done=mfa_removed#mfa");
+    const { data: one } = await adminClient().auth.admin.mfa.listFactors({ userId: c.userId });
+    expect((one?.factors ?? []).filter((f) => f.status === "verified").map((f) => f.id)).toEqual([second.factorId]);
+    // 最後の 1 つは、ここでは消さない
+    await nextWindow();
+    const removeLast = new FormData();
+    removeLast.set("code", totpCode(second.secret));
+    await expect(removeLostMfaFactor({}, removeLast)).rejects.toThrow("REDIRECT:/settings#mfa");
 
     // 止める: 違う 6 桁は断り、正しい 6 桁で外れる
     const wrongOff = new FormData();
-    wrongOff.set("code", wrongTotpCode(started.secret));
+    wrongOff.set("code", wrongTotpCode(second.secret));
     expect((await disableMfa({}, wrongOff)).error).toContain("6 桁の数字が違います");
     await nextWindow();
     const off = new FormData();
-    off.set("code", totpCode(started.secret));
+    off.set("code", totpCode(second.secret));
     await expect(disableMfa({}, off)).rejects.toThrow("REDIRECT:/settings?done=mfa_off#mfa");
     const { data: afterOff } = await adminClient().auth.admin.mfa.listFactors({ userId: c.userId });
     expect(afterOff?.factors.filter((f) => f.status === "verified")).toHaveLength(0);
-  }, 90_000);
+  }, 180_000);
 
   it("aal1 の session からは止められない（6 桁の画面へ送る）", async () => {
     currentHeaders = new Headers();

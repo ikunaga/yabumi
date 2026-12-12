@@ -5,10 +5,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // 「認証アプリがあるか」は、cookie の中の利用者の情報（利用者が書き換えられる）ではなく、Auth のサーバーに問い合わせた利用者（getUser）で見る。
 // proxy（src/lib/supabase/proxy.ts）と requireUser、運営者の確認から使うので、server-only にはしない
 
-// proxy が確かめ終えたことを、後ろの画面と処理に渡す request のヘッダー。値はその session の番号。
-// proxy が毎回消してから付け直すので、ブラウザから送られた同じ名前のヘッダーは届かない
-export const MFA_PASSED_HEADER = "x-yabumi-mfa-passed";
-
 // 6 桁を入れる画面
 export const MFA_VERIFY_PATH = "/login/mfa";
 

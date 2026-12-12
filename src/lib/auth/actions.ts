@@ -91,7 +91,7 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
     return invalidCredentials(parsed.error, email);
   }
 
-  const supabase = await createClient();
+  const supabase = await createClient({ beforeMfa: true });
   const { data, error } = await supabase.auth.signInWithPassword({ ...parsed.data, options: { captchaToken: captchaToken(formData) } });
   if (error) {
     return {
@@ -119,7 +119,7 @@ export async function signup(_prev: AuthFormState, formData: FormData): Promise<
   }
 
   const origin = await requestOrigin();
-  const supabase = await createClient();
+  const supabase = await createClient({ beforeMfa: true });
   const { data, error } = await supabase.auth.signUp({
     ...parsed.data,
     options: { emailRedirectTo: `${origin}/auth/confirm?next=/projects`, captchaToken: captchaToken(formData) },
@@ -152,7 +152,7 @@ export async function signup(_prev: AuthFormState, formData: FormData): Promise<
 }
 
 export async function logout() {
-  const supabase = await createClient();
+  const supabase = await createClient({ beforeMfa: true });
   // この端末への通知を止める（同じ端末をほかの人が使っても、前の人への通知が出ないように。4.28）
   const { data } = await supabase.auth.getClaims();
   await forgetPushDevice(data?.claims?.sub ?? null);
@@ -170,7 +170,7 @@ export async function requestPasswordReset(_prev: AuthFormState, formData: FormD
   const parsed = emailSchema.safeParse(email);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message, invalidField: "email", email };
 
-  const supabase = await createClient();
+  const supabase = await createClient({ beforeMfa: true });
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
     redirectTo: `${await requestOrigin()}/auth/confirm?next=/reset-password`,
     captchaToken: captchaToken(formData),

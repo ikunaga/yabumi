@@ -36,8 +36,8 @@ function mfaError(code: string | undefined): string {
 }
 
 // 本人の利用者の情報（Auth のサーバーに問い合わせる）。認証アプリの一覧も入っている
-async function currentUserFactors() {
-  const supabase = await createClient();
+async function currentUserFactors(opts: { beforeMfa?: boolean } = {}) {
+  const supabase = await createClient(opts);
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) return null;
   return { supabase, user: data.user, verified: verifiedTotpFactors(data.user.factors) };
@@ -112,7 +112,8 @@ export async function disableMfa(_prev: MfaFormState, formData: FormData): Promi
 export async function verifyMfaLogin(_prev: MfaFormState, formData: FormData): Promise<MfaFormState> {
   const code = normalizeTotpCode(formData.get("code"));
   if (!code) return { error: CODE_FORMAT };
-  const current = await currentUserFactors();
+  // 6 桁の前の人が来るところなので、createClient の 2 段階認証の確かめは通す
+  const current = await currentUserFactors({ beforeMfa: true });
   if (!current) redirect("/login");
   const factor = current.verified[0];
   const next = safeNextPath(formData.get("next"));

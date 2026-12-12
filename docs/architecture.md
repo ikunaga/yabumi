@@ -3206,3 +3206,20 @@ yabumi のコンセプトは、使って SNS を運用するうちに、マー�
 | 費用 | 新しい有料の API はない。Vercel の関数の呼び出しは、全体で 1 日 2 万回まで（月 60 万回。無料枠 100 万回の中。予約ジョブの約 4.3 万回と合わせても収まる）。DB は 1 プロジェクト 1 日に数行 |
 | 規約 | ②（docs/legal.md の「成果を受け取る API」）。施行日は本番に出す前にオーナーに確かめる |
 
+
+### 4.84 2 段階認証とパスワードの変更の本人確認（2026-12-12 オーナーの了承。PM の依頼。feat/mfa-totp）
+
+| 項目 | 決めたこと |
+|---|---|
+| しくみ | Supabase Auth の MFA の TOTP（認証アプリの 6 桁）。新しいライブラリは入れない。supabase/config.toml の [auth.mfa.totp] を有効にした。本番はダッシュボードで有効にする（docs/deploy.md の 5-9） |
+| 有効にする | 「ログインと退会」の「2 段階認証」の欄 → /settings/mfa。「QR コードを出す」で enroll（途中で閉じた確認の済んでいない分は、次に始めるときに片付ける）→ 認証アプリで読む → 6 桁で challengeAndVerify。確かめられたら、いまの session も aal2 になる。1 人 1 つまで |
+| 止める | /settings/mfa/disable。6 桁で本人か確かめてから unenroll。aal2 の session からしか止められない（requireUser が先に 6 桁の画面へ送る） |
+| ログイン | パスワードが通ったあと、確認の済んだ認証アプリがあれば /login/mfa（6 桁・ログアウトする・なくしたとき）。パスワードの再設定のメールから来た人も aal1 なので、6 桁を入れるまでパスワードを変えられない |
+| 守る場所 | src/lib/supabase/proxy.ts（updateSession）: ログインしていて、ログインの前でも開けるパス以外では、JWT の aal が aal1 なら getUser で確認の済んだ認証アプリがあるかを Auth のサーバーに問い合わせ、あれば /login/mfa へ送る（画面・Server Actions・API のどれも。問い合わせられないときも通さない）。認証アプリの有無は cookie の中の利用者の情報（利用者が書き換えられる）からは読まない。通したときは、request のヘッダー x-yabumi-mfa-passed に session の番号を付ける（proxy が毎回消してから付けるので、ブラウザからは送れない）。requireUser（src/lib/auth/user.ts）も同じ確認をし、同じ session の印があれば問い合わせ直さない |
+| 運営者 | 2 段階認証が必須。src/lib/waitlist/operator-server.ts の operatorAccess が、運営者（OPERATOR_ADMIN_EMAILS・メールの確認済み）で、確認の済んだ認証アプリがあり、いまの session が aal2 のときだけ通す。運営の画面は、2 段階認証の無い運営者を /settings?mfa=admin#mfa の案内へ送る（運営者でなければ今までどおり 404）。運営の処理（Server Actions・/api/admin/render-check）は断る |
+| 費用 | 2 段階認証の無い人（aal1）は、画面と処理のたびに Auth への問い合わせ（getUser）が 1 回増える。ローカルで中央 1.1ms・90% 3.9ms（2026-12-12 に 40 回測った）。本番は Vercel から Supabase への往復の分。減らす案（「この session は認証アプリなし」を署名した cookie に数分だけ持たせる）は、PM が測った結果を見て決める。新しい有料の API はない |
+| パスワードの変更 | [auth.email] secure_password_change = true。Supabase は、session を作ってから 24 時間たっているとメールの確認のコード（reauthenticate の nonce）を求める。/reset-password は、JWT の amr の一番古い時刻から要りそうなときにコードの欄を出し（「コードをメールで送る」）、Supabase が reauthentication_needed を返したときも欄を出す。メールの本文は supabase/templates/reauthentication.html |
+| メールアドレスの変更 | 画面は無い（問い合わせで受ける）。double_confirm_changes = true（古いアドレスと新しいアドレスの両方で確認）は前から |
+| なくしたとき | 予備の手段はまだ無い。画面・マニュアル・規約に「運営者に連絡して、本人と確認できたら運営者が外す」と書いた。運営者は Supabase のダッシュボード（Authentication → Users → その利用者 → MFA factors）か admin API（auth.admin.mfa.deleteFactor）で外す |
+| テスト | tests/mfa.integration.test.ts（本物の session で proxy・requireUser・運営者・Server Actions）、tests/mfa.test.ts、tests/operator.test.ts、tests/mfa-legal.test.ts |
+| 規約 | ②（docs/legal.md の「2 段階認証とパスワードの変更の本人確認」） |

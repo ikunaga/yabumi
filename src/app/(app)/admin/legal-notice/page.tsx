@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { LegalNoticeSend } from "@/components/admin/legal-notice-send";
 import { TopBar } from "@/components/nav/top-bar";
 import { Card, CardHeader, EmptyState } from "@/components/ui/card";
@@ -9,7 +8,7 @@ import { requireUser } from "@/lib/auth/user";
 import { dailyLimit, docsLabel, noticeProgress } from "@/lib/legal/notice-mail";
 import { formatLegalDate, noticeStarted, upcomingLegalChange } from "@/lib/legal/version";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { currentOperatorEmail } from "@/lib/waitlist/operator-server";
+import { requireOperatorPage } from "@/lib/waitlist/operator-server";
 
 export const metadata: Metadata = { title: "規約の変更の知らせ", robots: { index: false } };
 
@@ -17,7 +16,7 @@ export const metadata: Metadata = { title: "規約の変更の知らせ", robots
 // OPERATOR_ADMIN_EMAILS のアドレスでログインした人だけ。ほかの人には、ないページ（404）と同じに見せる
 export default async function LegalNoticeAdminPage() {
   const user = await requireUser();
-  if (!(await currentOperatorEmail())) notFound();
+  await requireOperatorPage();
   const change = upcomingLegalChange();
   const progress = change ? await noticeProgress(createAdminClient(), change.version) : null;
   const ready = change ? noticeStarted(change) : false;

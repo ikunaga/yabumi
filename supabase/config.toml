@@ -176,7 +176,7 @@ double_confirm_changes = true
 # If enabled, users need to confirm their email address before signing in.
 enable_confirmations = true
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
-secure_password_change = false
+secure_password_change = true
 # Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
 max_frequency = "1s"
 # Number of characters used in the email OTP.
@@ -215,6 +215,11 @@ content_path = "./supabase/templates/magic_link.html"
 [auth.email.template.invite]
 subject = "【yabumi】yabumi への招待"
 content_path = "./supabase/templates/invite.html"
+
+# パスワードを変えるときの本人の確認のコード（secure_password_change。ログインから 24 時間たっていると求められる）
+[auth.email.template.reauthentication]
+subject = "【yabumi】本人の確認のコード"
+content_path = "./supabase/templates/reauthentication.html"
 
 [auth.sms]
 # Allow/disallow new user signups via SMS to your project.
@@ -262,8 +267,8 @@ max_enrolled_factors = 10
 
 # Control MFA via App Authenticator (TOTP)
 [auth.mfa.totp]
-enroll_enabled = false
-verify_enabled = false
+enroll_enabled = true
+verify_enabled = true
 
 # Configure MFA via Phone Messaging
 [auth.mfa.phone]

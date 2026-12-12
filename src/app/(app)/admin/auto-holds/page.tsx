@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { AutoHoldsPanel } from "@/components/admin/auto-hold-forms";
 import { TopBar } from "@/components/nav/top-bar";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireUser } from "@/lib/auth/user";
 import { listAutoPostHolds } from "@/lib/auto-post/holds";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { currentOperatorEmail } from "@/lib/waitlist/operator-server";
+import { requireOperatorPage } from "@/lib/waitlist/operator-server";
 
 export const metadata: Metadata = { title: "自動投稿を止める", robots: { index: false } };
 
@@ -15,7 +14,7 @@ export const metadata: Metadata = { title: "自動投稿を止める", robots: {
 // OPERATOR_ADMIN_EMAILS のアドレスでログインした人だけ。ほかの人には 404
 export default async function AutoHoldsAdminPage() {
   const user = await requireUser();
-  if (!(await currentOperatorEmail())) notFound();
+  await requireOperatorPage();
   const holds = await listAutoPostHolds(createAdminClient());
   const dateFormat = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 

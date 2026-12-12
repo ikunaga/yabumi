@@ -9,13 +9,16 @@ import { LAST_PROJECT_COOKIE } from "@/lib/projects/last-project";
 import { forgetPushDevice } from "@/lib/push/cookie";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { MFA_VERIFY_PATH, verifiedTotpFactors } from "./mfa";
 import { safeNextPath } from "./redirect";
 import { isSignupAllowed } from "./signup-policy";
 
 export type AuthFormState = {
   error?: string;
   // エラーを示す欄（枠を赤くする）
-  invalidField?: "email" | "password" | "consent";
+  invalidField?: "email" | "password" | "consent" | "nonce";
+  // パスワードを変えるときに、メールの確認のコードが要る（secure_password_change。ログインから 24 時間たっているとき）
+  reauth?: boolean;
   message?: string;
   email?: string;
 };
@@ -53,6 +56,12 @@ function toJapaneseAuthError(code: string | undefined, fallback: string): string
       return "いまと同じパスワードです。別のパスワードにしてください";
     case "otp_expired":
       return "リンクの期限が切れています。もう一度メールを送ってください";
+    case "reauthentication_needed":
+      return "本人の確認のため、メールで届く確認のコードが要ります。「コードをメールで送る」を押してください。";
+    case "reauthentication_not_valid":
+      return "確認のコードが違うか、期限が切れています。「コードをメールで送る」を押して、新しいコードを入れてください。";
+    case "insufficient_aal":
+      return "2 段階認証の 6 桁を入れてから、もう一度お試しください。";
     default:
       return fallback;
   }
@@ -83,7 +92,7 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ ...parsed.data, options: { captchaToken: captchaToken(formData) } });
+  const { data, error } = await supabase.auth.signInWithPassword({ ...parsed.data, options: { captchaToken: captchaToken(formData) } });
   if (error) {
     return {
       error: toJapaneseAuthError(error.code, "ログインできませんでした。時間をおいてもう一度お試しください。"),
@@ -92,7 +101,10 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
     };
   }
 
-  redirect(safeNextPath(formData.get("next")));
+  const next = safeNextPath(formData.get("next"));
+  // 2 段階認証を有効にしている人は、続けて 6 桁を入れる画面へ（4.84。入れるまでは proxy がほかの画面に入れない）
+  if (verifiedTotpFactors(data.user?.factors).length > 0) redirect(`${MFA_VERIFY_PATH}?next=${encodeURIComponent(next)}`);
+  redirect(next);
 }
 
 export async function signup(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
@@ -204,11 +216,15 @@ export async function updatePassword(_prev: AuthFormState, formData: FormData): 
     return { error: "利用規約とプライバシーポリシーへの同意の欄に印を付けてください。", invalidField: "consent" };
   }
 
-  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  // ログインから 24 時間たっていると、Supabase がメールの確認のコードを求める（secure_password_change。4.84）
+  const nonce = String(formData.get("nonce") ?? "").replace(/\s/g, "");
+  const { error } = await supabase.auth.updateUser(nonce ? { password: parsed.data.password, nonce } : { password: parsed.data.password });
   if (error) {
+    const reauth = error.code === "reauthentication_needed" || error.code === "reauthentication_not_valid";
     return {
       error: toJapaneseAuthError(error.code, "パスワードを変えられませんでした。時間をおいてもう一度お試しください。"),
-      invalidField: "password",
+      invalidField: reauth ? "nonce" : "password",
+      reauth: reauth || Boolean(nonce),
     };
   }
   if (needsConsent) {
@@ -221,4 +237,17 @@ export async function updatePassword(_prev: AuthFormState, formData: FormData): 
     }
   }
   redirect("/projects?done=password_updated");
+}
+
+// パスワードを変えるときの、本人の確認のコードをメールで送る（secure_password_change。4.84）
+export async function sendReauthCode(): Promise<{ ok: boolean; message: string }> {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims) return { ok: false, message: "ログインが切れました。もう一度ログインしてください。" };
+  const { error } = await supabase.auth.reauthenticate();
+  if (error) {
+    console.error("[auth] 確認のコードを送れませんでした", error.code ?? error.message);
+    return { ok: false, message: toJapaneseAuthError(error.code, "確認のコードを送れませんでした。時間をおいてもう一度お試しください。") };
+  }
+  return { ok: true, message: "確認のコードをメールで送りました。届かないときは、迷惑メールのフォルダも確認してください。" };
 }

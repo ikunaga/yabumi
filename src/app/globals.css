@@ -42,6 +42,7 @@
   --info-soft: #ebf3fe;
   --rule: #f0f0f2;             /* 画像を置く欄の斜めの縞 */
   --illust: #f6f0e4;           /* 用語集の挿絵の枠（生成り。挿絵の地と同じ色。ダークでも同じ色にし、枠ごと少し暗くする。4.45・4.48） */
+  --qr: #ffffff;               /* 2 段階認証の QR の地（読み取れるよう、ダークでも白。4.84） */
   /* 上の帯（メニュー） */
   --nav: #e9e9eb;              /* 上の帯は灰（見本の bg-subtle を地より一段濃く） */
   --nav-fg: #606366;
@@ -99,6 +100,7 @@
     --info-soft: #172a45;
     --rule: #252627;
     --illust: #f6f0e4;
+    --qr: #ffffff;
     --nav: #232425;
     --nav-fg: #b8bbbf;
     --nav-active: #303133;
@@ -151,6 +153,7 @@
   --info-soft: #172a45;
   --rule: #252627;
   --illust: #f6f0e4;
+  --qr: #ffffff;
   --nav: #232425;
   --nav-fg: #b8bbbf;
   --nav-active: #303133;
@@ -203,6 +206,7 @@
   --color-info-soft: var(--info-soft);
   --color-rule: var(--rule);
   --color-illust: var(--illust);
+  --color-qr: var(--qr);
   --color-nav: var(--nav);
   --color-nav-fg: var(--nav-fg);
   --color-nav-active: var(--nav-active);

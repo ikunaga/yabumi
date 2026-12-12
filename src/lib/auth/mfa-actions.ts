@@ -1,0 +1,123 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { normalizeTotpCode, verifiedTotpFactors } from "./mfa";
+import { safeNextPath } from "./redirect";
+import { requireUser } from "./user";
+
+// 2 段階認証（4.84）の操作。有効にする（QR を出す → 6 桁で確かめる）・止める（6 桁で本人か確かめる）・ログインのときの 6 桁
+
+export type MfaFormState = { error?: string };
+
+export type EnrollStart = { ok: true; factorId: string; qr: string; secret: string } | { ok: false; error: string };
+
+const CODE_FORMAT = "認証アプリに出ている 6 桁の数字を入れてください。";
+
+// Supabase の MFA のエラーを、利用者向けの日本語にする
+function mfaError(code: string | undefined): string {
+  switch (code) {
+    case "mfa_verification_failed":
+    case "mfa_verification_rejected":
+      return "6 桁の数字が違います。認証アプリのいまの数字を入れてください。";
+    case "mfa_challenge_expired":
+      return "時間がたちすぎました。認証アプリのいまの数字を入れてください。";
+    // Supabase の確認の回数の上限は 5 分ごとの数（supabase/config.toml の [auth.rate_limit] token_verifications）
+    case "over_request_rate_limit":
+      return "試した回数が多すぎます。5 分ほど待ってから、もう一度入れてください。";
+    case "too_many_enrolled_mfa_factors":
+      return "認証アプリを登録できる数をこえました。問い合わせ先にご連絡ください。";
+    case "mfa_totp_enroll_not_enabled":
+    case "mfa_totp_verify_not_enabled":
+      return "いまは 2 段階認証を使えません。時間をおいてもう一度お試しください。";
+    default:
+      return "確認できませんでした。時間をおいてもう一度お試しください。";
+  }
+}
+
+// 本人の利用者の情報（Auth のサーバーに問い合わせる）。認証アプリの一覧も入っている
+async function currentUserFactors() {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) return null;
+  return { supabase, user: data.user, verified: verifiedTotpFactors(data.user.factors) };
+}
+
+// 有効にする 1: 認証アプリに読ませる QR コードとキーを作る。
+// 途中で閉じた前回の分（確認の済んでいないもの）は、先に片付ける
+export async function startMfaEnroll(): Promise<EnrollStart> {
+  await requireUser();
+  const current = await currentUserFactors();
+  if (!current) return { ok: false, error: "ログインが切れました。もう一度ログインしてください。" };
+  const { supabase, user, verified } = current;
+  if (verified.length > 0) return { ok: false, error: "2 段階認証は、すでに有効です。" };
+  for (const f of user.factors ?? []) {
+    if (f.status !== "verified") await supabase.auth.mfa.unenroll({ factorId: f.id });
+  }
+  const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "認証アプリ", issuer: "yabumi" });
+  if (error || !data) {
+    console.error("[mfa] 登録を始められませんでした", error?.code ?? error?.message);
+    return { ok: false, error: mfaError(error?.code) };
+  }
+  return { ok: true, factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret };
+}
+
+// 有効にする 2: 6 桁で確かめる。確かめられたら、いまの session も 6 桁を入れた状態（aal2）になる
+export async function confirmMfaEnroll(_prev: MfaFormState, formData: FormData): Promise<MfaFormState> {
+  await requireUser();
+  const code = normalizeTotpCode(formData.get("code"));
+  if (!code) return { error: CODE_FORMAT };
+  const current = await currentUserFactors();
+  if (!current) return { error: "ログインが切れました。もう一度ログインしてください。" };
+  const factorId = String(formData.get("factorId") ?? "");
+  // 自分の、まだ確認の済んでいない認証アプリだけ
+  const factor = (current.user.factors ?? []).find((f) => f.id === factorId && f.status !== "verified");
+  if (!factor) return { error: "QR コードの期限が切れました。「キャンセル」を押して、「QR コードを出す」からやり直してください。" };
+  const { error } = await current.supabase.auth.mfa.challengeAndVerify({ factorId, code });
+  if (error) return { error: mfaError(error.code) };
+  redirect("/settings?done=mfa_on#mfa");
+}
+
+// 有効にするのをやめる: 確認の済んでいない分を消す
+export async function cancelMfaEnroll(factorId: string): Promise<void> {
+  await requireUser();
+  const current = await currentUserFactors();
+  const factor = current?.user.factors?.find((f) => f.id === factorId && f.status !== "verified");
+  if (current && factor) await current.supabase.auth.mfa.unenroll({ factorId });
+  redirect("/settings#mfa");
+}
+
+// 止める: 6 桁で本人か確かめてから、認証アプリを外す
+export async function disableMfa(_prev: MfaFormState, formData: FormData): Promise<MfaFormState> {
+  await requireUser();
+  const code = normalizeTotpCode(formData.get("code"));
+  if (!code) return { error: CODE_FORMAT };
+  const current = await currentUserFactors();
+  if (!current) return { error: "ログインが切れました。もう一度ログインしてください。" };
+  const factor = current.verified[0];
+  if (!factor) redirect("/settings#mfa");
+  const { error } = await current.supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
+  if (error) return { error: mfaError(error.code) };
+  for (const f of current.verified) {
+    const { error: unenrollError } = await current.supabase.auth.mfa.unenroll({ factorId: f.id });
+    if (unenrollError) {
+      console.error("[mfa] 止められませんでした", unenrollError.code ?? unenrollError.message);
+      return { error: "止められませんでした。時間をおいてもう一度お試しください。" };
+    }
+  }
+  redirect("/settings?done=mfa_off#mfa");
+}
+
+// ログインのとき: パスワードのあとに 6 桁を入れる（requireUser は使わない。ここは 6 桁の前の人が来るところ）
+export async function verifyMfaLogin(_prev: MfaFormState, formData: FormData): Promise<MfaFormState> {
+  const code = normalizeTotpCode(formData.get("code"));
+  if (!code) return { error: CODE_FORMAT };
+  const current = await currentUserFactors();
+  if (!current) redirect("/login");
+  const factor = current.verified[0];
+  const next = safeNextPath(formData.get("next"));
+  if (!factor) redirect(next);
+  const { error } = await current.supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
+  if (error) return { error: mfaError(error.code) };
+  redirect(next);
+}

@@ -15,6 +15,8 @@ import { totpCode, wrongTotpCode } from "./helpers/totp";
 const publishableKey = testEnv("SUPABASE_TEST_PUBLISHABLE_KEY", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
 process.env.NEXT_PUBLIC_SUPABASE_URL = url;
 process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = publishableKey;
+// proxy の印の署名の鍵（src/lib/auth/mfa-pass.ts）
+process.env.SUPABASE_SECRET_KEY = testEnv("SUPABASE_TEST_SECRET_KEY", "SUPABASE_SECRET_KEY");
 
 // サーバーの cookie とヘッダー（next/headers）を、テストの中の入れ物に置きかえる
 type Jar = Map<string, string>;
@@ -43,7 +45,8 @@ vi.mock("next/navigation", () => ({
 
 const { updateSession } = await import("@/lib/supabase/proxy");
 const { requireUser } = await import("@/lib/auth/user");
-const { MFA_PASSED_HEADER } = await import("@/lib/auth/mfa");
+const { MFA_PASSED_HEADER, MFA_PENDING, mfaPassToken } = await import("@/lib/auth/mfa-pass");
+const { createClient: createServerSupabase } = await import("@/lib/supabase/server");
 const { verifyMfaLogin, disableMfa, startMfaEnroll, confirmMfaEnroll, cancelMfaEnroll } = await import("@/lib/auth/mfa-actions");
 const { operatorAccess, currentOperatorEmail } = await import("@/lib/waitlist/operator-server");
 
@@ -147,7 +150,7 @@ describe("proxy（画面・Server Actions・API の入口）", () => {
     for (const path of ["/projects", "/settings", "/api/help/ask"]) {
       const res = await proxy(path, jar);
       expect(res.headers.get("location"), path).toBeNull();
-      expect(passedHeader(res), path).toBe(sessionIdOf(plain.session));
+      expect(passedHeader(res), path).toBe(await mfaPassToken(sessionIdOf(plain.session)));
     }
   });
 
@@ -175,6 +178,18 @@ describe("proxy（画面・Server Actions・API の入口）", () => {
     expect(res.headers.get("location")).toContain("/login/mfa");
   });
 
+  it("ログインの前でも開けるパスに送った Server Action は止めず、6 桁の前の印を付ける（createClient が断る）", async () => {
+    const jar = await jarOf(mfa.aal1);
+    for (const path of ["/terms", "/login/mfa"]) {
+      const res = await proxy(path, jar, { method: "POST", headers: { "next-action": "deadbeef", [MFA_PASSED_HEADER]: "forged" } });
+      expect(res.headers.get("location"), path).toBeNull();
+      expect(passedHeader(res), path).toBe(MFA_PENDING);
+    }
+    // 2 段階認証の無い人は、署名した印
+    const plainRes = await proxy("/terms", await jarOf(plain.session), { method: "POST", headers: { "next-action": "deadbeef" } });
+    expect(passedHeader(plainRes)).toBe(await mfaPassToken(sessionIdOf(plain.session)));
+  });
+
   it("6 桁の画面とログインの前の画面は、aal1 でも開ける", async () => {
     const jar = await jarOf(mfa.aal1);
     for (const path of ["/login/mfa", "/terms", "/privacy"]) {
@@ -187,7 +202,7 @@ describe("proxy（画面・Server Actions・API の入口）", () => {
     const jar = await jarOf(mfa.aal2);
     const res = await proxy("/projects", jar);
     expect(res.headers.get("location")).toBeNull();
-    expect(passedHeader(res)).toBe(sessionIdOf(mfa.aal2));
+    expect(passedHeader(res)).toBe(await mfaPassToken(sessionIdOf(mfa.aal2)));
   });
 });
 
@@ -197,12 +212,13 @@ describe("requireUser（画面とアプリの処理）", () => {
     currentHeaders = new Headers();
     expect((await requireUser()).id).toBe(plain.userId);
   });
-  it("aal1 なら 6 桁の画面へ送る。ほかの session の「確かめ済み」のヘッダーでは通さない", async () => {
+  it("aal1 なら 6 桁の画面へ送る。署名の無い・違う・ほかの session の「確認済み」の印では通さない", async () => {
     currentJar = await jarOf(mfa.aal1);
-    currentHeaders = new Headers();
-    await expect(requireUser()).rejects.toThrow("REDIRECT:/login/mfa");
-    currentHeaders = new Headers({ [MFA_PASSED_HEADER]: sessionIdOf(mfa.aal2) });
-    await expect(requireUser()).rejects.toThrow("REDIRECT:/login/mfa");
+    const sid = sessionIdOf(mfa.aal1);
+    for (const forged of [null, sid, `ok.${sid}.AAAA`, `ok.${sid}.${(await mfaPassToken(sid)).split(".")[2].slice(0, -2)}xx`, await mfaPassToken(sessionIdOf(mfa.aal2)), MFA_PENDING]) {
+      currentHeaders = new Headers(forged ? { [MFA_PASSED_HEADER]: forged } : {});
+      await expect(requireUser(), String(forged)).rejects.toThrow("REDIRECT:/login/mfa");
+    }
   });
   it("aal2 なら通る", async () => {
     currentJar = await jarOf(mfa.aal2);
@@ -308,5 +324,34 @@ describe("有効にする・止める（Server Actions）", () => {
     await expect(disableMfa({}, off)).rejects.toThrow("REDIRECT:/login/mfa");
     const { data } = await adminClient().auth.admin.mfa.listFactors({ userId: mfa.userId });
     expect(data?.factors.filter((f) => f.status === "verified")).toHaveLength(1);
+  });
+});
+
+describe("Server Action（createClient で止める。どの URL に送られても）", () => {
+  const action = (extra: Record<string, string> = {}) => new Headers({ "next-action": "deadbeef", ...extra });
+  // 前のテストで 6 桁を入れると、Supabase は同じ人の aal1 の session を切るので、新しく作る
+  it("aal1 なら、印が無くても（proxy を通らない URL）・6 桁の前の印でも、6 桁の画面へ送る", async () => {
+    currentJar = await jarOf(await newAal1Session(mfa.email));
+    currentHeaders = action();
+    await expect(createServerSupabase()).rejects.toThrow("REDIRECT:/login/mfa");
+    currentHeaders = action({ [MFA_PASSED_HEADER]: MFA_PENDING });
+    await expect(createServerSupabase()).rejects.toThrow("REDIRECT:/login/mfa");
+    currentHeaders = action({ [MFA_PASSED_HEADER]: sessionIdOf(mfa.aal1) });
+    await expect(createServerSupabase()).rejects.toThrow("REDIRECT:/login/mfa");
+  });
+  it("6 桁を入れる・ログアウトする処理（beforeMfa）と、Server Action でない表示は通す", async () => {
+    currentJar = await jarOf(await newAal1Session(mfa.email));
+    currentHeaders = action({ [MFA_PASSED_HEADER]: MFA_PENDING });
+    await expect(createServerSupabase({ beforeMfa: true })).resolves.toBeTruthy();
+    currentHeaders = new Headers();
+    await expect(createServerSupabase()).resolves.toBeTruthy();
+  });
+  it("2 段階認証の無い人・aal2 の人の Server Action は通す", async () => {
+    currentJar = await jarOf(plain.session);
+    currentHeaders = action();
+    await expect(createServerSupabase()).resolves.toBeTruthy();
+    currentJar = await jarOf(mfa.aal2);
+    currentHeaders = action({ [MFA_PASSED_HEADER]: await mfaPassToken(sessionIdOf(mfa.aal2)) });
+    await expect(createServerSupabase()).resolves.toBeTruthy();
   });
 });

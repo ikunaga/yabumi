@@ -2,7 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
 import { supabasePublishableKey, supabaseUrl } from "./env";
-import { MFA_PASSED_HEADER, MFA_VERIFY_PATH, mfaState } from "@/lib/auth/mfa";
+import { MFA_VERIFY_PATH, mfaState } from "@/lib/auth/mfa";
+import { MFA_PASSED_HEADER, MFA_PENDING, mfaPassToken } from "@/lib/auth/mfa-pass";
 import { isPublicPath } from "./public-paths";
 
 // 毎リクエストでセッションを更新し、未ログインなら /login へ送る。
@@ -53,11 +54,19 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // ログインの前でも開けるパス（6 桁を入れる画面を含む）は、2 段階認証を確かめない
-  if (!isLoggedIn || isPublicPath(pathname)) return response;
+  if (!isLoggedIn) return response;
+  // Server Action は、どの URL に送られても同じ処理が動く（action の番号で決まる）。
+  // ログインの前でも開けるパスに送られた Server Action も確かめ、印を付ける（6 桁の前なら MFA_PENDING。createClient が断る）
+  const isAction = request.headers.has("next-action");
+  if (isPublicPath(pathname) && !isAction) return response;
 
   const mfa = await mfaState(supabase, data?.claims?.aal);
   if (mfa.status !== "ok") {
+    // ログインの前でも開けるパスの Server Action（6 桁を入れる・ログアウトする）は止めず、印だけ付ける
+    if (isPublicPath(pathname)) {
+      request.headers.set(MFA_PASSED_HEADER, MFA_PENDING);
+      return withCookies(NextResponse.next({ request }), response);
+    }
     const url = request.nextUrl.clone();
     url.pathname = MFA_VERIFY_PATH;
     url.search = "";
@@ -66,10 +75,11 @@ export async function updateSession(request: NextRequest) {
     return withCookies(NextResponse.redirect(url), response);
   }
 
-  // 後ろの画面と処理（requireUser）に、この session を確かめ終えたことを渡す（同じ問い合わせを 2 回しないため）
+  // 後ろの画面と処理（requireUser・createClient）に、この session を確かめ終えたことを渡す（同じ問い合わせを 2 回しないため）。
+  // 値は、サーバーだけが知る鍵で署名する（proxy を通らない URL で、ブラウザが同じヘッダーを送っても使えない）
   const sessionId = data?.claims?.session_id;
   if (typeof sessionId !== "string" || !sessionId) return response;
-  request.headers.set(MFA_PASSED_HEADER, sessionId);
+  request.headers.set(MFA_PASSED_HEADER, await mfaPassToken(sessionId));
   return withCookies(NextResponse.next({ request }), response);
 }
 

@@ -182,18 +182,19 @@ export function jitter(i: number, salt: number): number {
   return ((h >>> 0) % 10007) / 10007;
 }
 
-// 1 段の中の粒の置き方。粒を、重力で落ちたように段の底へ積む（段の台形は上の幅 top・下の幅 bottom・高さ h。x は段の真ん中を 0 にする）。
-// 一番下の行を左右の真ん中から埋め、上の行は半分ずらして下の 2 粒のくぼみに乗せる（六角形の詰め方）。一番上の行は途中まででよく、真ん中寄りになる。
-// 粒どうしはほぼ触れるくらいに詰め、乗る位置だけ半径の 1 割ほどずらす（きっちりそろいすぎないように）。斜めの辺の内側に収め、入りきらないときは粒を小さくする。
-// 前は段の中に間隔をあけて散らしていて、ぶつぶつして見えた（2026-12-09 オーナーの指摘「集合体恐怖症になりそう。下に積むのってできる？」）。
+// 1 段の中の粒の置き方。粒を 1 粒ずつ上から落とし、段の底に積もらせる（段の台形は上の幅 top・下の幅 bottom・高さ h。x は段の真ん中を 0 にする）。
+// 落とす横の位置は真ん中寄りが多く、端にも少し落ちる。床か斜めの辺かほかの粒に当たったら、低い側へ転がり、
+// 床に着く・2 粒に支えられる・1 粒と斜めの辺にもたれる、のどれかで止まる。行はでこぼこになり、上の面はゆるい山や傾きになって、ところどころすき間ができる。
+// 前は六角形の決まった並びで、「落ちた後、綺麗に揃いすぎている」と言われた（2026-12-12 オーナーの指摘）。その前は段の中に間隔をあけて散らしていて、
+// ぶつぶつして見えた（2026-12-09 オーナーの指摘「集合体恐怖症になりそう」）。物理のライブラリは使わず、描く前に 1 回だけ計算する。
 // 漂う動きは、積んだ形が崩れないように、上へ 1〜2px ふわっと浮くだけにする（ax は 0、ay が浮く高さ）。
-// 乱数は種（段と件数から決める）だけで決まり、毎回同じ図になる。三角関数・対数は使わない（Node と Chrome で小数の末尾が違うことがあり、hydration が合わなくなる）
-// row は下から何行目か（0 が一番下）。落ちる順（下の行から先に止まる）に使う。並びも下の行から
-export type BallSpot = { x: number; y: number; r: number; ax: number; ay: number; row: number };
+// 乱数は種（段と件数から決める）だけで決まり、毎回同じ図になる。三角関数・対数は使わない（Node と Chrome で小数の末尾が違うことがあり、
+// hydration が合わなくなる。平方根と四則演算は、どちらでも同じ値になる）。並びは止まった順（落ちる動きもこの順に止める）
+export type BallSpot = { x: number; y: number; r: number; ax: number; ay: number };
 export type FunnelShape = { top: number; bottom: number; h: number };
 const BALL_CLEAR = 0.5; // 浮いて一番近づいたときの、粒と粒のすき間の最小（px）
-const NUDGE = 0.1; // 乗る位置をずらす幅（半径に対する割合）
 const MIN_R = 1.5;
+const EPS = 1e-6;
 
 // 決まった種から決まる乱数（mulberry32。0〜1）
 function seededRandom(seed: number): () => number {
@@ -214,72 +215,145 @@ export function ballInShape(shape: FunnelShape, x: number, y: number, r: number,
   return y - lift - r >= 0 && y + r <= h && half - Math.abs(x) >= r * Math.sqrt(1 + slope * slope);
 }
 
-// lift: 浮く高さの上限（px）
+// lift: 浮く高さの上限（px）。入りきらないときは、粒を 0.25px ずつ小さくして落とし直す
 export function packBalls(count: number, shape: FunnelShape, rMax: number, lift: number, seed = 0): BallSpot[] {
   const { top, bottom, h } = shape;
   if (count <= 0 || top <= 0 || bottom <= 0 || h <= 0) return [];
   for (let r = rMax; r >= MIN_R; r -= 0.25) {
-    const spots = stack(count, shape, r, lift, rMax, seededRandom(seed));
-    if (spots.length >= count) return spots;
+    const spots = dropBalls(count, shape, r, (lift * r) / rMax, seededRandom(seed));
+    if (spots) return spots;
   }
   return [];
 }
 
-function stack(count: number, shape: FunnelShape, r: number, liftMax: number, rMax: number, rand: () => number): BallSpot[] {
-  const nudge = r * NUDGE;
-  // 粒を小さくしたときは、浮く高さも同じ割合で小さくする（すき間が粒に比べて広く見えないように）
-  const lift = (liftMax * r) / rMax;
-  // 粒の中心の間隔。2 つの粒はどちらも上へ 0〜lift 浮くだけなので、近づくのは多くて lift。ずらす分（両方で 2 × nudge）も足す
-  const s = 2 * r + BALL_CLEAR + lift + 2 * nudge;
-  const pitch = (s * Math.sqrt(3)) / 2;
-  const fits = (x: number, y: number) => ballInShape(shape, x, y, r, lift);
-  const y0 = shape.h - r - nudge; // 一番下の行の中心（ずらしても底から出ない）
-  // その行に置ける場所（offset: 0 なら真ん中に 1 粒、0.5 なら真ん中をはさんで 2 粒）。真ん中に近い順
-  const slots = (y: number, offset: number) => {
-    const out: number[] = [];
-    for (let j = 0; ; j++) {
-      const a = (j + offset) * s;
-      const ok = fits(a + nudge, y - nudge) && fits(a + nudge, y + nudge);
-      if (!ok) break;
-      out.push(a);
-      if (a !== 0) out.push(-a);
+// 半径 r の粒を count 個落として積む。入りきらなければ null
+function dropBalls(count: number, shape: FunnelShape, r: number, lift: number, rand: () => number): BallSpot[] | null {
+  const { top, bottom, h } = shape;
+  const slope = (top - bottom) / (2 * h);
+  const wallK = r * Math.sqrt(1 + slope * slope);
+  // 粒の中心どうしの近づける距離。どちらも上へ 0〜lift 浮くだけなので、近づくのは多くて lift
+  const D = 2 * r + BALL_CLEAR + lift;
+  const D2 = D * D;
+  const floorY = h - r;
+  const startY = r + lift;
+  // 高さ y で、粒の中心を置ける横の幅の半分（斜めの辺まで）
+  const room = (y: number) => top / 2 - slope * y - wallK;
+  const placed: { x: number; y: number }[] = [];
+  // 何に当たるか（-1: 当たらない、-2: 斜めの辺、-3: 床、0 以上: その粒）
+  const hit = (x: number, y: number, skip: number): number => {
+    if (Math.abs(x) > room(y)) return -2;
+    if (y > floorY) return -3;
+    for (let i = 0; i < placed.length; i++) {
+      if (i === skip) continue;
+      const dx = placed[i].x - x;
+      const dy = placed[i].y - y;
+      if (dx * dx + dy * dy < D2 - EPS) return i;
     }
-    return out.sort((p, q) => Math.abs(p) - Math.abs(q) || p - q);
+    return -1;
   };
-  // 一番下の行: 置く数が奇数なら真ん中に 1 粒、偶数なら真ん中をはさんで並べる（左右の釣り合いがとれるように）
-  const firstOdd = slots(y0, 0);
-  const firstEven = slots(y0, 0.5);
-  const n0 = Math.min(count, Math.max(firstOdd.length, firstEven.length));
-  let offset = n0 % 2 === 1 ? (firstOdd.length >= n0 ? 0 : 0.5) : firstEven.length >= n0 ? 0.5 : 0;
-  const placed: { x: number; y: number; row: number }[] = [];
-  let below: number[] = [];
-  let belowSlots: number[] = [];
-  const has = (xs: number[], x: number) => xs.some((b) => Math.abs(b - x) < 1e-6);
-  for (let row = 0; placed.length < count; row++) {
-    const y = y0 - row * pitch;
-    if (y - lift - r < 0) return [];
-    const all = slots(y, offset);
-    // 上の行は、下の 2 粒の間（くぼみ）に乗る。段は上ほど広いので、行の外側の粒は、下の 1 粒と斜めの辺にもたれて乗る
-    // （下の行のその場所が、斜めの辺の外で置けないとき）。下の行は埋まってから上の行に進むので、宙に浮く粒は出ない
-    const ok = all.filter((x) => {
-      if (row === 0) return true;
-      const left = has(below, x - s / 2);
-      const right = has(below, x + s / 2);
-      return (left && right) || (left && !has(belowSlots, x + s / 2) && x > 0) || (right && !has(belowSlots, x - s / 2) && x < 0);
-    });
-    if (!ok.length) return [];
-    const take = ok.slice(0, count - placed.length);
-    for (const x of take) placed.push({ x, y, row });
-    below = take;
-    belowSlots = all;
-    offset = offset === 0 ? 0.5 : 0;
+  // 道筋 path(0〜1) を進み、当たる手前で止まる。止まった位置と当たったもの
+  const advance = (path: (t: number) => [number, number], length: number, skip: number) => {
+    const steps = Math.max(4, Math.ceil(length / (0.05 * r)));
+    let lo = 0;
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const [x, y] = path(t);
+      const what = hit(x, y, skip);
+      if (what === -1) {
+        lo = t;
+        continue;
+      }
+      let a = lo;
+      let b = t;
+      for (let m = 0; m < 24; m++) {
+        const c = (a + b) / 2;
+        const [cx, cy] = path(c);
+        if (hit(cx, cy, skip) === -1) a = c;
+        else b = c;
+      }
+      const [bx, by] = path(b);
+      return { at: path(a), what: hit(bx, by, skip) };
+    }
+    return { at: path(1), what: -1 };
+  };
+
+  for (let n = 0; n < count; n++) {
+    // 落とす横の位置: 2 つの乱数の平均で、ふだんは幅の真ん中の半分ほどに落とし、8 回に 1 回ほど端の近くまで落とす
+    // （どこにでも落とすと、少ない段で粒が離れて散らばって見える）。上が詰まっていたら別の位置で落とし直す
+    const span = room(startY);
+    if (span < 0) return null;
+    let x = 0;
+    let found = false;
+    for (let tries = 0; tries < 12 && !found; tries++) {
+      x = (rand() + rand() - 1) * span * (rand() < 0.125 ? 0.9 : 0.5);
+      found = hit(x, startY, -1) === -1;
+    }
+    if (!found) return null;
+    let y = startY;
+    let stopped = false;
+    for (let guard = 0; guard < 200 && !stopped; guard++) {
+      // まっすぐ落ちる: 床・斜めの辺・ほかの粒のうち、先に当たるもの
+      let yHit = floorY;
+      let what = -3;
+      if (slope > EPS) {
+        const yw = (top / 2 - Math.abs(x) - wallK) / slope;
+        if (yw < yHit) {
+          yHit = Math.max(y, yw);
+          what = -2;
+        }
+      }
+      for (let i = 0; i < placed.length; i++) {
+        const dx = x - placed[i].x;
+        if (Math.abs(dx) >= D - EPS || placed[i].y <= y) continue;
+        const yc = placed[i].y - Math.sqrt(D2 - dx * dx);
+        if (yc >= y - EPS && yc < yHit) {
+          yHit = yc;
+          what = i;
+        }
+      }
+      y = yHit;
+      if (what === -3) break; // 床に着いた
+      if (what === -2) {
+        // 斜めの辺に沿って、真ん中へすべり落ちる。粒に当たるか床に着いたら止まる
+        const side = x < 0 ? -1 : 1;
+        const y1 = y;
+        const r1 = advance((t) => {
+          const yy = y1 + t * (floorY - y1);
+          return [side * room(yy), yy];
+        }, floorY - y1, -1);
+        [x, y] = r1.at;
+        break;
+      }
+      // 粒 what に当たった: 低い側へ、その粒のまわりを転がる。横まで来たら、また落ちる
+      let pivot = what;
+      let dir = x > placed[pivot].x ? 1 : x < placed[pivot].x ? -1 : rand() < 0.5 ? -1 : 1;
+      for (let roll = 0; roll < 50; roll++) {
+        const p = placed[pivot];
+        const d0 = Math.min(D, Math.abs(x - p.x));
+        const r1 = advance((t) => {
+          const dx = d0 + t * (D - d0);
+          return [p.x + dir * dx, p.y - Math.sqrt(Math.max(0, D2 - dx * dx))];
+        }, D - d0 + EPS, pivot);
+        [x, y] = r1.at;
+        if (r1.what === -1) break; // 横まで転がった。また落ちる
+        if (r1.what < 0) {
+          stopped = true; // 斜めの辺か床にもたれて止まる
+          break;
+        }
+        const q = placed[r1.what];
+        // 転がる先の粒に当たった: 2 粒にはさまれて止まる。後ろの粒なら（まれ）、そちらを軸に同じ向きへ転がり続ける
+        if ((q.x - x) * dir > 0 || q.y <= y) {
+          stopped = true;
+          break;
+        }
+        pivot = r1.what;
+        dir = x > q.x ? 1 : -1;
+      }
+    }
+    if (hit(x, y, -1) !== -1 || y - lift - r < 0) return null;
+    placed.push({ x, y });
   }
-  return placed.map((p) => {
-    // 乗る位置を少しずらす（底の行は上にだけ）
-    const x = p.x + (rand() * 2 - 1) * nudge;
-    const y = p.y + (p.row === 0 ? -rand() : rand() * 2 - 1) * nudge;
-    return { x, y, r, ax: 0, ay: lift * (0.5 + 0.5 * rand()), row: p.row };
-  });
+  return placed.map((p) => ({ x: p.x, y: p.y, r, ax: 0, ay: lift * (0.5 + 0.5 * rand()) }));
 }
 
 // 段ごとに止まる粒の数。段ごとの件数だけから決める（上の段を上限にしない）。

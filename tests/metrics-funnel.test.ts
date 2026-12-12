@@ -111,7 +111,7 @@ describe("粒の数", () => {
   for (const [name, chart] of Object.entries(charts)) {
     chart.shapes.forEach((shape, k) => {
       for (const count of [1, 3, 9, 17, 30, 40]) {
-        it(`${name}: ${k + 1} 段目に ${count} 個。底に積み、浮いても台形から出ず、粒どうしが重ならない。毎回同じ置き方`, () => {
+        it(`${name}: ${k + 1} 段目に ${count} 個。落として底に積み、浮いても台形から出ず、粒どうしが重ならない。毎回同じ置き方`, () => {
           const balls = packBalls(count, shape, chart.r, chart.lift, k * 1000 + count);
           expect(balls).toHaveLength(count);
           expect(packBalls(count, shape, chart.r, chart.lift, k * 1000 + count)).toEqual(balls);
@@ -138,29 +138,24 @@ describe("粒の数", () => {
               // どちらも真上に 0〜ay 浮くだけなので、一番近づいても、もとの距離から大きいほうの ay までしか縮まない
               expect(d - Math.max(a.ay, b.ay)).toBeGreaterThanOrEqual(a.r + b.r);
             }
-          // 底に積む: 一番下の行は底に着き、上の行の粒は、すぐ下の行の 2 粒に乗るか、行の一番外側なら下の 1 粒と斜めの辺にもたれる。
-          // 支える粒とは、ほぼ触れる（すき間は浮く高さとずらす幅の分だけ）。下の行から並ぶ
+          // 宙に浮く粒はない: どの粒も、床に着くか、左右から 2 粒に支えられるか（少なくとも 1 粒は下）、下の粒と斜めの辺にもたれる。
+          // 支える粒とは、ほぼ触れる（すき間は浮く高さの分だけ）
           const r = balls[0].r;
-          const s = 2 * r + 0.5 + (chart.lift * r) / chart.r + 0.2 * r;
-          const touching = (a: (typeof balls)[number], b: (typeof balls)[number]) => Math.hypot(a.x - b.x, a.y - b.y) <= s + 0.2 * r * Math.SQRT2 + 1e-9;
+          const D = 2 * r + 0.5 + (chart.lift * r) / chart.r;
+          const tol = 0.01 * r;
+          const touchWall = (b: (typeof balls)[number]) => Math.abs((shape.top / 2 - slope * b.y - Math.abs(b.x)) / Math.sqrt(1 + slope * slope) - r) < tol;
           for (const b of balls) {
-            if (b.row === 0) {
-              expect(shape.h - (b.y + b.r)).toBeLessThan(r * 0.3);
-              continue;
+            if (shape.h - (b.y + b.r) < tol) continue;
+            const sup = balls.filter((q) => q !== b && Math.abs(Math.hypot(q.x - b.x, q.y - b.y) - D) < tol);
+            const below = sup.filter((q) => q.y > b.y);
+            expect(below.length).toBeGreaterThanOrEqual(1);
+            const left = sup.some((q) => q.x < b.x);
+            const right = sup.some((q) => q.x > b.x);
+            if (!(left && right)) {
+              // 1 方向だけなら、反対側は斜めの辺
+              expect(touchWall(b)).toBe(true);
+              expect(Math.sign(below[0].x - b.x)).toBe(-Math.sign(b.x));
             }
-            const sup = balls.filter((q) => q.row === b.row - 1 && touching(q, b));
-            const sameSide = balls.filter((q) => q.row === b.row && Math.sign(q.x) === Math.sign(b.x));
-            if (sup.length < 2) {
-              expect(sup).toHaveLength(1);
-              expect(Math.abs(b.x)).toBe(Math.max(...sameSide.map((q) => Math.abs(q.x))));
-            }
-          }
-          expect(balls.map((b) => b.row)).toEqual([...balls.map((b) => b.row)].sort((p, q) => p - q));
-          // 左右の釣り合い: 行ごとの重心は真ん中に近い（真ん中から埋める）
-          for (const row of new Set(balls.map((b) => b.row))) {
-            const xs = balls.filter((b) => b.row === row).map((b) => b.x);
-            // 半分ずれた行に奇数個のときは、半個分（s / 2）片側に寄る
-            expect(Math.abs(xs.reduce((p, q) => p + q, 0) / xs.length)).toBeLessThanOrEqual(s / 2 + 0.2 * r);
           }
         });
       }

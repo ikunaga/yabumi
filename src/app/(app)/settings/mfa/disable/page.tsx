@@ -18,7 +18,7 @@ export default async function MfaDisablePage() {
   const operator = Boolean(await currentOperatorEmail());
   return (
     <MfaSettingsShell email={user.email} title="2 段階認証を止める">
-      <p className="text-[14px] leading-7">止めると、ログインはパスワードだけになります。止めたあとは、認証アプリの yabumi の数字は使いません。アプリから削除してかまいません。</p>
+      <p className="text-[14px] leading-7">止めると、ログインはパスワードだけになり、認証アプリの登録もすべて消えます。止めたあとは、スマホの yabumi は使いません。アプリから削除してかまいません。</p>
       {operator && <p className="text-[14px] leading-7 font-semibold">止めると、運営の画面を開けなくなります。</p>}
       <MfaDisableForm />
     </MfaSettingsShell>

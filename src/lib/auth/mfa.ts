@@ -5,6 +5,15 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // 「認証アプリがあるか」は、cookie の中の利用者の情報（利用者が書き換えられる）ではなく、Auth のサーバーに問い合わせた利用者（getUser）で見る。
 // proxy（src/lib/supabase/proxy.ts）と requireUser、運営者の確認から使うので、server-only にはしない
 
+// 1 人が登録できる認証アプリの数（なくしたときの予備に、別のスマホやパソコンにも入れられる。2026-12-12 PM の依頼）
+export const MAX_TOTP_FACTORS = 2;
+
+// 新しい認証アプリの名前（Supabase は、同じ人の中で名前が重ならないことを求める）。「認証アプリ 1」「認証アプリ 2」の空いているもの
+export function nextFactorName(existing: readonly { friendly_name?: string | null }[]): string {
+  const used = new Set(existing.map((f) => f.friendly_name ?? ""));
+  for (let n = 1; ; n++) if (!used.has(`認証アプリ ${n}`)) return `認証アプリ ${n}`;
+}
+
 // 6 桁を入れる画面
 export const MFA_VERIFY_PATH = "/login/mfa";
 

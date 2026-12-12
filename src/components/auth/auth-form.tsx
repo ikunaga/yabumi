@@ -9,6 +9,7 @@ import { ErrorBanner, SuccessBanner } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/field";
 import { ConsentCheck } from "@/components/legal/consent-check";
 import { LEGAL } from "@/lib/legal/info";
+import { ReauthField } from "./reauth-field";
 import { Turnstile } from "./turnstile";
 
 // login: ログイン / signup: 登録 / forgot: パスワードを忘れた（メールを送る） / reset: 新しいパスワードを決める
@@ -70,6 +71,7 @@ export function AuthForm({
   initialError,
   notice,
   consent,
+  reauth,
 }: {
   mode: Mode;
   action: (prev: AuthFormState, formData: FormData) => Promise<AuthFormState>;
@@ -79,6 +81,8 @@ export function AuthForm({
   notice?: ReactNode;
   // 新しいパスワードを決める画面で、いまの版の規約・ポリシーに同意していない方（招待から始める方など）。施行日を渡すと、同意のチェックを出す
   consent?: { effectiveDate: string; invited: boolean } | null;
+  // 新しいパスワードを決める画面で、メールの確認のコードが要る（ログインから 24 時間たっている。4.84）
+  reauth?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(guardAction(action, (m, d) => ({ error: m, email: String(d.get("email") ?? "") })), { error: initialError });
   const [passwordLength, setPasswordLength] = useState(0);
@@ -153,6 +157,7 @@ export function AuthForm({
             <Input id="confirm" name="confirm" type="password" autoComplete="new-password" required invalid={state.invalidField === "password"} />
           </Field>
         )}
+        {mode === "reset" && (reauth || state.reauth) && <ReauthField invalid={state.invalidField === "nonce"} />}
         {mode !== "reset" && <Turnstile resetKey={state} />}
         {mode === "reset" && consent && <ConsentCheck effectiveDate={consent.effectiveDate} invalid={state.invalidField === "consent"} />}
         {mode === "signup" && (

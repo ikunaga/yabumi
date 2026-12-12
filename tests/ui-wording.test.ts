@@ -111,6 +111,13 @@ describe("文の集め方と数え方", () => {
     expect(hit("送る前の確かめで引っかかった見本")).toEqual(expect.arrayContaining(["tashikame", "hikkakaru"]));
     // 動詞の「確かめる」は tashikame（名詞）には当たらない。2026-11-20 から「確認」にそろえる（tashikameru）
     expect(hit("中身を確かめてください")).toEqual(["tashikameru"]);
+    // 「2 段階認証」は、ほかのサービスと同じ呼び名なので除く（2026-12-12 PM の了承）。ほかの「段階」は今までどおり
+    expect(hit("2 段階認証を有効にする")).toEqual([]);
+    expect(hit("２段階認証")).toEqual([]);
+    expect(hit("次の段階へ進む")).toEqual(["dankai"]);
+    expect(hit("3 段階で進めます")).toEqual(["dankai"]);
+    expect(hit("段階認証")).toEqual(["dankai"]);
+    expect(hit("段取りを決める")).toEqual(["dankai"]);
     expect(hit("種類")).toContain("shurui");
     expect(hit("宣伝するものの種類")).toEqual([]);
     expect(hit("時間帯の傾向・携帯で見る")).toEqual([]);

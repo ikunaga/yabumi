@@ -36,7 +36,8 @@ export const UI_WORD_RULES: UiWordRule[] = [
   { id: "bamen", pattern: /場面/ },
   { id: "machi", pattern: /確かめ待ち/ },
   { id: "tashikame", pattern: /確かめ([でがをのも]|は(?!じ)|$|[。）」])/ },
-  { id: "dankai", pattern: /段階|段取り/ },
+  // 「2 段階認証」は、ほかのサービスと同じ呼び名なので除く（2026-12-12 PM の了承）
+  { id: "dankai", pattern: /段階(?!認証)|(?<![2２]\s?)段階認証|段取り/ },
   { id: "shurui", pattern: /^種類(（[^）]*）)?$/ },
   { id: "tsukaimichi", pattern: /使い道/ },
   { id: "hashira", pattern: /柱/ },

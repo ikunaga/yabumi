@@ -1,0 +1,312 @@
+// 2 段階認証（4.84）の結合テスト。ローカルの Supabase（[auth.mfa.totp] を有効にしたもの）に、本物の利用者と session を作って確かめる。
+// - aal1 のままでは、アプリの画面・処理（proxy と requireUser）と運営者の処理が断られる
+// - 6 桁を入れて aal2 になれば通る
+// - 2 段階認証の無い人は、今までどおり使える
+// 運営者の一覧（OPERATOR_ADMIN_EMAILS）は、このファイルの中だけで差し替え、終わりに必ず戻す
+import { createServerClient } from "@supabase/ssr";
+import type { Session } from "@supabase/supabase-js";
+import { NextRequest } from "next/server";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { adminClient, anonClient, clientOf, deleteUser, signUpNewUser, url } from "./helpers/supabase";
+import { testEnv } from "./helpers/env";
+import { totpCode, wrongTotpCode } from "./helpers/totp";
+
+// src/lib/supabase/env.ts は読み込んだときに環境変数を読むので、先に入れる
+const publishableKey = testEnv("SUPABASE_TEST_PUBLISHABLE_KEY", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
+process.env.NEXT_PUBLIC_SUPABASE_URL = url;
+process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = publishableKey;
+
+// サーバーの cookie とヘッダー（next/headers）を、テストの中の入れ物に置きかえる
+type Jar = Map<string, string>;
+let currentJar: Jar = new Map();
+let currentHeaders = new Headers();
+vi.mock("server-only", () => ({}));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    getAll: () => [...currentJar].map(([name, value]) => ({ name, value })),
+    set: (name: string, value: string, options?: { maxAge?: number }) => {
+      if (!value || options?.maxAge === 0) currentJar.delete(name);
+      else currentJar.set(name, value);
+    },
+    delete: (name: string) => currentJar.delete(name),
+  }),
+  headers: async () => currentHeaders,
+}));
+vi.mock("next/navigation", () => ({
+  redirect: (to: string) => {
+    throw new Error(`REDIRECT:${to}`);
+  },
+  notFound: () => {
+    throw new Error("NOT_FOUND");
+  },
+}));
+
+const { updateSession } = await import("@/lib/supabase/proxy");
+const { requireUser } = await import("@/lib/auth/user");
+const { MFA_PASSED_HEADER } = await import("@/lib/auth/mfa");
+const { verifyMfaLogin, disableMfa, startMfaEnroll, confirmMfaEnroll, cancelMfaEnroll } = await import("@/lib/auth/mfa-actions");
+const { operatorAccess, currentOperatorEmail } = await import("@/lib/waitlist/operator-server");
+
+// session を、@supabase/ssr と同じ形の cookie にする
+async function jarOf(session: Session): Promise<Jar> {
+  const jar: Jar = new Map();
+  const ssr = createServerClient(url, publishableKey, {
+    cookies: {
+      getAll: () => [...jar].map(([name, value]) => ({ name, value })),
+      setAll: (list) => {
+        for (const { name, value } of list) {
+          if (value) jar.set(name, value);
+          else jar.delete(name);
+        }
+      },
+    },
+  });
+  const { error } = await ssr.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
+  if (error) throw error;
+  return jar;
+}
+
+function cookieHeader(jar: Jar): string {
+  return [...jar].map(([n, v]) => `${n}=${v}`).join("; ");
+}
+
+function sessionIdOf(session: Session): string {
+  const payload = JSON.parse(Buffer.from(session.access_token.split(".")[1], "base64url").toString("utf8")) as { session_id: string; aal: string };
+  return payload.session_id;
+}
+
+function aalOf(session: Session): string {
+  return (JSON.parse(Buffer.from(session.access_token.split(".")[1], "base64url").toString("utf8")) as { aal: string }).aal;
+}
+
+// 同じ利用者で、もう 1 つ session を作る（パスワードのあとの状態 = aal1）
+async function newAal1Session(email: string): Promise<Session> {
+  const { data, error } = await adminClient().auth.admin.generateLink({ type: "magiclink", email });
+  if (error) throw error;
+  const c = anonClient();
+  const { data: verified, error: verifyError } = await c.auth.verifyOtp({ token_hash: data.properties.hashed_token, type: "magiclink" });
+  if (verifyError || !verified.session) throw verifyError ?? new Error("session がありません");
+  return verified.session;
+}
+
+async function proxy(path: string, jar: Jar, init: { method?: string; headers?: Record<string, string> } = {}) {
+  const req = new NextRequest(`http://localhost:3100${path}`, { method: init.method ?? "GET", headers: { cookie: cookieHeader(jar), ...init.headers } });
+  return updateSession(req);
+}
+
+function passedHeader(res: Response): string | null {
+  return res.headers.get(`x-middleware-request-${MFA_PASSED_HEADER}`);
+}
+
+// 6 桁の窓（30 秒）が変わるのを待つ（同じ 6 桁を 2 回使わないため）
+async function nextWindow(): Promise<void> {
+  const left = 30_000 - (Date.now() % 30_000);
+  await new Promise((r) => setTimeout(r, left + 200));
+}
+
+const users: string[] = [];
+let plain: { userId: string; email: string; session: Session };
+let mfa: { userId: string; email: string; secret: string; factorId: string; aal2: Session; aal1: Session };
+
+beforeAll(async () => {
+  // 2 段階認証の無い人
+  const a = await signUpNewUser();
+  users.push(a.userId);
+  const aSession = (await a.client.auth.getSession()).data.session!;
+  plain = { userId: a.userId, email: aSession.user.email!, session: aSession };
+
+  // 2 段階認証を有効にした人
+  const b = await signUpNewUser();
+  users.push(b.userId);
+  const client = clientOf(b.userId);
+  const { data: enrolled, error: enrollError } = await client.auth.mfa.enroll({ factorType: "totp", friendlyName: "テスト" });
+  if (enrollError) throw enrollError;
+  const { error: verifyError } = await client.auth.mfa.challengeAndVerify({ factorId: enrolled.id, code: totpCode(enrolled.totp.secret) });
+  if (verifyError) throw verifyError;
+  const aal2 = (await client.auth.getSession()).data.session!;
+  const email = aal2.user.email!;
+  mfa = { userId: b.userId, email, secret: enrolled.totp.secret, factorId: enrolled.id, aal2, aal1: await newAal1Session(email) };
+}, 60_000);
+
+afterAll(async () => {
+  vi.unstubAllEnvs();
+  for (const id of users) await deleteUser(id);
+});
+
+describe("準備", () => {
+  it("2 段階認証の人の session は、6 桁を入れたものが aal2、パスワードのあとだけのものが aal1", () => {
+    expect(aalOf(mfa.aal2)).toBe("aal2");
+    expect(aalOf(mfa.aal1)).toBe("aal1");
+    expect(aalOf(plain.session)).toBe("aal1");
+  });
+});
+
+describe("proxy（画面・Server Actions・API の入口）", () => {
+  it("2 段階認証の無い人は、今までどおり通る", async () => {
+    const jar = await jarOf(plain.session);
+    for (const path of ["/projects", "/settings", "/api/help/ask"]) {
+      const res = await proxy(path, jar);
+      expect(res.headers.get("location"), path).toBeNull();
+      expect(passedHeader(res), path).toBe(sessionIdOf(plain.session));
+    }
+  });
+
+  it("2 段階認証の人が aal1 のままだと、6 桁の画面へ送る（画面・Server Actions・API・運営）", async () => {
+    const jar = await jarOf(mfa.aal1);
+    for (const [path, method, headers] of [
+      ["/projects?x=1", "GET", {}],
+      ["/projects/abc/compose", "POST", { "next-action": "deadbeef" }],
+      ["/api/help/ask", "POST", {}],
+      ["/admin", "GET", {}],
+      ["/reset-password", "GET", {}],
+    ] as const) {
+      const res = await proxy(path, jar, { method, headers });
+      const location = res.headers.get("location") ?? "";
+      expect(location, path).toContain("/login/mfa?next=");
+      expect(passedHeader(res), path).toBeNull();
+    }
+    const res = await proxy("/projects?x=1", jar);
+    expect(new URL(res.headers.get("location")!).searchParams.get("next")).toBe("/projects?x=1");
+  });
+
+  it("ブラウザから「確かめ済み」のヘッダーを送っても、aal1 なら通さない", async () => {
+    const jar = await jarOf(mfa.aal1);
+    const res = await proxy("/projects", jar, { headers: { [MFA_PASSED_HEADER]: sessionIdOf(mfa.aal1) } });
+    expect(res.headers.get("location")).toContain("/login/mfa");
+  });
+
+  it("6 桁の画面とログインの前の画面は、aal1 でも開ける", async () => {
+    const jar = await jarOf(mfa.aal1);
+    for (const path of ["/login/mfa", "/terms", "/privacy"]) {
+      const res = await proxy(path, jar);
+      expect(res.headers.get("location"), path).toBeNull();
+    }
+  });
+
+  it("aal2 なら通る", async () => {
+    const jar = await jarOf(mfa.aal2);
+    const res = await proxy("/projects", jar);
+    expect(res.headers.get("location")).toBeNull();
+    expect(passedHeader(res)).toBe(sessionIdOf(mfa.aal2));
+  });
+});
+
+describe("requireUser（画面とアプリの処理）", () => {
+  it("2 段階認証の無い人は通る", async () => {
+    currentJar = await jarOf(plain.session);
+    currentHeaders = new Headers();
+    expect((await requireUser()).id).toBe(plain.userId);
+  });
+  it("aal1 なら 6 桁の画面へ送る。ほかの session の「確かめ済み」のヘッダーでは通さない", async () => {
+    currentJar = await jarOf(mfa.aal1);
+    currentHeaders = new Headers();
+    await expect(requireUser()).rejects.toThrow("REDIRECT:/login/mfa");
+    currentHeaders = new Headers({ [MFA_PASSED_HEADER]: sessionIdOf(mfa.aal2) });
+    await expect(requireUser()).rejects.toThrow("REDIRECT:/login/mfa");
+  });
+  it("aal2 なら通る", async () => {
+    currentJar = await jarOf(mfa.aal2);
+    currentHeaders = new Headers();
+    expect((await requireUser()).id).toBe(mfa.userId);
+  });
+});
+
+describe("運営者の処理（2 段階認証が必須）", () => {
+  it("2 段階認証の無い運営者・aal1 の運営者は断り、aal2 の運営者だけ通す", async () => {
+    vi.stubEnv("OPERATOR_ADMIN_EMAILS", `${plain.email},${mfa.email}`);
+    currentHeaders = new Headers();
+    currentJar = await jarOf(plain.session);
+    expect(await operatorAccess()).toEqual({ status: "needs_mfa" });
+    expect(await currentOperatorEmail()).toBeNull();
+    currentJar = await jarOf(mfa.aal1);
+    expect(await operatorAccess()).toEqual({ status: "needs_mfa" });
+    expect(await currentOperatorEmail()).toBeNull();
+    currentJar = await jarOf(mfa.aal2);
+    expect(await currentOperatorEmail()).toBe(mfa.email);
+    vi.unstubAllEnvs();
+    expect(await currentOperatorEmail()).toBeNull();
+  });
+});
+
+describe("ログインのときの 6 桁（verifyMfaLogin）", () => {
+  it("違う 6 桁は断り、正しい 6 桁で aal2 になって先へ進む", async () => {
+    currentHeaders = new Headers();
+    currentJar = await jarOf(await newAal1Session(mfa.email));
+    const wrong = new FormData();
+    wrong.set("code", wrongTotpCode(mfa.secret));
+    wrong.set("next", "/projects/x");
+    expect((await verifyMfaLogin({}, wrong)).error).toContain("6 桁の数字が違います");
+    expect((await verifyMfaLogin({}, new FormData())).error).toContain("6 桁");
+
+    await nextWindow();
+    const right = new FormData();
+    right.set("code", totpCode(mfa.secret));
+    right.set("next", "https://evil.example/");
+    // 外のサイトへは戻さない
+    await expect(verifyMfaLogin({}, right)).rejects.toThrow("REDIRECT:/projects");
+    // cookie の session が aal2 になり、requireUser を通る
+    expect((await requireUser()).id).toBe(mfa.userId);
+    const res = await proxy("/projects", currentJar);
+    expect(res.headers.get("location")).toBeNull();
+  }, 60_000);
+});
+
+describe("有効にする・止める（Server Actions）", () => {
+  it("有効にする: QR を出して、6 桁で確かめると有効になる。キャンセルすると確認の済んでいない分を消す", async () => {
+    const c = await signUpNewUser();
+    users.push(c.userId);
+    currentHeaders = new Headers();
+    currentJar = await jarOf((await c.client.auth.getSession()).data.session!);
+
+    // キャンセル
+    const first = await startMfaEnroll();
+    if (!first.ok) throw new Error(first.error);
+    expect(first.qr).toMatch(/^data:image\/svg\+xml/);
+    await expect(cancelMfaEnroll(first.factorId)).rejects.toThrow("REDIRECT:/settings#mfa");
+    const { data: afterCancel } = await adminClient().auth.admin.mfa.listFactors({ userId: c.userId });
+    expect(afterCancel?.factors ?? []).toHaveLength(0);
+
+    // 有効にする（違う 6 桁は断る）
+    const started = await startMfaEnroll();
+    if (!started.ok) throw new Error(started.error);
+    const wrong = new FormData();
+    wrong.set("factorId", started.factorId);
+    wrong.set("code", wrongTotpCode(started.secret));
+    expect((await confirmMfaEnroll({}, wrong)).error).toContain("6 桁の数字が違います");
+    // ほかの人の認証アプリの番号では確かめない
+    const others = new FormData();
+    others.set("factorId", mfa.factorId);
+    others.set("code", "123456");
+    expect((await confirmMfaEnroll({}, others)).error).toContain("QR コードの期限");
+    const right = new FormData();
+    right.set("factorId", started.factorId);
+    right.set("code", totpCode(started.secret));
+    await expect(confirmMfaEnroll({}, right)).rejects.toThrow("REDIRECT:/settings?done=mfa_on#mfa");
+    const { data: factors } = await adminClient().auth.admin.mfa.listFactors({ userId: c.userId });
+    expect(factors?.factors.filter((f) => f.status === "verified")).toHaveLength(1);
+    // 有効にした session は aal2 のまま使える。もう一度始めようとしても断る
+    expect((await requireUser()).id).toBe(c.userId);
+    expect(await startMfaEnroll()).toEqual({ ok: false, error: "2 段階認証は、すでに有効です。" });
+
+    // 止める: 違う 6 桁は断り、正しい 6 桁で外れる
+    const wrongOff = new FormData();
+    wrongOff.set("code", wrongTotpCode(started.secret));
+    expect((await disableMfa({}, wrongOff)).error).toContain("6 桁の数字が違います");
+    await nextWindow();
+    const off = new FormData();
+    off.set("code", totpCode(started.secret));
+    await expect(disableMfa({}, off)).rejects.toThrow("REDIRECT:/settings?done=mfa_off#mfa");
+    const { data: afterOff } = await adminClient().auth.admin.mfa.listFactors({ userId: c.userId });
+    expect(afterOff?.factors.filter((f) => f.status === "verified")).toHaveLength(0);
+  }, 90_000);
+
+  it("aal1 の session からは止められない（6 桁の画面へ送る）", async () => {
+    currentHeaders = new Headers();
+    currentJar = await jarOf(await newAal1Session(mfa.email));
+    const off = new FormData();
+    off.set("code", totpCode(mfa.secret));
+    await expect(disableMfa({}, off)).rejects.toThrow("REDIRECT:/login/mfa");
+    const { data } = await adminClient().auth.admin.mfa.listFactors({ userId: mfa.userId });
+    expect(data?.factors.filter((f) => f.status === "verified")).toHaveLength(1);
+  });
+});

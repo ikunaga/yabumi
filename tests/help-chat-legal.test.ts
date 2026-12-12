@@ -23,7 +23,9 @@ describe("使い方のヘルプの版", () => {
     expect(rev.summary[0]).toContain("プロジェクトや投稿の中身は送りません");
     expect(historyProblems()).toEqual([]);
     expect(LEGAL_VERSIONS.filter((r) => r.version === VERSION)).toHaveLength(1);
-    expect(LEGAL_VERSIONS.at(-1)?.version).toBe(VERSION);
+    // 後の版（2026-12-13 の 2 段階認証など）が続いてもよい。この日の版は 1 つだけ
+
+    expect(LEGAL_VERSIONS.findIndex((r) => r.version === VERSION)).toBeGreaterThanOrEqual(0);
   });
 
   it("プライバシーポリシーに、使い道・送るもの・保存しないこと・利用量の記録を書いた", () => {

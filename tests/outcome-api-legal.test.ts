@@ -13,7 +13,9 @@ describe("成果を受け取る API の版", () => {
   it("2026-12-06 の版に書き足し、新しい版の行は足していない。決まりを守っている", () => {
     expect(rev).toBeDefined();
     expect(LEGAL_VERSIONS.filter((r) => r.version === VERSION)).toHaveLength(1);
-    expect(LEGAL_VERSIONS.at(-1)?.version).toBe(VERSION);
+    // 後の版（2026-12-13 の 2 段階認証など）が続いてもよい。この日の版は 1 つだけ
+
+    expect(LEGAL_VERSIONS.findIndex((r) => r.version === VERSION)).toBeGreaterThanOrEqual(0);
     expect(rev.docs).toEqual(["terms", "privacy"]);
     expect(rev.adverse).toBe(false);
     expect(rev.noticeFrom).toBeNull();

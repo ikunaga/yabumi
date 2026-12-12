@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
+import { ErrorBanner, SuccessBanner } from "@/components/ui/feedback";
+import { MfaTitle } from "@/components/mfa/code-field";
+import { verifiedTotpFactors } from "@/lib/auth/mfa";
 import { WithdrawForm } from "@/components/account/withdraw-form";
 import { TopBar } from "@/components/nav/top-bar";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -12,13 +15,19 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "ログインと退会" };
 
 // アカウント: メールアドレス、パスワードの変更、退会（docs/architecture.md の 4.14・4.16）
-export default async function SettingsPage() {
+export default async function SettingsPage(props: PageProps<"/settings">) {
   const user = await requireUser();
+  const searchParams = await props.searchParams;
   const supabase = await createClient();
-  const [{ count: snsCount }, { count: githubCount }] = await Promise.all([
+  const [{ count: snsCount }, { count: githubCount }, { data: authUser }] = await Promise.all([
     supabase.from("social_accounts").select("id", { count: "exact", head: true }).in("sns", ["threads", "instagram", "facebook"]),
     supabase.from("github_installations").select("installation_id", { count: "exact", head: true }),
+    supabase.auth.getUser(),
   ]);
+  // 2 段階認証（4.84）。運営の画面から送られてきた運営者には、有効にするよう案内する
+  const factor = verifiedTotpFactors(authUser.user?.factors)[0] ?? null;
+  const operatorNeedsMfa = searchParams.mfa === "admin" && !factor;
+  const mfaDone = searchParams.done === "mfa_on" ? "2 段階認証を有効にしました。" : searchParams.done === "mfa_off" ? "2 段階認証を止めました。" : null;
 
   return (
     <>
@@ -58,6 +67,34 @@ export default async function SettingsPage() {
                   </div>
                 </dl>
               </Card>
+
+              <div id="mfa" className="scroll-mt-24">
+              <Card className="overflow-hidden">
+                <CardHeader title={<MfaTitle />} />
+                <div className="flex flex-col gap-3 px-6 pt-1 pb-5 text-[14px] leading-7">
+                  {operatorNeedsMfa && <ErrorBanner>運営の画面を開くには、2 段階認証を有効にしてください。</ErrorBanner>}
+                  {mfaDone && <SuccessBanner>{mfaDone}</SuccessBanner>}
+                  {factor ? (
+                    <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <span>
+                        <b>有効</b>
+                        <span className="text-muted">・{formatFactorDate(factor.createdAt)}から。ログインのとき、認証アプリの 6 桁も入れます</span>
+                      </span>
+                      <ButtonLink variant="secondary" size="sm" href="/settings/mfa/disable">
+                        2 段階認証を止める
+                      </ButtonLink>
+                    </p>
+                  ) : (
+                    <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <span>有効にすると、ログインのときに認証アプリの 6 桁の数字も入れます</span>
+                      <ButtonLink variant={operatorNeedsMfa ? "primary" : "secondary"} size="sm" href="/settings/mfa">
+                        2 段階認証を有効にする
+                      </ButtonLink>
+                    </p>
+                  )}
+                </div>
+              </Card>
+              </div>
 
               <Card className="overflow-hidden">
                 <CardHeader title="お知らせ" />
@@ -109,4 +146,9 @@ export default async function SettingsPage() {
       </main>
     </>
   );
+}
+
+// 有効にした日（日本時間）
+function formatFactorDate(iso: string): string {
+  return new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", year: "numeric", month: "long", day: "numeric" }).format(new Date(iso));
 }

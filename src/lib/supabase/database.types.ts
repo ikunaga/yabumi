@@ -1502,30 +1502,36 @@ export type Database = {
       mfa_passes: {
         Row: {
           consumed_at: string | null
+          counter: number
           created_at: string
           ended_at: string | null
           ended_ok: boolean | null
           expires_at: string
+          factor_id: string
           id: number
           session_id: string
           user_id: string
         }
         Insert: {
           consumed_at?: string | null
+          counter: number
           created_at?: string
           ended_at?: string | null
           ended_ok?: boolean | null
           expires_at: string
+          factor_id: string
           id?: never
           session_id: string
           user_id: string
         }
         Update: {
           consumed_at?: string | null
+          counter?: number
           created_at?: string
           ended_at?: string | null
           ended_ok?: boolean | null
           expires_at?: string
+          factor_id?: string
           id?: never
           session_id?: string
           user_id?: string

@@ -343,6 +343,35 @@ describe("6 桁の失敗の上限（4.86）", () => {
   }, 90_000);
 });
 
+describe("一度通った 6 桁（4.86）", () => {
+  it("ログインの直後に、止めるで同じ 6 桁を入れると、数えずに「さっき使いました」と出す", async () => {
+    const c = await signUpNewUser();
+    users.push(c.userId);
+    const client = clientOf(c.userId);
+    const email = (await client.auth.getUser()).data.user!.email!;
+    const { data: f } = await client.auth.mfa.enroll({ factorType: "totp", friendlyName: "テスト" });
+    await registerFactor(c.userId, f!.id);
+    await nextWindow();
+    // 有効にするのはテストの準備（このあとログインの 6 桁で使うカウンタより前）
+    await verifyLikeYabumi(client, c.userId, f!.id, totpCode(f!.totp.secret, Date.now(), -1));
+    currentHeaders = new Headers();
+    currentJar = await jarOf(await newAal1Session(email));
+    const code = totpCode(f!.totp.secret);
+    const login = new FormData();
+    login.set("code", code);
+    login.set("next", "/projects");
+    await expect(verifyMfaLogin({}, login)).rejects.toThrow("REDIRECT:/projects");
+    const off = new FormData();
+    off.set("code", code);
+    const state = await disableMfa({}, off);
+    expect(state.error).toBe("一度使った 6 桁の数字は、もう使えません。間違えた回数には入りません。認証アプリの数字は 30 秒ほどで変わります。変わったら、新しい数字を入れてください。");
+    expect(state.clockHint).toBeFalsy();
+    expect(state.locked).toBeFalsy();
+    const { data: g } = await adminClient().from("mfa_guard").select("fail_streak").eq("user_id", c.userId).maybeSingle();
+    expect(g?.fail_streak ?? 0).toBe(0);
+  }, 90_000);
+});
+
 describe("新しい端末からのログイン（4.86）", () => {
   it("登録してすぐの最初の端末はメールを送らずに覚える。同じ端末は送らない。印の無いブラウザから入ると送る", async () => {
     const c = await signUpNewUser();

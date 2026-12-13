@@ -10,6 +10,8 @@ import { sendSecurityMail } from "./security-mail";
 export type MfaAttempt =
   | { status: "ok"; factorId: string; passId: number }
   | { status: "wrong"; lockedUntil: Date | null }
+  // 一度通った 6 桁と同じ（数えない。合った 6 桁でしか起きない）
+  | { status: "reused" }
   | { status: "locked"; until: Date }
   | { status: "unavailable" }
   | { status: "error" };
@@ -27,6 +29,8 @@ export async function attemptMfa(user: { id: string; email?: string | null }, se
       return row.factor_id && row.pass_id != null ? { status: "ok", factorId: row.factor_id, passId: Number(row.pass_id) } : { status: "error" };
     case "locked":
       return row.locked_until ? { status: "locked", until: new Date(row.locked_until) } : { status: "error" };
+    case "reused":
+      return { status: "reused" };
     case "unavailable":
       console.error("[mfa-attempts] 認証アプリの鍵の形が変わっていて、6 桁を確かめられません");
       return { status: "unavailable" };

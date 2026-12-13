@@ -16,6 +16,8 @@ import { requireUser } from "./user";
 export type MfaFormState = { error?: string; clockHint?: boolean; locked?: boolean };
 
 const SESSION_GONE = "ログインが切れました。もう一度ログインしてください。";
+// 一度通った 6 桁を、もう一度入れたとき（ログインの直後に、止める・削除するで同じ数字を入れたなど。数えない）
+const REUSED_CODE = "一度使った 6 桁の数字は、もう使えません。間違えた回数には入りません。認証アプリの数字は 30 秒ほどで変わります。変わったら、新しい数字を入れてください。";
 // 認証アプリの鍵の形が変わって、DB の中で 6 桁を確かめられないとき（ジョブが運営者に知らせる。4.86）
 const MFA_UNAVAILABLE = "yabumi の側の不具合で、いまは 6 桁を確認できません。入れた 6 桁は、間違えた回数に数えません。時間をおいてから、認証アプリのいまの 6 桁を入れてください。";
 
@@ -83,6 +85,8 @@ async function guardedAttempt<T extends object>(
       return { failure: { error: mfaError(undefined) } };
     case "unavailable":
       return { failure: { error: MFA_UNAVAILABLE } };
+    case "reused":
+      return { failure: { error: REUSED_CODE } };
     case "locked":
       return { failure: mfaLockedState(attempt.until) };
     case "wrong":

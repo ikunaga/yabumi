@@ -42,6 +42,9 @@ create table public.mfa_passes (
   id bigint generated always as identity primary key,
   user_id uuid not null references auth.users (id) on delete cascade,
   session_id uuid not null,
+  -- 合った認証アプリと、合った 6 桁のカウンタ（verify が通ったら、mfa_pass_end が last_counter を進める）
+  factor_id uuid not null,
+  counter bigint not null,
   expires_at timestamptz not null,
   -- hook が aal2 を出したとき（使い切った）
   consumed_at timestamptz,
@@ -187,6 +190,7 @@ revoke all on function private.mfa_totp(text, bigint) from public, anon, authent
 -- ===== 6 桁を 1 回確かめる（Server Action が service_role で呼ぶ。1 つのトランザクションで数えて終わる） =====
 -- status:
 -- - locked: 止めている（locked_until まで）
+-- - reused: 一度通った 6 桁（last_counter 以下のカウンタの 6 桁）と同じだった。数えない（合った 6 桁でしか起きない。読み直しの指摘 R2）
 -- - wrong: どの認証アプリの 6 桁とも違った。数える。この回で止めたら newly_locked = true（Server Action がその場でメールを送る）
 -- - unavailable: 鍵の形が変わっていて、読める鍵が 1 つも無い（数えない。ジョブが運営者に知らせる）。読める鍵で比べて違ったなら wrong
 -- - ok: 合った。その回の通行券を置き、合った認証アプリ（factor_id）と通行券の番号（pass_id）を返す
@@ -207,6 +211,7 @@ declare
   v_unreadable boolean := false;
   v_checked boolean := false;
   v_match_counter bigint;
+  v_reused boolean := false;
   v_pass bigint;
   v_newly boolean := false;
 begin
@@ -239,8 +244,13 @@ begin
     end if;
     v_checked := true;
     for k in -1 .. 1 loop
-      -- 前に合ったカウンタ以下は使わせない
-      continue when f.last_counter is not null and v_counter + k <= f.last_counter;
+      -- 前に通ったカウンタ以下は使わせない（同じ 6 桁なら reused として、数えずに断る）
+      if f.last_counter is not null and v_counter + k <= f.last_counter then
+        if private.mfa_totp(f.secret, v_counter + k) = p_code then
+          v_reused := true;
+        end if;
+        continue;
+      end if;
       if private.mfa_totp(f.secret, v_counter + k) = p_code then
         v_match := f.id;
         v_match_counter := v_counter + k;
@@ -256,6 +266,14 @@ begin
       set count_day = g.count_day, fail_day_count = g.fail_day_count, pass_day_count = g.pass_day_count, updated_at = now()
       where m.user_id = p_user_id;
     return query select 'unavailable'::text, null::uuid, null::bigint, null::timestamptz, false, null::text;
+    return;
+  end if;
+
+  if v_match is null and v_reused then
+    update public.mfa_guard m
+      set count_day = g.count_day, fail_day_count = g.fail_day_count, pass_day_count = g.pass_day_count, updated_at = now()
+      where m.user_id = p_user_id;
+    return query select 'reused'::text, null::uuid, null::bigint, null::timestamptz, false, null::text;
     return;
   end if;
 
@@ -293,9 +311,8 @@ begin
     return query select 'locked'::text, null::uuid, null::bigint, g.locked_until, false, 'daily'::text;
     return;
   end if;
-  update public.mfa_known_factors k set last_counter = v_match_counter where k.factor_id = v_match;
-  insert into public.mfa_passes (user_id, session_id, expires_at)
-    values (p_user_id, p_session_id, now() + interval '60 seconds')
+  insert into public.mfa_passes (user_id, session_id, factor_id, counter, expires_at)
+    values (p_user_id, p_session_id, v_match, v_match_counter, now() + interval '60 seconds')
     returning id into v_pass;
   update public.mfa_guard m
     set fail_streak = 0, count_day = g.count_day, fail_day_count = g.fail_day_count,
@@ -359,12 +376,19 @@ begin
   -- 同じ session の回をまとめて押さえ、1 つずつ判断する
   perform 1 from public.mfa_passes x where x.user_id = p.user_id and x.session_id = p.session_id for update;
   update public.mfa_passes x set ended_at = now(), ended_ok = coalesce(p_ok, false) where x.id = p_pass_id;
-  select count(*) filter (where x.ended_at is null),
+  -- verify が通った 6 桁だけを、使ったものにする（通らなければ、同じ 6 桁で入れ直せる。読み直しの指摘 R2）
+  if coalesce(p_ok, false) then
+    update public.mfa_known_factors k
+      set last_counter = greatest(coalesce(k.last_counter, p.counter), p.counter)
+      where k.factor_id = p.factor_id;
+  end if;
+  -- 期限の切れた、片付けられていない回（片付けが落ちたなど）は、片付け済み（失敗）として扱う（読み直しの指摘 R1）
+  select count(*) filter (where x.ended_at is null and x.expires_at > now()),
          count(*) filter (where x.consumed_at is not null),
          count(*) filter (where x.ended_ok)
     into v_open, v_consumed, v_ok
     from public.mfa_passes x where x.user_id = p.user_id and x.session_id = p.session_id;
-  -- まだ確かめている回がある。最後に片付ける回が判断する
+  -- まだ確かめている回（期限内）がある。最後に片付ける回が判断する
   if v_open > 0 then
     return false;
   end if;

@@ -136,39 +136,73 @@ describe("hook の倒し方（関数を直接呼ぶ）", () => {
 });
 
 describe("6 桁の失敗の数え方（mfa_attempt_begin / end）", () => {
+  // 画面と同じく、確かめる前に begin、確かめたあとに end
+  async function attempt(userId: string, sid: string, result: "ok" | "fail" | "void") {
+    const begin = await admin.rpc("mfa_attempt_begin", { p_user_id: userId, p_session_id: sid });
+    if (begin.error) throw begin.error;
+    if (begin.data) return { refused: begin.data as string };
+    const end = await admin.rpc("mfa_attempt_end", { p_user_id: userId, p_result: result });
+    if (end.error) throw end.error;
+    return end.data?.[0];
+  }
+
   it("続けて 5 回間違えると 15 分止める。成功すると数え直す", async () => {
     const { userId } = await newUser();
     const sid = crypto.randomUUID();
-    for (let i = 1; i <= 4; i++) {
-      await admin.rpc("mfa_attempt_begin", { p_user_id: userId, p_session_id: sid });
-      const { data } = await admin.rpc("mfa_attempt_end", { p_user_id: userId, p_ok: false });
-      expect(data?.[0]?.newly_locked).toBe(false);
-    }
-    await admin.rpc("mfa_attempt_end", { p_user_id: userId, p_ok: true });
-    expect((await guardOf(userId))?.fail_streak).toBe(0);
+    for (let i = 1; i <= 4; i++) expect(await attempt(userId, sid, "fail")).toMatchObject({ newly_locked: false });
+    await attempt(userId, sid, "ok");
+    expect(await guardOf(userId)).toMatchObject({ fail_streak: 0, fail_day_count: 4 });
     let last;
-    for (let i = 1; i <= 5; i++) last = (await admin.rpc("mfa_attempt_end", { p_user_id: userId, p_ok: false })).data?.[0];
-    expect(last?.newly_locked).toBe(true);
-    expect(last?.reason).toBe("streak");
-    const minutes = (new Date(last!.locked_until!).getTime() - Date.now()) / 60_000;
+    for (let i = 1; i <= 5; i++) last = await attempt(userId, sid, "fail");
+    expect(last).toMatchObject({ newly_locked: true, reason: "streak" });
+    const until = (last as { locked_until: string }).locked_until;
+    const minutes = (new Date(until).getTime() - Date.now()) / 60_000;
     expect(minutes).toBeGreaterThan(14);
     expect(minutes).toBeLessThanOrEqual(15);
     const begin = await admin.rpc("mfa_attempt_begin", { p_user_id: userId, p_session_id: sid });
-    expect(begin.data).toBe(last!.locked_until);
+    expect(begin.data).toBe(until);
     expect((await guardOf(userId))?.pass_session_id).toBeNull();
   });
 
   it("日本の 1 日で 20 回間違えると、翌日の 0 時（日本時間）まで止める", async () => {
     const { userId } = await newUser();
-    await admin.rpc("mfa_attempt_begin", { p_user_id: userId, p_session_id: crypto.randomUUID() });
+    const sid = crypto.randomUUID();
     let last;
-    for (let i = 1; i <= 20; i++) last = (await admin.rpc("mfa_attempt_end", { p_user_id: userId, p_ok: false })).data?.[0];
-    expect(last?.reason).toBe("daily");
-    const until = new Date(last!.locked_until!);
+    for (let i = 1; i <= 20; i++) {
+      last = await attempt(userId, sid, "fail");
+      // 続けての 5 回の止める時間を飛ばして、1 日の数だけを見る
+      if (i % 5 === 0 && i < 20) await admin.from("mfa_guard").update({ locked_until: null }).eq("user_id", userId);
+    }
+    expect(last).toMatchObject({ newly_locked: true, reason: "daily" });
+    const until = new Date((last as { locked_until: string }).locked_until);
     const jst = new Date(until.getTime() + 9 * 3600_000);
     expect([jst.getUTCHours(), jst.getUTCMinutes(), jst.getUTCSeconds()]).toEqual([0, 0, 0]);
     expect(until.getTime()).toBeGreaterThan(Date.now());
     expect(until.getTime() - Date.now()).toBeLessThanOrEqual(24 * 3600_000);
+  });
+
+  it("同時にいくつ送っても、確かめられるのは上限の 5 回まで（先に数える）", async () => {
+    const { userId } = await newUser();
+    const sid = crypto.randomUUID();
+    const begins = await Promise.all(Array.from({ length: 12 }, () => admin.rpc("mfa_attempt_begin", { p_user_id: userId, p_session_id: sid })));
+    expect(begins.every((b) => !b.error)).toBe(true);
+    expect(begins.filter((b) => b.data === null)).toHaveLength(5);
+    const ends = await Promise.all(Array.from({ length: 5 }, () => admin.rpc("mfa_attempt_end", { p_user_id: userId, p_result: "fail" })));
+    expect(ends.filter((e) => e.data?.[0]?.newly_locked)).toHaveLength(1);
+    const g = await guardOf(userId);
+    expect(new Date(g!.locked_until!).getTime()).toBeGreaterThan(Date.now() + 14 * 60_000);
+    expect(g?.pass_session_id).toBeNull();
+  });
+
+  it("6 桁と関係なく終わったとき（void）は、数を戻して通行券を消す", async () => {
+    const { userId } = await newUser();
+    const sid = crypto.randomUUID();
+    await attempt(userId, sid, "fail");
+    await admin.rpc("mfa_attempt_begin", { p_user_id: userId, p_session_id: sid });
+    expect(await guardOf(userId)).toMatchObject({ fail_streak: 2, fail_day_count: 2, pass_session_id: sid });
+    await admin.rpc("mfa_attempt_end", { p_user_id: userId, p_result: "void" });
+    expect(await guardOf(userId)).toMatchObject({ fail_streak: 1, fail_day_count: 1, pass_session_id: null, pass_expires_at: null });
+    expect((await admin.rpc("mfa_attempt_end", { p_user_id: userId, p_result: "maybe" })).error).not.toBeNull();
   });
 });
 
@@ -207,7 +241,7 @@ describe("新しいテーブルは、利用者から読めない・書けない"
   it("数える関数・ジョブの関数は、利用者から呼べない", async () => {
     const u = await newUser();
     expect((await u.client.rpc("mfa_attempt_begin", { p_user_id: u.userId, p_session_id: crypto.randomUUID() })).error).not.toBeNull();
-    expect((await u.client.rpc("mfa_attempt_end", { p_user_id: u.userId, p_ok: true })).error).not.toBeNull();
+    expect((await u.client.rpc("mfa_attempt_end", { p_user_id: u.userId, p_result: "ok" })).error).not.toBeNull();
     expect((await u.client.rpc("mfa_lock_mails_claim")).error).not.toBeNull();
     expect((await u.client.rpc("mfa_poisoned_sessions_sweep")).error).not.toBeNull();
     expect((await u.client.rpc("mfa_foreign_factors")).error).not.toBeNull();

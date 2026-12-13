@@ -3,7 +3,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendSecurityMail } from "./security-mail";
 
 // 人ごとの 6 桁の失敗の上限（docs/architecture.md の 4.86。supabase/migrations/20261213100000_mfa_hardening.sql）。
-// 6 桁を確かめる直前に通行券を置き（Auth の hook が、通行券の無い aal2 を出さない）、確かめたあとに結果を数える。
+// 6 桁を確かめる直前に、この回を先に失敗として数えて通行券を置き（Auth の hook が、通行券の無い aal2 を出さない）、
+// 確かめたあとに結果を渡す（通ったとき・6 桁と関係なく終わったときは数を戻す）。同時にいくつ送っても上限をこえない。
 // 続けて 5 回で 15 分、日本の 1 日で 20 回で翌日の 0 時まで止める。止めたら本人にメールで知らせる
 
 export type AttemptBegin = { status: "ok" } | { status: "locked"; until: Date } | { status: "error" };
@@ -18,9 +19,12 @@ export async function beginMfaAttempt(userId: string, sessionId: string): Promis
   return data ? { status: "locked", until: new Date(data) } : { status: "ok" };
 }
 
-// 結果を数える。この回で止めたら、解除の時刻を返し、本人にメールを送る
-export async function endMfaAttempt(userId: string, ok: boolean, email: string | null | undefined): Promise<{ until: Date } | null> {
-  const { data, error } = await createAdminClient().rpc("mfa_attempt_end", { p_user_id: userId, p_ok: ok });
+// ok: 通った・fail: 6 桁が違った・void: 6 桁と関係なく終わった（エラー・ログイン切れ・例外）
+export type AttemptResult = "ok" | "fail" | "void";
+
+// 結果を渡し、通行券を消す。この回で止めたら、解除の時刻を返し、本人にメールを送る
+export async function endMfaAttempt(userId: string, result: AttemptResult, email: string | null | undefined): Promise<{ until: Date } | null> {
+  const { data, error } = await createAdminClient().rpc("mfa_attempt_end", { p_user_id: userId, p_result: result });
   if (error) {
     console.error("[mfa-attempts] 結果を数えられませんでした", error.code ?? error.message);
     return null;

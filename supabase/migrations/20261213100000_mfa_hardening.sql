@@ -97,39 +97,11 @@ $$;
 revoke all on function public.mfa_foreign_factors() from public, anon, authenticated, service_role;
 grant execute on function public.mfa_foreign_factors() to service_role;
 
--- ===== 6 桁を確かめる前（Server Action が service_role で呼ぶ） =====
--- 止めていれば、その解除の時刻を返す（通行券は置かない）。止めていなければ通行券を置いて null を返す
+-- ===== 6 桁を確かめる前（Server Action が呼ぶ） =====
+-- 止めていれば解除の時刻を返す。そうでなければ、この回を先に失敗として数え（同時にいくつ送っても上限をこえない）、
+-- 通行券（この session だけ、15 秒）を置いて null を返す。成功・数えない終わり方なら mfa_attempt_end が数を戻す
 create or replace function public.mfa_attempt_begin(p_user_id uuid, p_session_id uuid)
 returns timestamptz
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_locked timestamptz;
-begin
-  if p_user_id is null or p_session_id is null then
-    raise exception 'mfa_attempt_begin: user and session are required';
-  end if;
-  insert into public.mfa_guard (user_id) values (p_user_id) on conflict (user_id) do nothing;
-  select g.locked_until into v_locked from public.mfa_guard g where g.user_id = p_user_id for update;
-  if v_locked is not null and v_locked > now() then
-    return v_locked;
-  end if;
-  update public.mfa_guard
-    set pass_session_id = p_session_id, pass_expires_at = now() + interval '15 seconds', updated_at = now()
-    where user_id = p_user_id;
-  return null;
-end;
-$$;
-
-revoke all on function public.mfa_attempt_begin(uuid, uuid) from public, anon, authenticated, service_role;
-grant execute on function public.mfa_attempt_begin(uuid, uuid) to service_role;
-
--- ===== 6 桁を確かめたあと =====
--- 通行券を消し、失敗なら数える。この回で止めたら newly_locked = true（Server Action がその場でメールを送る）
-create or replace function public.mfa_attempt_end(p_user_id uuid, p_ok boolean)
-returns table (locked_until timestamptz, newly_locked boolean, reason text)
 language plpgsql
 security definer
 set search_path = ''
@@ -138,52 +110,91 @@ declare
   v_today date := (now() at time zone 'Asia/Tokyo')::date;
   g public.mfa_guard%rowtype;
 begin
-  select * into g from public.mfa_guard m where m.user_id = p_user_id for update;
-  if not found then
-    return query select null::timestamptz, false, null::text;
-    return;
+  if p_user_id is null or p_session_id is null then
+    raise exception 'mfa_attempt_begin: user and session are required';
   end if;
-  if p_ok then
-    update public.mfa_guard m
-      set fail_streak = 0, pass_session_id = null, pass_expires_at = null, updated_at = now()
-      where m.user_id = p_user_id;
-    return query select null::timestamptz, false, null::text;
-    return;
+  insert into public.mfa_guard (user_id) values (p_user_id) on conflict (user_id) do nothing;
+  select * into g from public.mfa_guard m where m.user_id = p_user_id for update;
+  if g.locked_until is not null and g.locked_until > now() then
+    return g.locked_until;
   end if;
   if g.fail_day is distinct from v_today then
     g.fail_day := v_today;
     g.fail_day_count := 0;
   end if;
-  g.fail_streak := g.fail_streak + 1;
-  g.fail_day_count := g.fail_day_count + 1;
-  if g.fail_day_count >= 20 then
-    -- 日本の翌日の 0 時まで
-    g.locked_until := ((v_today + 1)::timestamp at time zone 'Asia/Tokyo');
-    g.lock_reason := 'daily';
-    g.fail_streak := 0;
-  elsif g.fail_streak >= 5 then
-    g.locked_until := now() + interval '15 minutes';
-    g.lock_reason := 'streak';
-    g.fail_streak := 0;
-  else
+  -- 確かめている途中の分だけで上限に達している（同時に送られた）ときは、その分が終わるまで断る
+  if g.fail_streak >= 5 or g.fail_day_count >= 20 then
+    return greatest(coalesce(g.pass_expires_at, now()), now() + interval '15 seconds');
+  end if;
+  update public.mfa_guard m
+    set fail_day = g.fail_day, fail_day_count = g.fail_day_count + 1, fail_streak = g.fail_streak + 1,
+        pass_session_id = p_session_id, pass_expires_at = now() + interval '15 seconds', updated_at = now()
+    where m.user_id = p_user_id;
+  return null;
+end;
+$$;
+
+revoke all on function public.mfa_attempt_begin(uuid, uuid) from public, anon, authenticated, service_role;
+grant execute on function public.mfa_attempt_begin(uuid, uuid) to service_role;
+
+-- ===== 6 桁を確かめたあと =====
+-- p_result: ok（通った）・fail（6 桁が違った）・void（6 桁と関係なく終わった。エラー・ログイン切れ・例外）。
+-- どれでも通行券を消す。ok と void は begin で数えた 1 回を戻し、ok は続けての数も 0 にする。
+-- fail は begin で数えた分で上限を見る。この回で止めたら newly_locked = true（Server Action がその場でメールを送る）
+create or replace function public.mfa_attempt_end(p_user_id uuid, p_result text)
+returns table (locked_until timestamptz, newly_locked boolean, reason text)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  g public.mfa_guard%rowtype;
+begin
+  if p_result is null or p_result not in ('ok', 'fail', 'void') then
+    raise exception 'mfa_attempt_end: unknown result %', p_result;
+  end if;
+  select * into g from public.mfa_guard m where m.user_id = p_user_id for update;
+  if not found then
+    return query select null::timestamptz, false, null::text;
+    return;
+  end if;
+  if p_result <> 'fail' then
     update public.mfa_guard m
-      set fail_streak = g.fail_streak, fail_day = g.fail_day, fail_day_count = g.fail_day_count,
+      set fail_streak = case when p_result = 'ok' then 0 else greatest(g.fail_streak - 1, 0) end,
+          fail_day_count = greatest(g.fail_day_count - 1, 0),
           pass_session_id = null, pass_expires_at = null, updated_at = now()
       where m.user_id = p_user_id;
     return query select null::timestamptz, false, null::text;
     return;
   end if;
+  if g.locked_until is not null and g.locked_until > now() then
+    -- 同時に送られた分のうち、先に終わったものがもう止めている
+    update public.mfa_guard m set pass_session_id = null, pass_expires_at = null, updated_at = now() where m.user_id = p_user_id;
+    return query select g.locked_until, false, g.lock_reason;
+    return;
+  end if;
+  if g.fail_day_count >= 20 then
+    -- 日本の翌日の 0 時まで
+    g.locked_until := (((now() at time zone 'Asia/Tokyo')::date + 1)::timestamp at time zone 'Asia/Tokyo');
+    g.lock_reason := 'daily';
+  elsif g.fail_streak >= 5 then
+    g.locked_until := now() + interval '15 minutes';
+    g.lock_reason := 'streak';
+  else
+    update public.mfa_guard m set pass_session_id = null, pass_expires_at = null, updated_at = now() where m.user_id = p_user_id;
+    return query select null::timestamptz, false, null::text;
+    return;
+  end if;
   update public.mfa_guard m
-    set fail_streak = g.fail_streak, fail_day = g.fail_day, fail_day_count = g.fail_day_count,
-        locked_until = g.locked_until, lock_reason = g.lock_reason,
+    set fail_streak = 0, locked_until = g.locked_until, lock_reason = g.lock_reason,
         pass_session_id = null, pass_expires_at = null, updated_at = now()
     where m.user_id = p_user_id;
   return query select g.locked_until, true, g.lock_reason;
 end;
 $$;
 
-revoke all on function public.mfa_attempt_end(uuid, boolean) from public, anon, authenticated, service_role;
-grant execute on function public.mfa_attempt_end(uuid, boolean) to service_role;
+revoke all on function public.mfa_attempt_end(uuid, text) from public, anon, authenticated, service_role;
+grant execute on function public.mfa_attempt_end(uuid, text) to service_role;
 
 -- ===== hook が止めた人へのメールを、ジョブが取り出す（取り出したら待ちを消す） =====
 create or replace function public.mfa_lock_mails_claim()

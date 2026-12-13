@@ -24,7 +24,7 @@ export async function verifyLikeYabumi(client: TestClient, userId: string, facto
   const begin = await admin.rpc("mfa_attempt_begin", { p_user_id: userId, p_session_id: sessionIdOf(data.session.access_token) });
   if (begin.error) throw begin.error;
   const result = await client.auth.mfa.challengeAndVerify({ factorId, code });
-  const end = await admin.rpc("mfa_attempt_end", { p_user_id: userId, p_ok: !result.error });
+  const end = await admin.rpc("mfa_attempt_end", { p_user_id: userId, p_result: result.error ? "fail" : "ok" });
   if (end.error) throw end.error;
   return result;
 }

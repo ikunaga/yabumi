@@ -3757,7 +3757,7 @@ export type Database = {
         Returns: string
       }
       mfa_attempt_end: {
-        Args: { p_ok: boolean; p_user_id: string }
+        Args: { p_result: string; p_user_id: string }
         Returns: {
           locked_until: string
           newly_locked: boolean

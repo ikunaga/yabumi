@@ -72,12 +72,17 @@ async function guardedAttempt<T extends object>(current: Current, verify: () => 
   const begin = await beginMfaAttempt(current.user.id, sessionId);
   if (begin.status === "error") return { failure: { error: mfaError(undefined) } };
   if (begin.status === "locked") return { failure: mfaLockedState(begin.until) };
-  const result = await verify();
-  const failed = "failure" in result;
-  if (!failed || result.failure.clockHint) {
-    const locked = await endMfaAttempt(current.user.id, !failed, current.user.email);
-    if (locked) return { failure: mfaLockedState(locked.until) };
+  // どう終わっても通行券を消す（例外のときは数えた 1 回を戻してから投げ直す）
+  let result: T | { failure: MfaFormState };
+  try {
+    result = await verify();
+  } catch (e) {
+    await endMfaAttempt(current.user.id, "void", current.user.email);
+    throw e;
   }
+  const outcome = !("failure" in result) ? "ok" : result.failure.clockHint ? "fail" : "void";
+  const locked = await endMfaAttempt(current.user.id, outcome, current.user.email);
+  if (locked) return { failure: mfaLockedState(locked.until) };
   return result;
 }
 

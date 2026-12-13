@@ -5,7 +5,7 @@ import { logout } from "@/lib/auth/actions";
 import { LogoutForm } from "@/components/notes/draft-owner";
 import { SubmitButton } from "@/components/ui/submit-button";
 
-// PC の上の帯の右端の「アカウント」。メールアドレスの頭文字の丸を押すと、ダークの切り替え・ログインと退会・ログアウトが開く
+// PC の上の帯の右端の「アカウント」。メールアドレスの頭文字の丸を押すと、ダークの切り替え・アカウント設定・ログアウトが開く
 export function AccountMenu({ email }: { email: string }) {
   const initial = (email.trim()[0] ?? "?").toUpperCase();
   return (
@@ -21,7 +21,7 @@ export function AccountMenu({ email }: { email: string }) {
         <p className="truncate border-b border-line px-4 pt-2 pb-2.5 text-xs text-muted">{email}</p>
         <ThemeToggle tone="menu" />
         <Link href="/settings" className="block px-4 py-3 hover:bg-subtle hover:no-underline">
-          ログインと退会
+          アカウント設定
         </Link>
         <LogoutForm action={logout}>
           <SubmitButton pendingText="ログアウトしています…" className="block w-full px-4 py-3 text-left hover:bg-subtle">

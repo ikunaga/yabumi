@@ -86,7 +86,7 @@ export function ProjectMobileMenu({
         <div className="mt-1 border-t border-line pt-1">
           <ThemeToggle tone="menu" />
           <Link href="/settings" className="block px-4 py-3 hover:bg-primary-soft hover:no-underline">
-            ログインと退会
+            アカウント設定
             <span className="block truncate text-xs text-muted">{email}</span>
           </Link>
           <LogoutForm action={logout}>

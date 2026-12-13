@@ -4,7 +4,7 @@ import { TopBar } from "@/components/nav/top-bar";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 
-// 2 段階認証の設定の画面（有効にする・止める。4.84）の枠。「ログインと退会」の下に置く
+// 2 段階認証の設定の画面（有効にする・止める。4.84）の枠。「アカウント設定」の下に置く
 export function MfaSettingsShell({ email, title, children }: { email: string; title: string; children: ReactNode }) {
   return (
     <>
@@ -13,7 +13,7 @@ export function MfaSettingsShell({ email, title, children }: { email: string; ti
         crumb={
           <span className="flex items-center gap-2">
             <Link href="/settings" className="hover:text-fg hover:no-underline">
-              ログインと退会
+              アカウント設定
             </Link>
             <span className="text-muted">/</span>
             <b>{title}</b>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { HelpTip } from "@/components/ui/help";
 import { ballsReaching, ballsScaledDown, jitter, packBalls, rateText, type FunnelRate, type FunnelStage } from "@/lib/metrics/funnel";
 
 // 分析のファネルの図（2026-12-06 オーナーの依頼）。じょうごを上から粒が落ち、段ごとに止まる。
@@ -215,6 +216,12 @@ export function FunnelChart({ stages, rates }: { stages: FunnelStage[]; rates: F
                 <p className="num text-[13px] leading-snug text-info max-sm:text-[12px]">
                   <span aria-hidden>↓ </span>
                   {rateText(rate)}
+                  {/* 下の段のほうが多いときは、なぜ数え方が違うかを「?」で（2026-12-13 オーナーの指摘）。文の続きに置く */}
+                  {rate.reason && (
+                    <span className="ml-1 inline-block align-middle">
+                      <HelpTip label="数え方が違う理由">{rate.reason}</HelpTip>
+                    </span>
+                  )}
                 </p>
               )}
             </li>

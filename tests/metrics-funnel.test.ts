@@ -1,6 +1,6 @@
 // 分析のファネルの図（src/lib/metrics/funnel.ts）: 段の数字・数字がないときの形・割合・粒の数
 import { describe, expect, it } from "vitest";
-import { ballScale, ballsReaching, ballsScaledDown, ballStops, buildFunnel, packBalls, rateText, sumReactions, type FunnelInput } from "@/lib/metrics/funnel";
+import { ballScale, ballsReaching, ballsScaledDown, ballStops, buildFunnel, packBalls, RATE_MIN_TOP, rateText, sumReactions, type FunnelInput } from "@/lib/metrics/funnel";
 
 const v = (thisWeek: number, lastWeek = thisWeek) => ({ thisWeek, lastWeek });
 const base: FunnelInput = { days: 7, isApp: true, reactions: null, hasLinks: false, iapUnits: null, activeSubscriptions: null };
@@ -51,21 +51,45 @@ describe("段の数字", () => {
   });
 });
 
-describe("段と段の間の割合", () => {
-  it("何に対する何かを両方書く（見られた数に対する反応・反応に対するクリック・クリックに対するダウンロード）。続けるへは出さない", () => {
+describe("段と段の間の割合（件数も書く。2026-12-13 オーナーの指摘「見られた数に対する反応 0%」の意味がつかめない）", () => {
+  it("上の段の件数に対し、下の段が何件かを書き、率を添える。続けるへは出さない", () => {
     const { rates } = buildFunnel({ ...base, views: v(5000), reactions: 250, hasLinks: true, linkClicks: v(50), downloads: v(10), activeSubscriptions: 3 });
-    expect(rates.map(rateText)).toEqual(["見られた数に対する反応 5%", "反応に対するクリック 20%", "クリックに対するダウンロード 20%"]);
+    expect(rates.map(rateText)).toEqual([
+      "見られた 5,000 回に対し、反応は 250 件。5% です",
+      "反応 250 件に対し、リンクが押されたのは 50 回。20% です",
+      "リンクが押された 50 回に対し、ダウンロードは 10 件。20% です",
+    ]);
+    expect(rates.every((r) => r.reason === null)).toBe(true);
   });
 
-  it("興味を持つの数字がなければ、見られた数に対するクリックにする。上の段が 0 なら出さない", () => {
-    expect(buildFunnel({ ...base, views: v(4000), hasLinks: true, linkClicks: v(84) }).rates.map(rateText)).toEqual(["見られた数に対するクリック 2.1%"]);
-    expect(buildFunnel({ ...base, views: v(0), hasLinks: true, linkClicks: v(3) }).rates).toEqual([]);
+  it("アプリでないときは、行動するは予約や購入", () => {
+    const { rates } = buildFunnel({ ...base, isApp: false, hasLinks: true, linkClicks: v(40), outcomes: v(2) });
+    expect(rates.map(rateText)).toEqual(["リンクが押された 40 回に対し、予約や購入は 2 件。5% です"]);
   });
 
-  it("下の段のほうが多ければ、率は出さずにそう書く", () => {
-    const [r] = buildFunnel({ ...base, hasLinks: true, linkClicks: v(5), downloads: v(40) }).rates;
-    expect(r).toMatchObject({ label: "クリックに対するダウンロード", pct: null });
-    expect(rateText(r)).toBe("ダウンロードがクリックより多いので、率は出しません");
+  it("興味を持つの数字がなければ、見られた数からクリックへ", () => {
+    expect(buildFunnel({ ...base, views: v(4000), hasLinks: true, linkClicks: v(84) }).rates.map(rateText)).toEqual(["見られた 4,000 回に対し、リンクが押されたのは 84 回。2.1% です"]);
+  });
+
+  it(`上の段が ${RATE_MIN_TOP} より少ないときは、件数だけ書いて率は出さない。上も下も 0 なら何も出さない`, () => {
+    // 本番で「知る 3 → 興味を持つ 0」に「見られた数に対する反応 0%」と出ていた
+    expect(buildFunnel({ ...base, views: v(3), reactions: 0 }).rates.map(rateText)).toEqual(["見られた 3 回に対し、反応は 0 件"]);
+    expect(buildFunnel({ ...base, views: v(RATE_MIN_TOP), reactions: 1 }).rates.map(rateText)).toEqual([`見られた ${RATE_MIN_TOP} 回に対し、反応は 1 件。10% です`]);
+    expect(buildFunnel({ ...base, views: v(0), reactions: 0 }).rates).toEqual([]);
+  });
+
+  it("下の段のほうが多い（上の段が 0 も）ときは、数え方が違うと書き、なぜ違うかを添える", () => {
+    // 本番で「知る 3」より「比べる 13」が多く、理由が書かれていなかった
+    const [, toClick] = buildFunnel({ ...base, views: v(3), reactions: 0, hasLinks: true, linkClicks: v(13) }).rates;
+    expect(toClick).toMatchObject({ from: "interest", to: "consider", pct: null, more: true });
+    expect(rateText(toClick)).toBe("下の数のほうが多いのは、数え方が違うためです");
+    expect(toClick.reason).toBe("反応は、この期間に送信した投稿の分だけです。リンクが押された数には、もっと前の投稿の分も入ります。プロフィールに載せたリンクの分も入ります。");
+    const [fromViews] = buildFunnel({ ...base, views: v(0), hasLinks: true, linkClicks: v(3) }).rates;
+    expect(fromViews.reason).toBe("見られた数は、この期間に送信した投稿の分だけです。リンクが押された数には、もっと前の投稿の分も入ります。プロフィールに載せたリンクの分も入ります。");
+    const [dl] = buildFunnel({ ...base, hasLinks: true, linkClicks: v(5), downloads: v(40) }).rates;
+    expect(rateText(dl)).toBe("下の数のほうが多いのは、数え方が違うためです");
+    expect(dl.reason).toBe("ダウンロードには、短縮リンクを通らずに来た人の分も入ります。");
+    expect(buildFunnel({ ...base, views: v(100), reactions: 300 }).rates[0].reason).toBe("見られた数が取れない SNS もあります。反応は、その SNS の分も数えます。");
   });
 });
 
@@ -181,9 +205,10 @@ describe("粒の数", () => {
     expect(reach[3]).toBe(0);
     expect(reach[4]).toBe(1);
     expect(ballStops(stages).length).toBe(reach[2] + reach[4]);
-    // 割合は、上の段が 0 なら出さない（0 で割らない）。クリック 9 → ダウンロード 0 は 0%
+    // 割合: 上の段が 0 で下の段に数があれば比べられない。クリック 9 → ダウンロード 0 は件数だけ（9 は少ないので率は出さない）
     expect(buildFunnel({ ...base, views: v(0), reactions: 0, hasLinks: true, linkClicks: v(9), downloads: { thisWeek: 0, lastWeek: 0, until: "2026-11-27" } }).rates.map(rateText)).toEqual([
-      "クリックに対するダウンロード 0%",
+      "下の数のほうが多いのは、数え方が違うためです",
+      "リンクが押された 9 回に対し、ダウンロードは 0 件",
     ]);
   });
 

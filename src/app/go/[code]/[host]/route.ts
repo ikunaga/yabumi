@@ -30,7 +30,8 @@ async function handle(request: NextRequest, code: string, host: string, count: b
     const userAgent = request.headers.get("user-agent");
     const { device, excluded } = classifyRequest({
       userAgent,
-      purpose: request.headers.get("sec-purpose") ?? request.headers.get("purpose"),
+      // 先読みの印は、ブラウザによって入れるヘッダーが違うので、全部を見る
+      purpose: ["sec-purpose", "purpose", "x-purpose", "x-moz"].map((h) => request.headers.get(h)).filter(Boolean).join(";") || null,
     });
     const ip = request.headers.get("x-real-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
     const country = request.headers.get("x-vercel-ip-country");

@@ -41,6 +41,46 @@ describe("押した人の見分け", () => {
     expect(classifyRequest({ userAgent: null, purpose: null }).excluded).toBe("bot");
     expect(classifyRequest({ userAgent: IPHONE, purpose: "prefetch;prerender" }).excluded).toBe("prefetch");
   });
+
+  // 2026-12-13 PM の依頼: SNS・LINE・Slack などのプレビュー、ボット、先読みを数えていないかの確かめ
+  it("LINE・Bluesky・Mastodon・Telegram・WhatsApp などのプレビューと、プログラムからの読み込みも数えない", () => {
+    for (const ua of [
+      "facebookexternalhit/1.1;line-poker/1.0",
+      "Mozilla/5.0 (compatible; Bluesky Cardyb/1.1; +mailto:support@bsky.app)",
+      "Mastodon/4.3.0 (http.rb/5.2.0; +https://mastodon.social/) Bot",
+      "Mastodon/4.3.0 (http.rb/5.2.0; +https://mastodon.social/)",
+      "Akkoma 3.13.2; https://example.social <admin@example.social>",
+      "TelegramBot (like TwitterBot)",
+      "WhatsApp/2.23.20.0 A",
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_1) AppleWebKit/601.2.4 (KHTML, like Gecko) Version/9.0.1 Safari/601.2.4 facebookexternalhit/1.1 Facebot Twitterbot/1.0",
+      "Mozilla/5.0 (compatible; Applebot/0.1; +http://www.apple.com/go/applebot)",
+      "Iframely/1.3.1 (+https://iframely.com/docs/about)",
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 Google-PageRenderer Google (+https://developers.google.com/+/web/snippet/)",
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/130.0 Safari/537.36",
+      "node-fetch/1.0 (+https://github.com/bitinn/node-fetch)",
+      "axios/1.7.2",
+      "python-urllib3/2.2.1",
+      "Go-http-client/2.0",
+    ]) {
+      expect(classifyRequest({ userAgent: ua, purpose: null }).excluded, ua).toBe("bot");
+    }
+    // 古いブラウザの先読みの印（X-Purpose: preview、Firefox の X-Moz: prefetch）
+    expect(classifyRequest({ userAgent: IPHONE, purpose: "preview" }).excluded).toBe("prefetch");
+    expect(classifyRequest({ userAgent: MAC, purpose: "prefetch" }).excluded).toBe("prefetch");
+  });
+
+  it("SNS・LINE の中のブラウザで人が押したものは数える", () => {
+    for (const ua of [
+      `${IPHONE} Line/14.19.0`,
+      `${IPHONE} Instagram 350.0.0.0.0 (iPhone15,2; iOS 18_0; ja_JP; ja-JP)`,
+      `${IPHONE} Twitter for iPhone/10.70`,
+      `${IPHONE} [FBAN/FBIOS;FBAV/480.0.0;FBBV/1;FBDV/iPhone15,2;FBMD/iPhone;FBSN/iOS;FBSV/18.0;FBSS/3;FBLC/ja_JP]`,
+      `${ANDROID} Line/14.19.0/IAB`,
+      `${ANDROID} Barcelona 350.0.0.0`,
+    ]) {
+      expect(classifyRequest({ userAgent: ua, purpose: null }).excluded, ua).toBeNull();
+    }
+  });
 });
 
 describe("行き先に付ける印", () => {

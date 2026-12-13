@@ -2,10 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { beginMfaAttempt, endMfaAttempt, registerKnownFactor } from "./mfa-attempts";
+import { attemptMfa, endMfaPass, registerKnownFactor } from "./mfa-attempts";
 import { mfaLockedMessage } from "./mfa-lock";
 import { sendSecurityMail } from "./security-mail";
-import { MAX_TOTP_FACTORS, nextFactorName, normalizeTotpCode, verifiedTotpFactors, type VerifiedFactor } from "./mfa";
+import { MAX_TOTP_FACTORS, nextFactorName, normalizeTotpCode, verifiedTotpFactors } from "./mfa";
 import { safeNextPath } from "./redirect";
 import { requireUser } from "./user";
 
@@ -16,6 +16,8 @@ import { requireUser } from "./user";
 export type MfaFormState = { error?: string; clockHint?: boolean; locked?: boolean };
 
 const SESSION_GONE = "ログインが切れました。もう一度ログインしてください。";
+// 認証アプリの鍵の形が変わって、DB の中で 6 桁を確かめられないとき（ジョブが運営者に知らせる。4.86）
+const MFA_UNAVAILABLE = "yabumi の側の不具合で、いまは 6 桁を確認できません。入れた 6 桁は、間違えた回数に数えません。時間をおいてから、認証アプリのいまの 6 桁を入れてください。";
 
 function mfaLockedState(until: Date): MfaFormState {
   return { error: mfaLockedMessage(until), locked: true };
@@ -63,44 +65,45 @@ async function currentUserFactors(opts: { beforeMfa?: boolean } = {}) {
 
 type Current = NonNullable<Awaited<ReturnType<typeof currentUserFactors>>>;
 
-// 6 桁を 1 回確かめる（4.86）。止めていれば確かめない。直前に通行券を置き（Auth の hook が、通行券の無い aal2 を出さない）、
-// あとで結果を数える。2 つのアプリで試しても、利用者が 1 回入れたなら 1 回と数える。回数の上限などのエラーは数えない
-async function guardedAttempt<T extends object>(current: Current, verify: () => Promise<T | { failure: MfaFormState }>): Promise<T | { failure: MfaFormState }> {
+// 6 桁を 1 回確かめる（4.86）。止めていれば確かめない。6 桁は DB の中で先に確かめて数え、合っていたときだけ、
+// その回の通行券を置いてから Auth の verify で aal2 にする（違う 6 桁は Auth に届かない）。どう終わっても通行券を片付ける。
+// 2 つの認証アプリのどちらと合っても、利用者が 1 回入れたなら 1 回と数える
+async function guardedAttempt<T extends object>(
+  current: Current,
+  factorIds: readonly string[],
+  code: string,
+  verify: (factorId: string) => Promise<T | { failure: MfaFormState }>,
+): Promise<T | { failure: MfaFormState }> {
   const { data } = await current.supabase.auth.getClaims();
   const sessionId = typeof data?.claims?.session_id === "string" ? data.claims.session_id : null;
   if (!sessionId) return { failure: { error: SESSION_GONE } };
-  const begin = await beginMfaAttempt(current.user.id, sessionId);
-  if (begin.status === "error") return { failure: { error: mfaError(undefined) } };
-  if (begin.status === "locked") return { failure: mfaLockedState(begin.until) };
-  // どう終わっても通行券を消す（例外のときは数えた 1 回を戻してから投げ直す）
+  const attempt = await attemptMfa(current.user, sessionId, factorIds, code);
+  switch (attempt.status) {
+    case "error":
+      return { failure: { error: mfaError(undefined) } };
+    case "unavailable":
+      return { failure: { error: MFA_UNAVAILABLE } };
+    case "locked":
+      return { failure: mfaLockedState(attempt.until) };
+    case "wrong":
+      return { failure: attempt.lockedUntil ? mfaLockedState(attempt.lockedUntil) : codeFailure("mfa_verification_failed") };
+  }
+  let ok = false;
   let result: T | { failure: MfaFormState };
   try {
-    result = await verify();
-  } catch (e) {
-    // 途中で 6 桁を比べたかもしれないので、数えたまま（fail）にする
-    await endMfaAttempt(current.user.id, "fail", current.user.email);
-    throw e;
+    result = await verify(attempt.factorId);
+    ok = !("failure" in result);
+  } finally {
+    // 例外のときも片付ける。yabumi の verify が通らなかったのに通行券が使われていたら、DB がその session を消して止める
+    if (await endMfaPass(attempt.passId, ok)) result = { failure: { error: SESSION_GONE } };
   }
-  const outcome = !("failure" in result) ? "ok" : result.failure.clockHint ? "fail" : "void";
-  const locked = await endMfaAttempt(current.user.id, outcome, current.user.email);
-  if (locked) return { failure: mfaLockedState(locked.until) };
   return result;
 }
 
-// 6 桁を、登録してある認証アプリのどれかで確かめる（どちらのアプリの数字でもよい）。通ったアプリを返す
-async function verifyWithAny(supabase: Awaited<ReturnType<typeof createClient>>, factors: readonly VerifiedFactor[], code: string): Promise<{ factor: VerifiedFactor } | { failure: MfaFormState }> {
-  let lastCode: string | undefined;
-  let wrongCode: string | undefined;
-  for (const factor of factors) {
-    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
-    if (!error) return { factor };
-    lastCode = error.code;
-    if (WRONG_CODE.has(error.code ?? "")) wrongCode = error.code;
-    // 回数の上限などは、ほかのアプリで試しても同じ
-    if (!WRONG_CODE.has(error.code ?? "")) break;
-  }
-  // どれかのアプリで 6 桁を比べて違ったなら、ほかがエラーでも「違った」（数えた 1 回を戻さない）
-  return { failure: codeFailure(wrongCode ?? lastCode) };
+// 合った認証アプリで、Auth の verify をする（aal2 にする）
+async function verifyFactor(supabase: Awaited<ReturnType<typeof createClient>>, factorId: string, code: string): Promise<{ factorId: string } | { failure: MfaFormState }> {
+  const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
+  return error ? { failure: codeFailure(error.code) } : { factorId };
 }
 
 // 有効にする・追加する 1: 認証アプリに読ませる QR コードとキーを作る。
@@ -139,10 +142,7 @@ export async function confirmMfaEnroll(_prev: MfaFormState, formData: FormData):
   // 自分の、まだ確認の済んでいない認証アプリだけ
   const factor = (current.user.factors ?? []).find((f) => f.id === factorId && f.status !== "verified");
   if (!factor) return { error: "QR コードの期限が切れました。「キャンセル」を押して、「QR コードを出す」からやり直してください。" };
-  const result = await guardedAttempt<{ ok: true }>(current, async () => {
-    const { error } = await current.supabase.auth.mfa.challengeAndVerify({ factorId, code });
-    return error ? { failure: codeFailure(error.code) } : { ok: true as const };
-  });
+  const result = await guardedAttempt(current, [factorId], code, (id) => verifyFactor(current.supabase, id, code));
   if ("failure" in result) return result.failure;
   const adding = current.verified.length > 0;
   await sendSecurityMail(current.user.email, { kind: adding ? "mfa_added" : "mfa_on" });
@@ -166,7 +166,7 @@ export async function disableMfa(_prev: MfaFormState, formData: FormData): Promi
   const current = await currentUserFactors();
   if (!current) return { error: "ログインが切れました。もう一度ログインしてください。" };
   if (current.verified.length === 0) redirect("/settings#mfa");
-  const verified = await guardedAttempt(current, () => verifyWithAny(current.supabase, current.verified, code));
+  const verified = await guardedAttempt(current, current.verified.map((f) => f.id), code, (id) => verifyFactor(current.supabase, id, code));
   if ("failure" in verified) return verified.failure;
   for (const f of current.verified) {
     const { error: unenrollError } = await current.supabase.auth.mfa.unenroll({ factorId: f.id });
@@ -189,10 +189,10 @@ export async function removeLostMfaFactor(_prev: MfaFormState, formData: FormDat
   if (!current) return { error: "ログインが切れました。もう一度ログインしてください。" };
   // 1 つだけなら、ここでは消さない（止めるときは「2 段階認証を止める」）
   if (current.verified.length < 2) redirect("/settings#mfa");
-  const verified = await guardedAttempt(current, () => verifyWithAny(current.supabase, current.verified, code));
+  const verified = await guardedAttempt(current, current.verified.map((f) => f.id), code, (id) => verifyFactor(current.supabase, id, code));
   if ("failure" in verified) return verified.failure;
   for (const f of current.verified) {
-    if (f.id === verified.factor.id) continue;
+    if (f.id === verified.factorId) continue;
     const { error } = await current.supabase.auth.mfa.unenroll({ factorId: f.id });
     if (error) {
       console.error("[mfa] 削除できませんでした", error.code ?? error.message);
@@ -212,7 +212,7 @@ export async function verifyMfaLogin(_prev: MfaFormState, formData: FormData): P
   if (!current) redirect("/login");
   const next = safeNextPath(formData.get("next"));
   if (current.verified.length === 0) redirect(next);
-  const verified = await guardedAttempt(current, () => verifyWithAny(current.supabase, current.verified, code));
+  const verified = await guardedAttempt(current, current.verified.map((f) => f.id), code, (id) => verifyFactor(current.supabase, id, code));
   if ("failure" in verified) return verified.failure;
   redirect(next);
 }

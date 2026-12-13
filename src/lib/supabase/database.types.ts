@@ -1444,38 +1444,35 @@ export type Database = {
       }
       mfa_guard: {
         Row: {
-          fail_day: string | null
+          count_day: string | null
           fail_day_count: number
           fail_streak: number
           lock_mail_pending: boolean
           lock_reason: string | null
           locked_until: string | null
-          pass_expires_at: string | null
-          pass_session_id: string | null
+          pass_day_count: number
           updated_at: string
           user_id: string
         }
         Insert: {
-          fail_day?: string | null
+          count_day?: string | null
           fail_day_count?: number
           fail_streak?: number
           lock_mail_pending?: boolean
           lock_reason?: string | null
           locked_until?: string | null
-          pass_expires_at?: string | null
-          pass_session_id?: string | null
+          pass_day_count?: number
           updated_at?: string
           user_id: string
         }
         Update: {
-          fail_day?: string | null
+          count_day?: string | null
           fail_day_count?: number
           fail_streak?: number
           lock_mail_pending?: boolean
           lock_reason?: string | null
           locked_until?: string | null
-          pass_expires_at?: string | null
-          pass_session_id?: string | null
+          pass_day_count?: number
           updated_at?: string
           user_id?: string
         }
@@ -1495,6 +1492,33 @@ export type Database = {
         Update: {
           created_at?: string
           factor_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      mfa_passes: {
+        Row: {
+          consumed_at: string | null
+          created_at: string
+          expires_at: string
+          id: number
+          session_id: string
+          user_id: string
+        }
+        Insert: {
+          consumed_at?: string | null
+          created_at?: string
+          expires_at: string
+          id?: never
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          consumed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: never
+          session_id?: string
           user_id?: string
         }
         Relationships: []
@@ -3752,16 +3776,20 @@ export type Database = {
           views_prev: number
         }[]
       }
-      mfa_attempt_begin: {
-        Args: { p_session_id: string; p_user_id: string }
-        Returns: string
-      }
-      mfa_attempt_end: {
-        Args: { p_result: string; p_user_id: string }
+      mfa_attempt: {
+        Args: {
+          p_code: string
+          p_factor_ids: string[]
+          p_session_id: string
+          p_user_id: string
+        }
         Returns: {
+          factor_id: string
           locked_until: string
           newly_locked: boolean
+          pass_id: number
           reason: string
+          status: string
         }[]
       }
       mfa_foreign_factors: {
@@ -3778,14 +3806,23 @@ export type Database = {
           name: string
         }[]
       }
-      mfa_lock_mails_claim: {
+      mfa_lock_mail_sent: {
+        Args: { p_locked_until: string; p_user_id: string }
+        Returns: undefined
+      }
+      mfa_lock_mails_pending: {
         Args: never
         Returns: {
           locked_until: string
           user_id: string
         }[]
       }
+      mfa_pass_end: {
+        Args: { p_ok: boolean; p_pass_id: number }
+        Returns: boolean
+      }
       mfa_poisoned_sessions_sweep: { Args: never; Returns: number }
+      mfa_unreadable_secrets: { Args: never; Returns: number }
       my_x_metrics_spend_this_month: { Args: never; Returns: number }
       operator_auto_post_holds: {
         Args: never

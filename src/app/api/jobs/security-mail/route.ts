@@ -11,6 +11,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const result = await runSecurityJob(createAdminClient());
-  if (result.mailed || result.failed || result.sessions || result.factors) console.info("[jobs/security-mail]", JSON.stringify(result));
-  return NextResponse.json(result);
+  if (result.mailed || result.failed || result.sessions || result.factors || result.unreadable || result.errors.length) {
+    console.info("[jobs/security-mail]", JSON.stringify(result));
+  }
+  // 1 つでも失敗したら 500（cron の記録と net._http_response で見える。件数だけを返す）
+  return NextResponse.json(result, { status: result.errors.length ? 500 : 200 });
 }

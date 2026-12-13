@@ -1,10 +1,11 @@
 // 2 段階認証の補強（docs/architecture.md の 4.86。supabase/migrations/20261213100000_mfa_hardening.sql）。
-// ローカルの Supabase に本物の利用者と session を作り、Auth の hook（private.mfa_token_hook）・失敗の数え方・5 分ごとのジョブを確かめる
+// ローカルの Supabase に本物の利用者と session を作り、DB の中の 6 桁の確かめ（mfa_attempt）・通行券・Auth の hook（private.mfa_token_hook）・
+// 5 分ごとのジョブを確かめる
 import { execFileSync } from "node:child_process";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { aalOf, registerFactor, sessionIdOf, verifyLikeYabumi } from "./helpers/mfa";
 import { adminClient, anonClient, clientOf, deleteUser, signUpNewUser, type TestClient } from "./helpers/supabase";
-import { totpCode } from "./helpers/totp";
+import { totpCode, wrongTotpCode } from "./helpers/totp";
 
 vi.mock("server-only", () => ({}));
 process.env.SUPABASE_SECRET_KEY ??= process.env.SUPABASE_TEST_SECRET_KEY;
@@ -12,13 +13,17 @@ const { runSecurityJob } = await import("@/lib/auth/security-job");
 
 const admin = adminClient();
 const users: string[] = [];
+const quietJob = { send: async () => "sent" as const, notifyOperator: async () => "skipped" as const };
 
-// hook の倒し方は、関数を supabase_auth_admin で直接呼んで確かめる（ローカルの DB のコンテナに psql で入る）
+// ローカルの DB のコンテナに psql で入る。role で、Auth（supabase_auth_admin）・マイグレーションのロール（postgres）として呼ぶ
+function psql(sql: string, role: "supabase_auth_admin" | "postgres" = "postgres"): string {
+  return execFileSync("docker", ["exec", "-e", "PGPASSWORD=postgres", "supabase_db_yabumi", "psql", "-h", "127.0.0.1", "-U", role, "-d", "postgres", "-At", "-v", "ON_ERROR_STOP=1", "-c", sql], { stdio: ["ignore", "pipe", "pipe"] })
+    .toString()
+    .trim();
+}
+
 function callHook(event: object): { claims?: { aal?: string }; error?: { http_code: number; message: string } } {
-  // Auth と同じロール（supabase_auth_admin）で呼ぶ。ローカルの DB の既定のパスワード（postgres）
-  const sql = `select private.mfa_token_hook('${JSON.stringify(event).replace(/'/g, "''")}'::jsonb);`;
-  const out = execFileSync("docker", ["exec", "-e", "PGPASSWORD=postgres", "supabase_db_yabumi", "psql", "-h", "127.0.0.1", "-U", "supabase_auth_admin", "-d", "postgres", "-At", "-c", sql]).toString().trim();
-  return JSON.parse(out);
+  return JSON.parse(psql(`select private.mfa_token_hook('${JSON.stringify(event).replace(/'/g, "''")}'::jsonb);`, "supabase_auth_admin"));
 }
 
 async function newUser(): Promise<{ userId: string; client: TestClient; email: string }> {
@@ -55,23 +60,75 @@ async function guardOf(userId: string) {
   return data;
 }
 
+async function passesOf(userId: string) {
+  const { data } = await admin.from("mfa_passes").select("*").eq("user_id", userId);
+  return data ?? [];
+}
+
 async function accessToken(c: TestClient): Promise<string> {
   return (await c.auth.getSession()).data.session!.access_token;
+}
+
+async function attempt(userId: string, sessionId: string, factorIds: string[], code: string) {
+  const { data, error } = await admin.rpc("mfa_attempt", { p_user_id: userId, p_session_id: sessionId, p_factor_ids: factorIds, p_code: code });
+  if (error) throw error;
+  return data![0];
+}
+
+async function unlock(userId: string) {
+  await admin.from("mfa_guard").update({ locked_until: null, lock_reason: null, lock_mail_pending: false, fail_streak: 0 }).eq("user_id", userId);
+  await admin.from("mfa_poisoned_sessions").delete().eq("user_id", userId);
 }
 
 afterAll(async () => {
   for (const id of users) await deleteUser(id);
 });
 
-describe("Auth の hook（6 桁で aal2 に上がるトークン）", () => {
+describe("TOTP の計算（Supabase の Auth と同じ: SHA-1・6 桁・30 秒）", () => {
+  // RFC 6238 の付録 B（SHA-1 の鍵 "12345678901234567890"）。8 桁の下 6 桁
+  const RFC_SECRET = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+  it.each([
+    [59, "287082"],
+    [1111111109, "081804"],
+    [1111111111, "050471"],
+    [1234567890, "005924"],
+    [2000000000, "279037"],
+    [20000000000, "353130"],
+  ])("RFC 6238 のテストベクトル: %i 秒 → %s", (seconds, code) => {
+    expect(psql(`select private.mfa_totp('${RFC_SECRET}', ${Math.floor(seconds / 30)});`)).toBe(code);
+  });
+  it("テスト用の計算（Node）と同じ数字になる", () => {
+    const secret = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
+    const at = Date.now();
+    expect(psql(`select private.mfa_totp('${secret}', ${Math.floor(at / 1000 / 30)});`)).toBe(totpCode(secret, at));
+  });
+  it("base32 でない鍵は null（例外にしない）", () => {
+    expect(psql(`select coalesce(private.mfa_totp('{"key_id":"x"}', 1), 'null');`)).toBe("null");
+    expect(psql(`select coalesce(private.mfa_totp('abc', 1), 'null');`)).toBe("null");
+  });
+  it("計算の関数は、service_role・authenticated・anon からは呼べない", () => {
+    for (const role of ["service_role", "authenticated", "anon"]) {
+      expect(() => psql(`set role ${role}; select private.mfa_totp('${RFC_SECRET}', 1);`)).toThrow();
+    }
+  });
+});
+
+describe("6 桁は DB の中で先に確かめ、合ったときだけ通行券を置く", () => {
   let u: Awaited<ReturnType<typeof mfaUser>>;
   beforeAll(async () => {
     u = await mfaUser();
   }, 60_000);
 
-  it("yabumi の通行券があれば aal2 になり、通行券は使い切る", async () => {
+  it("yabumi の手順なら aal2 になり、通行券は片付く", async () => {
     expect(aalOf(await accessToken(u.client))).toBe("aal2");
-    expect((await guardOf(u.userId))?.pass_session_id).toBeNull();
+    expect(await passesOf(u.userId)).toHaveLength(0);
+  });
+
+  it("違う 6 桁では通行券を置かない（Auth に届かない）", async () => {
+    const r = await attempt(u.userId, sessionIdOf(await accessToken(u.client)), [u.factorId], wrongTotpCode(u.secret));
+    expect(r.status).toBe("wrong");
+    expect(await passesOf(u.userId)).toHaveLength(0);
+    await unlock(u.userId);
   });
 
   it("パスワードのログインと更新は、そのまま出す", async () => {
@@ -84,13 +141,28 @@ describe("Auth の hook（6 桁で aal2 に上がるトークン）", () => {
 
   it("ほかの session の通行券では aal2 にならない", async () => {
     const attacker = await aal1Client(u.email);
-    // 本人の session に通行券を置いても、攻撃者の session では使えない
-    await admin.rpc("mfa_attempt_begin", { p_user_id: u.userId, p_session_id: sessionIdOf(await accessToken(u.client)) });
+    const r = await attempt(u.userId, sessionIdOf(await accessToken(u.client)), [u.factorId], totpCode(u.secret));
+    expect(r.status).toBe("ok");
     const { data, error } = await attacker.auth.mfa.challengeAndVerify({ factorId: u.factorId, code: totpCode(u.secret, Date.now() + 30_000) });
     expect(error).toBeNull();
     expect(aalOf(data!.access_token)).toBe("aal1");
-    await admin.from("mfa_guard").update({ locked_until: null, lock_mail_pending: false, pass_session_id: null }).eq("user_id", u.userId);
-    await admin.from("mfa_poisoned_sessions").delete().eq("user_id", u.userId);
+    expect((await admin.rpc("mfa_pass_end", { p_pass_id: r.pass_id!, p_ok: false })).data).toBe(false);
+    await unlock(u.userId);
+  });
+
+  it("同じ session で 2 つのタブから送っても、それぞれ aal2 になり、止めない", async () => {
+    const sid = sessionIdOf(await accessToken(u.client));
+    const a = await attempt(u.userId, sid, [u.factorId], totpCode(u.secret));
+    const b = await attempt(u.userId, sid, [u.factorId], totpCode(u.secret));
+    expect([a.status, b.status]).toEqual(["ok", "ok"]);
+    for (const r of [a, b]) {
+      const { data, error } = await u.client.auth.mfa.challengeAndVerify({ factorId: u.factorId, code: totpCode(u.secret) });
+      expect(error).toBeNull();
+      expect(aalOf(data!.access_token)).toBe("aal2");
+      expect((await admin.rpc("mfa_pass_end", { p_pass_id: r.pass_id!, p_ok: true })).data).toBe(false);
+    }
+    expect((await guardOf(u.userId))?.locked_until).toBeNull();
+    expect(await passesOf(u.userId)).toHaveLength(0);
   });
 
   it("Auth の API を直接呼んで当てても aal1 のまま。15 分止め、メールを待ちにし、その session は更新しても aal1・DB は 401・ジョブがログアウトさせる", async () => {
@@ -104,122 +176,164 @@ describe("Auth の hook（6 桁で aal2 に上がるトークン）", () => {
     expect(g?.lock_mail_pending).toBe(true);
     expect(new Date(g!.locked_until!).getTime()).toBeGreaterThan(before + 14 * 60_000);
     // 止めている間は、yabumi の画面からも確かめない
-    const begin = await admin.rpc("mfa_attempt_begin", { p_user_id: u.userId, p_session_id: sessionIdOf(data!.access_token) });
-    expect(begin.data).not.toBeNull();
+    expect((await attempt(u.userId, sessionIdOf(data!.access_token), [u.factorId], totpCode(u.secret))).status).toBe("locked");
     // 更新しても aal1。DB は 401
     const refreshed = await attacker.auth.refreshSession();
     expect(aalOf(refreshed.data.session!.access_token)).toBe("aal1");
     expect((await attacker.from("projects").select("id")).status).toBe(401);
     // ジョブ: メールを 1 通（本人あて）・悪い session を消す
     const send = vi.fn(async () => "sent" as const);
-    const result = await runSecurityJob(admin, { send });
+    const result = await runSecurityJob(admin, { ...quietJob, send });
     expect(send).toHaveBeenCalledWith(u.email, expect.objectContaining({ kind: "mfa_locked", reason: "direct" }));
     expect(result.sessions).toBeGreaterThanOrEqual(1);
+    expect(result.errors).toEqual([]);
     expect((await attacker.auth.refreshSession()).error).not.toBeNull();
     expect((await guardOf(u.userId))?.lock_mail_pending).toBe(false);
     // 本人の aal2 の session は、そのまま使える
     expect((await u.client.from("projects").select("id")).status).toBe(200);
+    await unlock(u.userId);
+  }, 60_000);
+});
+
+describe("二重の守り: yabumi の verify が通らなかったのに、その回の通行券が使われていた", () => {
+  it("その session をその場で消し、DB はその aal2 を断り、15 分止めてメールを待ちにする", async () => {
+    const v = await mfaUser();
+    const r = await attempt(v.userId, sessionIdOf(await accessToken(v.client)), [v.factorId], totpCode(v.secret));
+    expect(r.status).toBe("ok");
+    // 同じ session から、yabumi の手順の外で 6 桁が送られ、通行券が使われた
+    const { data, error } = await v.client.auth.mfa.challengeAndVerify({ factorId: v.factorId, code: totpCode(v.secret) });
+    expect(error).toBeNull();
+    expect(aalOf(data!.access_token)).toBe("aal2");
+    expect((await passesOf(v.userId))[0]?.consumed_at).not.toBeNull();
+    // yabumi の verify は通らなかった
+    expect((await admin.rpc("mfa_pass_end", { p_pass_id: r.pass_id!, p_ok: false })).data).toBe(true);
+    expect((await v.client.from("projects").select("id")).status).toBe(401);
+    expect((await v.client.auth.refreshSession()).error).not.toBeNull();
+    expect(await guardOf(v.userId)).toMatchObject({ lock_reason: "direct", lock_mail_pending: true });
   }, 60_000);
 });
 
 describe("hook の倒し方（関数を直接呼ぶ）", () => {
-  const claims = { aal: "aal2", session_id: "not-a-uuid", sub: "x" };
-  it("パスワード・更新は、調べるのに失敗してもそのまま出す", () => {
+  it("パスワード・更新の aal1 は、調べるのに失敗してもそのまま出す", () => {
+    const claims = { aal: "aal1", session_id: "not-a-uuid", sub: "x" };
     expect(callHook({ authentication_method: "password", user_id: "not-a-uuid", claims })).toEqual({ claims });
     expect(callHook({ authentication_method: "token_refresh", user_id: "not-a-uuid", claims })).toEqual({ claims });
   });
+  it("更新の aal2 は、調べるのに失敗したら aal1 に下げて出す", () => {
+    const claims = { aal: "aal2", session_id: "not-a-uuid", sub: "x" };
+    expect(callHook({ authentication_method: "token_refresh", user_id: "not-a-uuid", claims })).toEqual({ claims: { ...claims, aal: "aal1" } });
+  });
   it("6 桁（totp）は、調べるのに失敗したら出さない（403）", () => {
-    const res = callHook({ authentication_method: "totp", user_id: "not-a-uuid", claims });
+    const res = callHook({ authentication_method: "totp", user_id: "not-a-uuid", claims: { aal: "aal2", session_id: "not-a-uuid" } });
     expect(res.claims).toBeUndefined();
     expect(res.error).toEqual({ http_code: 403, message: "mfa_check_failed" });
   });
 });
 
-describe("6 桁の失敗の数え方（mfa_attempt_begin / end）", () => {
-  // 画面と同じく、確かめる前に begin、確かめたあとに end
-  async function attempt(userId: string, sid: string, result: "ok" | "fail" | "void") {
-    const begin = await admin.rpc("mfa_attempt_begin", { p_user_id: userId, p_session_id: sid });
-    if (begin.error) throw begin.error;
-    if (begin.data) return { refused: begin.data as string };
-    const end = await admin.rpc("mfa_attempt_end", { p_user_id: userId, p_result: result });
-    if (end.error) throw end.error;
-    return end.data?.[0];
-  }
-
-  it("続けて 5 回間違えると 15 分止める。成功すると数え直す", async () => {
-    const { userId } = await newUser();
-    const sid = crypto.randomUUID();
-    for (let i = 1; i <= 4; i++) expect(await attempt(userId, sid, "fail")).toMatchObject({ newly_locked: false });
-    await attempt(userId, sid, "ok");
-    expect(await guardOf(userId)).toMatchObject({ fail_streak: 0, fail_day_count: 4 });
+describe("6 桁の失敗の数え方（mfa_attempt）", () => {
+  it("続けて 5 回間違えると 15 分止める。合うと数え直す", async () => {
+    const u = await mfaUser();
+    const sid = sessionIdOf(await accessToken(u.client));
+    for (let i = 1; i <= 4; i++) expect(await attempt(u.userId, sid, [u.factorId], wrongTotpCode(u.secret))).toMatchObject({ status: "wrong", newly_locked: false });
+    const ok = await attempt(u.userId, sid, [u.factorId], totpCode(u.secret));
+    expect(ok.status).toBe("ok");
+    await admin.rpc("mfa_pass_end", { p_pass_id: ok.pass_id!, p_ok: false });
+    expect(await guardOf(u.userId)).toMatchObject({ fail_streak: 0, fail_day_count: 4 });
     let last;
-    for (let i = 1; i <= 5; i++) last = await attempt(userId, sid, "fail");
-    expect(last).toMatchObject({ newly_locked: true, reason: "streak" });
-    const until = (last as { locked_until: string }).locked_until;
-    const minutes = (new Date(until).getTime() - Date.now()) / 60_000;
+    for (let i = 1; i <= 5; i++) last = await attempt(u.userId, sid, [u.factorId], wrongTotpCode(u.secret));
+    expect(last).toMatchObject({ status: "wrong", newly_locked: true, reason: "streak" });
+    const minutes = (new Date(last!.locked_until!).getTime() - Date.now()) / 60_000;
     expect(minutes).toBeGreaterThan(14);
     expect(minutes).toBeLessThanOrEqual(15);
-    const begin = await admin.rpc("mfa_attempt_begin", { p_user_id: userId, p_session_id: sid });
-    expect(begin.data).toBe(until);
-    expect((await guardOf(userId))?.pass_session_id).toBeNull();
-  });
+    expect(await attempt(u.userId, sid, [u.factorId], totpCode(u.secret))).toMatchObject({ status: "locked", locked_until: last!.locked_until });
+  }, 60_000);
 
   it("日本の 1 日で 20 回間違えると、翌日の 0 時（日本時間）まで止める", async () => {
     const { userId } = await newUser();
     const sid = crypto.randomUUID();
     let last;
     for (let i = 1; i <= 20; i++) {
-      last = await attempt(userId, sid, "fail");
+      last = await attempt(userId, sid, [], "000000");
       // 続けての 5 回の止める時間を飛ばして、1 日の数だけを見る
       if (i % 5 === 0 && i < 20) await admin.from("mfa_guard").update({ locked_until: null }).eq("user_id", userId);
     }
-    expect(last).toMatchObject({ newly_locked: true, reason: "daily" });
-    const until = new Date((last as { locked_until: string }).locked_until);
+    expect(last).toMatchObject({ status: "wrong", newly_locked: true, reason: "daily" });
+    const until = new Date(last!.locked_until!);
     const jst = new Date(until.getTime() + 9 * 3600_000);
     expect([jst.getUTCHours(), jst.getUTCMinutes(), jst.getUTCSeconds()]).toEqual([0, 0, 0]);
     expect(until.getTime()).toBeGreaterThan(Date.now());
     expect(until.getTime() - Date.now()).toBeLessThanOrEqual(24 * 3600_000);
   });
 
-  it("同時にいくつ送っても、確かめられるのは上限の 5 回まで（先に数える）", async () => {
+  it("同時にいくつ送っても、確かめるのは止めるまでの 5 回だけ", async () => {
     const { userId } = await newUser();
     const sid = crypto.randomUUID();
-    const begins = await Promise.all(Array.from({ length: 12 }, () => admin.rpc("mfa_attempt_begin", { p_user_id: userId, p_session_id: sid })));
-    expect(begins.every((b) => !b.error)).toBe(true);
-    expect(begins.filter((b) => b.data === null)).toHaveLength(5);
-    const ends = await Promise.all(Array.from({ length: 5 }, () => admin.rpc("mfa_attempt_end", { p_user_id: userId, p_result: "fail" })));
-    expect(ends.filter((e) => e.data?.[0]?.newly_locked)).toHaveLength(1);
-    const g = await guardOf(userId);
-    expect(new Date(g!.locked_until!).getTime()).toBeGreaterThan(Date.now() + 14 * 60_000);
-    expect(g?.pass_session_id).toBeNull();
+    const rows = await Promise.all(Array.from({ length: 12 }, () => attempt(userId, sid, [], "000000")));
+    expect(rows.filter((r) => r.status === "wrong")).toHaveLength(5);
+    expect(rows.filter((r) => r.newly_locked)).toHaveLength(1);
+    expect(rows.filter((r) => r.status === "locked")).toHaveLength(7);
   });
 
-  it("6 桁と関係なく終わったとき（void）は、数を戻して通行券を消す", async () => {
+  it("6 桁が合った回（通行券を置いた数）は 1 日 30 回まで。こえたら翌日まで止める", async () => {
+    const u = await mfaUser();
+    const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+    await admin.from("mfa_guard").update({ count_day: today, pass_day_count: 30 }).eq("user_id", u.userId);
+    const r = await attempt(u.userId, sessionIdOf(await accessToken(u.client)), [u.factorId], totpCode(u.secret));
+    expect(r).toMatchObject({ status: "locked", reason: "daily" });
+    expect(await passesOf(u.userId)).toHaveLength(0);
+  }, 60_000);
+
+  it("鍵の形が変わっていたら（暗号化など）確かめずに断り、数えない。ジョブが運営者に知らせる", async () => {
+    const u = await mfaUser();
+    psql(`update auth.mfa_factors set secret = '{"key_id":"test","data":"x"}' where id = '${u.factorId}';`);
+    try {
+      const r = await attempt(u.userId, sessionIdOf(await accessToken(u.client)), [u.factorId], "123456");
+      expect(r.status).toBe("unavailable");
+      expect(await guardOf(u.userId)).toMatchObject({ fail_streak: 0, fail_day_count: 0 });
+      const notifyOperator = vi.fn(async () => "sent" as const);
+      const result = await runSecurityJob(admin, { ...quietJob, notifyOperator });
+      expect(result.unreadable).toBeGreaterThanOrEqual(1);
+      expect(notifyOperator).toHaveBeenCalledWith(admin, "mfa-secret-format", "1 day", expect.objectContaining({ subject: expect.any(String) }));
+      // 運営者へのメールに、鍵の中身を入れない
+      expect(JSON.stringify(notifyOperator.mock.calls.map((call) => (call as unknown[])[3]))).not.toContain("key_id");
+    } finally {
+      psql(`update auth.mfa_factors set secret = '${u.secret}' where id = '${u.factorId}';`);
+    }
+  }, 60_000);
+
+  it("引数がおかしいとき（6 桁でない）はエラー", async () => {
     const { userId } = await newUser();
-    const sid = crypto.randomUUID();
-    await attempt(userId, sid, "fail");
-    await admin.rpc("mfa_attempt_begin", { p_user_id: userId, p_session_id: sid });
-    expect(await guardOf(userId)).toMatchObject({ fail_streak: 2, fail_day_count: 2, pass_session_id: sid });
-    await admin.rpc("mfa_attempt_end", { p_user_id: userId, p_result: "void" });
-    expect(await guardOf(userId)).toMatchObject({ fail_streak: 1, fail_day_count: 1, pass_session_id: null, pass_expires_at: null });
-    expect((await admin.rpc("mfa_attempt_end", { p_user_id: userId, p_result: "maybe" })).error).not.toBeNull();
+    expect((await admin.rpc("mfa_attempt", { p_user_id: userId, p_session_id: crypto.randomUUID(), p_factor_ids: [], p_code: "12345" })).error).not.toBeNull();
+  });
+});
+
+describe("5 分ごとのジョブ", () => {
+  it("メールを送れなかった分は待ちに残し、次に送れたら消す", async () => {
+    const { userId } = await newUser();
+    const until = new Date(Date.now() + 15 * 60_000).toISOString();
+    await admin.from("mfa_guard").upsert({ user_id: userId, locked_until: until, lock_reason: "direct", lock_mail_pending: true });
+    const failed = await runSecurityJob(admin, { ...quietJob, send: async () => "failed" as const });
+    expect(failed.failed).toBeGreaterThanOrEqual(1);
+    expect((await guardOf(userId))?.lock_mail_pending).toBe(true);
+    await runSecurityJob(admin, quietJob);
+    expect((await guardOf(userId))?.lock_mail_pending).toBe(false);
   });
 
-  it("途中で終わった分（end が呼ばれず、通行券も切れた）で上限に達していたら、断り続けずにふつうに止める", async () => {
-    const { userId } = await newUser();
-    const sid = crypto.randomUUID();
-    for (let i = 1; i <= 5; i++) await admin.rpc("mfa_attempt_begin", { p_user_id: userId, p_session_id: sid });
-    // 確かめている途中: 通行券の切れる時刻まで断る（短い）
-    const busy = await admin.rpc("mfa_attempt_begin", { p_user_id: userId, p_session_id: sid });
-    expect(new Date(busy.data!).getTime() - Date.now()).toBeLessThanOrEqual(15_000);
-    // 通行券が切れた: 15 分止める（続けての数は 0 に戻る）
-    await admin.from("mfa_guard").update({ pass_expires_at: new Date(Date.now() - 1000).toISOString() }).eq("user_id", userId);
-    const settled = await admin.rpc("mfa_attempt_begin", { p_user_id: userId, p_session_id: sid });
-    expect(new Date(settled.data!).getTime() - Date.now()).toBeGreaterThan(14 * 60_000);
-    expect(await guardOf(userId)).toMatchObject({ fail_streak: 0, lock_reason: "streak", pass_session_id: null });
-    // 止める時間がすぎたら、また試せる
-    await admin.from("mfa_guard").update({ locked_until: new Date(Date.now() - 1000).toISOString() }).eq("user_id", userId);
-    expect((await admin.rpc("mfa_attempt_begin", { p_user_id: userId, p_session_id: sid })).data).toBeNull();
+  it("1 つの処理が失敗しても、残りは続け、失敗を返す", async () => {
+    const broken = new Proxy(admin, {
+      get(target, prop, receiver) {
+        if (prop === "rpc") {
+          return (name: string, ...rest: unknown[]) =>
+            name === "mfa_lock_mails_pending"
+              ? Promise.resolve({ data: null, error: { code: "XX000", message: "boom" } })
+              : (target.rpc as (...a: unknown[]) => unknown).call(target, name, ...rest);
+        }
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const result = await runSecurityJob(broken, quietJob);
+    expect(result.errors).toEqual(["mails"]);
+    expect(typeof result.sessions).toBe("number");
   });
 });
 
@@ -230,7 +344,7 @@ describe("yabumi を通さずに登録した認証アプリ", () => {
     const { data, error } = await u.client.auth.mfa.challengeAndVerify({ factorId: f!.id, code: totpCode(f!.totp.secret) });
     expect(error).toBeNull();
     expect(aalOf(data!.access_token)).toBe("aal1");
-    const result = await runSecurityJob(admin, { send: async () => "sent" });
+    const result = await runSecurityJob(admin, quietJob);
     expect(result.factors).toBeGreaterThanOrEqual(1);
     const { data: factors } = await admin.auth.admin.mfa.listFactors({ userId: u.userId });
     expect(factors?.factors ?? []).toHaveLength(0);
@@ -238,16 +352,16 @@ describe("yabumi を通さずに登録した認証アプリ", () => {
 
   it("yabumi から登録した認証アプリは外さない", async () => {
     const u = await mfaUser();
-    await runSecurityJob(admin, { send: async () => "sent" });
+    await runSecurityJob(admin, quietJob);
     const { data: factors } = await admin.auth.admin.mfa.listFactors({ userId: u.userId });
     expect(factors?.factors.map((f) => f.id)).toEqual([u.factorId]);
   }, 60_000);
 });
 
 describe("新しいテーブルは、利用者から読めない・書けない", () => {
-  it.each(["mfa_guard", "known_devices", "mfa_poisoned_sessions", "mfa_known_factors"] as const)("%s", async (table) => {
+  it.each(["mfa_guard", "mfa_passes", "known_devices", "mfa_poisoned_sessions", "mfa_known_factors"] as const)("%s", async (table) => {
     const u = await newUser();
-    await admin.rpc("mfa_attempt_begin", { p_user_id: u.userId, p_session_id: crypto.randomUUID() });
+    await attempt(u.userId, crypto.randomUUID(), [], "000000");
     const read = await u.client.from(table).select("*");
     expect(read.error).not.toBeNull();
     expect(read.data).toBeNull();
@@ -255,16 +369,20 @@ describe("新しいテーブルは、利用者から読めない・書けない"
     expect(write.error).not.toBeNull();
     expect((await anonClient().from(table).select("*")).data).toBeNull();
   });
-  it("数える関数・ジョブの関数は、利用者から呼べない", async () => {
+  it("確かめる関数・ジョブの関数は、利用者から呼べない", async () => {
     const u = await newUser();
-    expect((await u.client.rpc("mfa_attempt_begin", { p_user_id: u.userId, p_session_id: crypto.randomUUID() })).error).not.toBeNull();
-    expect((await u.client.rpc("mfa_attempt_end", { p_user_id: u.userId, p_result: "ok" })).error).not.toBeNull();
-    expect((await u.client.rpc("mfa_lock_mails_claim")).error).not.toBeNull();
-    expect((await u.client.rpc("mfa_poisoned_sessions_sweep")).error).not.toBeNull();
-    expect((await u.client.rpc("mfa_foreign_factors")).error).not.toBeNull();
+    const calls = [
+      u.client.rpc("mfa_attempt", { p_user_id: u.userId, p_session_id: crypto.randomUUID(), p_factor_ids: [], p_code: "000000" }),
+      u.client.rpc("mfa_pass_end", { p_pass_id: 1, p_ok: true }),
+      u.client.rpc("mfa_lock_mails_pending"),
+      u.client.rpc("mfa_lock_mail_sent", { p_user_id: u.userId, p_locked_until: new Date().toISOString() }),
+      u.client.rpc("mfa_unreadable_secrets"),
+      u.client.rpc("mfa_poisoned_sessions_sweep"),
+      u.client.rpc("mfa_foreign_factors"),
+    ];
+    for (const res of await Promise.all(calls)) expect(res.error).not.toBeNull();
   });
   it("付け忘れが無い（mfa_required・RLS）", async () => {
     expect((await admin.rpc("mfa_guard_gaps")).data).toEqual([]);
   });
 });
-

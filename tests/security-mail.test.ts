@@ -97,7 +97,9 @@ describe("端末の名前と印", () => {
   ])("%s → %s", (ua, label) => {
     expect(deviceLabel(ua)).toBe(label);
   });
-  it("印はハッシュ（16 進 64 文字）にして置く", () => {
-    expect(deviceHash("abc")).toMatch(/^[0-9a-f]{64}$/);
+  it("印はハッシュ（16 進 64 文字）にして置く。利用者の ID を混ぜる（同じブラウザの別のアカウントと結び付かない）", () => {
+    expect(deviceHash("user-a", "abc")).toMatch(/^[0-9a-f]{64}$/);
+    expect(deviceHash("user-a", "abc")).toBe(deviceHash("user-a", "abc"));
+    expect(deviceHash("user-a", "abc")).not.toBe(deviceHash("user-b", "abc"));
   });
 });

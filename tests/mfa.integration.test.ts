@@ -3,6 +3,7 @@
 // - 6 桁を入れて aal2 になれば通る
 // - 2 段階認証の無い人は、今までどおり使える
 // 運営者の一覧（OPERATOR_ADMIN_EMAILS）は、このファイルの中だけで差し替え、終わりに必ず戻す
+import { execFileSync } from "node:child_process";
 import { createServerClient } from "@supabase/ssr";
 import type { Session } from "@supabase/supabase-js";
 import { NextRequest } from "next/server";
@@ -314,14 +315,41 @@ describe("6 桁の失敗の上限（4.86）", () => {
     expect(text).toContain("contact@yuxport.com");
     await deleteMailsTo(email);
   }, 90_000);
+
+  it("認証アプリの鍵の形が変わっていたら（暗号化など）、確かめられないと出し、数えない", async () => {
+    const c = await signUpNewUser();
+    users.push(c.userId);
+    const client = clientOf(c.userId);
+    const email = (await client.auth.getUser()).data.user!.email!;
+    const { data: f } = await client.auth.mfa.enroll({ factorType: "totp", friendlyName: "テスト" });
+    await registerFactor(c.userId, f!.id);
+    await verifyLikeYabumi(client, c.userId, f!.id, totpCode(f!.totp.secret));
+    currentHeaders = new Headers();
+    currentJar = await jarOf(await newAal1Session(email));
+    const setSecret = (v: string) =>
+      execFileSync("docker", ["exec", "supabase_db_yabumi", "psql", "-U", "postgres", "-At", "-v", "ON_ERROR_STOP=1", "-c", `update auth.mfa_factors set secret = '${v}' where id = '${f!.id}';`], { stdio: "ignore" });
+    setSecret('{"key_id":"test","data":"x"}');
+    try {
+      const form = new FormData();
+      form.set("code", totpCode(f!.totp.secret));
+      const state = await verifyMfaLogin({}, form);
+      expect(state.error).toBe("yabumi の側の不具合で、いまは 6 桁を確認できません。入れた 6 桁は、間違えた回数に数えません。時間をおいてから、認証アプリのいまの 6 桁を入れてください。");
+      expect(state.locked).toBeFalsy();
+      const { data: g } = await adminClient().from("mfa_guard").select("fail_streak").eq("user_id", c.userId).maybeSingle();
+      expect(g?.fail_streak ?? 0).toBe(0);
+    } finally {
+      setSecret(f!.totp.secret);
+    }
+  }, 90_000);
 });
 
 describe("新しい端末からのログイン（4.86）", () => {
-  it("初めての端末はメールを送らずに覚える。同じ端末は送らない。印の無いブラウザから入ると送る", async () => {
+  it("登録してすぐの最初の端末はメールを送らずに覚える。同じ端末は送らない。印の無いブラウザから入ると送る", async () => {
     const c = await signUpNewUser();
     users.push(c.userId);
-    const email = (await clientOf(c.userId).auth.getUser()).data.user!.email!;
-    const user = { id: c.userId, email };
+    const me = (await clientOf(c.userId).auth.getUser()).data.user!;
+    const email = me.email!;
+    const user = { id: c.userId, email, created_at: me.created_at };
     const mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
     currentJar = new Map();
     expect(await noteLogin(user, mac)).toBe("first");
@@ -338,6 +366,17 @@ describe("新しい端末からのログイン（4.86）", () => {
     const mails = await mailsTo(email);
     expect(mails.map((m) => m.Subject)).toEqual(["【yabumi】新しい端末からログインがありました"]);
     expect(await mailText(mails[0].ID)).toContain("端末: iPhone の Safari");
+    await deleteMailsTo(email);
+  });
+
+  it("前からいる人（登録して 1 日より前）は、記録が無くても最初の端末で送る（仕組みを出したあとの最初のログインが攻撃した人でも知らせる）", async () => {
+    const c = await signUpNewUser();
+    users.push(c.userId);
+    const email = (await clientOf(c.userId).auth.getUser()).data.user!.email!;
+    const user = { id: c.userId, email, created_at: new Date(Date.now() - 2 * 24 * 3600_000).toISOString() };
+    currentJar = new Map();
+    expect(await noteLogin(user, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36")).toBe("new");
+    expect((await mailsTo(email)).map((m) => m.Subject)).toEqual(["【yabumi】新しい端末からログインがありました"]);
     await deleteMailsTo(email);
   });
 });

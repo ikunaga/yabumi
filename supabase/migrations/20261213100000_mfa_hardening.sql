@@ -392,6 +392,14 @@ begin
   if v_open > 0 then
     return false;
   end if;
+  -- 消す前に、Auth が aal2 を出した（使われた）通行券の 6 桁も、使ったものにする。片付けが遅れて
+  -- 期限を過ぎた回の行をここで消すと、その回の mfa_pass_end は行を見つけられず、カウンタを進められないため（自動のセキュリティの確認の指摘）
+  update public.mfa_known_factors k
+    set last_counter = greatest(coalesce(k.last_counter, c.counter), c.counter)
+    from (select x.factor_id, max(x.counter) as counter from public.mfa_passes x
+          where x.user_id = p.user_id and x.session_id = p.session_id and (x.consumed_at is not null or x.ended_ok)
+          group by x.factor_id) c
+    where k.factor_id = c.factor_id;
   delete from public.mfa_passes x where x.user_id = p.user_id and x.session_id = p.session_id;
   if v_consumed <= v_ok then
     return false;

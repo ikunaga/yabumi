@@ -231,6 +231,23 @@ describe("6 桁は DB の中で先に確かめ、合ったときだけ通行券�
     expect(await guardOf(v.userId)).toMatchObject({ lock_reason: "direct" });
   }, 60_000);
 
+  it("片付けが遅れて期限を過ぎた回の 6 桁も、ほかの回の突き合わせで使ったものにする", async () => {
+    const v = await mfaUser();
+    await forgetCounter(v.factorId);
+    const sid = sessionIdOf(await accessToken(v.client));
+    const a = await attempt(v.userId, sid, [v.factorId], totpCode(v.secret, Date.now(), 0));
+    await v.client.auth.mfa.challengeAndVerify({ factorId: v.factorId, code: totpCode(v.secret) });
+    const { data: pa } = await admin.from("mfa_passes").select("counter").eq("id", a.pass_id!).single();
+    await admin.from("mfa_passes").update({ expires_at: new Date(Date.now() - 1000).toISOString() }).eq("id", a.pass_id!);
+    const b = await attempt(v.userId, sid, [v.factorId], totpCode(v.secret, Date.now(), 1));
+    expect(b.status).toBe("ok");
+    await admin.rpc("mfa_pass_end", { p_pass_id: b.pass_id!, p_ok: false });
+    // A の行はもう無い。A の片付けがあとから来ても何もしないが、A の 6 桁は使ったものになっている
+    expect((await admin.rpc("mfa_pass_end", { p_pass_id: a.pass_id!, p_ok: true })).data).toBe(false);
+    const { data: k } = await admin.from("mfa_known_factors").select("last_counter").eq("factor_id", v.factorId).single();
+    expect(k?.last_counter).toBe(pa!.counter);
+  }, 60_000);
+
   it("Auth の API で直接登録した認証アプリの 6 桁は、yabumi からも通さない", async () => {
     const { data: f, error } = await u.client.auth.mfa.enroll({ factorType: "totp", friendlyName: "直接" });
     if (error) throw error;

@@ -4,9 +4,10 @@ import { Field, Input } from "@/components/ui/field";
 import { LEGAL } from "@/lib/legal/info";
 
 // 認証アプリの 6 桁を入れる欄（2 段階認証。4.84）。スマホでは数字のキーボードを出し、SMS などの自動入力も受ける
-export function TotpCodeField({ invalid, autoFocus }: { invalid?: boolean; autoFocus?: boolean }) {
+// clockHint: 6 桁が違ったとき。正しく入れても合わない原因でいちばん多い、スマホの時計のずれを案内する
+export function TotpCodeField({ invalid, autoFocus, clockHint, disabled }: { invalid?: boolean; autoFocus?: boolean; clockHint?: boolean; disabled?: boolean }) {
   return (
-    <Field label="認証アプリの 6 桁" htmlFor="code" hint="30 秒ごとに変わります。いま出ている数字を入れてください。">
+    <Field label="認証アプリの 6 桁" htmlFor="code" hint={disabled ? undefined : clockHint ? CLOCK_HINT : "30 秒ごとに変わります。いま出ている数字を入れてください。"}>
       <Input
         id="code"
         name="code"
@@ -16,12 +17,15 @@ export function TotpCodeField({ invalid, autoFocus }: { invalid?: boolean; autoF
         maxLength={8}
         required
         autoFocus={autoFocus}
-        invalid={invalid}
+        disabled={disabled}
+        invalid={invalid && !disabled}
         className="num max-w-[12rem] text-[20px] tracking-[0.2em]"
       />
     </Field>
   );
 }
+
+const CLOCK_HINT = "2 回続けて合わないときは、スマホの時計を自動設定にしてください。";
 
 // 認証アプリをなくしたときにどうなるか（正直に書く。予備の手段はまだ無い。4.84）
 export function LostAuthenticatorNote() {

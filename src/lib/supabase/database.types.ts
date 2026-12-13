@@ -934,6 +934,33 @@ export type Database = {
           },
         ]
       }
+      known_devices: {
+        Row: {
+          device_hash: string
+          first_seen_at: string
+          id: string
+          label: string
+          last_seen_at: string
+          user_id: string
+        }
+        Insert: {
+          device_hash: string
+          first_seen_at?: string
+          id?: string
+          label: string
+          last_seen_at?: string
+          user_id: string
+        }
+        Update: {
+          device_hash?: string
+          first_seen_at?: string
+          id?: string
+          label?: string
+          last_seen_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       learning_term_reads: {
         Row: {
           first_read_at: string
@@ -1412,6 +1439,81 @@ export type Database = {
           kind?: string
           owner_id?: string
           storage_path?: string
+        }
+        Relationships: []
+      }
+      mfa_guard: {
+        Row: {
+          fail_day: string | null
+          fail_day_count: number
+          fail_streak: number
+          lock_mail_pending: boolean
+          lock_reason: string | null
+          locked_until: string | null
+          pass_expires_at: string | null
+          pass_session_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          fail_day?: string | null
+          fail_day_count?: number
+          fail_streak?: number
+          lock_mail_pending?: boolean
+          lock_reason?: string | null
+          locked_until?: string | null
+          pass_expires_at?: string | null
+          pass_session_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          fail_day?: string | null
+          fail_day_count?: number
+          fail_streak?: number
+          lock_mail_pending?: boolean
+          lock_reason?: string | null
+          locked_until?: string | null
+          pass_expires_at?: string | null
+          pass_session_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      mfa_known_factors: {
+        Row: {
+          created_at: string
+          factor_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          factor_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          factor_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      mfa_poisoned_sessions: {
+        Row: {
+          created_at: string
+          session_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          session_id?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -3650,6 +3752,25 @@ export type Database = {
           views_prev: number
         }[]
       }
+      mfa_attempt_begin: {
+        Args: { p_session_id: string; p_user_id: string }
+        Returns: string
+      }
+      mfa_attempt_end: {
+        Args: { p_ok: boolean; p_user_id: string }
+        Returns: {
+          locked_until: string
+          newly_locked: boolean
+          reason: string
+        }[]
+      }
+      mfa_foreign_factors: {
+        Args: never
+        Returns: {
+          factor_id: string
+          user_id: string
+        }[]
+      }
       mfa_guard_gaps: {
         Args: never
         Returns: {
@@ -3657,6 +3778,14 @@ export type Database = {
           name: string
         }[]
       }
+      mfa_lock_mails_claim: {
+        Args: never
+        Returns: {
+          locked_until: string
+          user_id: string
+        }[]
+      }
+      mfa_poisoned_sessions_sweep: { Args: never; Returns: number }
       my_x_metrics_spend_this_month: { Args: never; Returns: number }
       operator_auto_post_holds: {
         Args: never

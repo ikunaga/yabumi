@@ -9,8 +9,10 @@ import { LAST_PROJECT_COOKIE } from "@/lib/projects/last-project";
 import { forgetPushDevice } from "@/lib/push/cookie";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { noteLogin } from "./devices";
 import { MFA_VERIFY_PATH, verifiedTotpFactors } from "./mfa";
 import { safeNextPath } from "./redirect";
+import { sendSecurityMail } from "./security-mail";
 import { isSignupAllowed } from "./signup-policy";
 
 export type AuthFormState = {
@@ -99,6 +101,15 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
       invalidField: error.code === "invalid_credentials" ? "password" : undefined,
       email,
     };
+  }
+
+  // 新しい端末からなら、本人にメールで知らせる（4.86。パスワードが通った時点で送る。6 桁の前でも、パスワードが知られたことは分かる）
+  if (data.user) {
+    try {
+      await noteLogin(data.user, (await headers()).get("user-agent"));
+    } catch (e) {
+      console.error("[auth] 端末を確かめられませんでした", e instanceof Error ? e.message : e);
+    }
   }
 
   const next = safeNextPath(formData.get("next"));
@@ -227,6 +238,7 @@ export async function updatePassword(_prev: AuthFormState, formData: FormData): 
       reauth: reauth || Boolean(nonce),
     };
   }
+  await sendSecurityMail(typeof data.claims.email === "string" ? data.claims.email : null, { kind: "password_changed" });
   if (needsConsent) {
     try {
       const { data: user } = await supabase.auth.getUser();

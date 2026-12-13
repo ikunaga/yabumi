@@ -3238,3 +3238,25 @@ yabumi のコンセプトは、使って SNS を運用するうちに、マー�
 | 費用 | 問い合わせ 1 回ごとに mfa_ok を 1 回（aal1 のとき auth.mfa_factors を user_id の索引で 1 回引く）。ローカルで 1 回あたり約 4µs（1,000 回で 4ms。2026-12-12 に測った） |
 | 戻し方 | 不具合で止めるときは `alter role authenticator reset pgrst.db_pre_request; notify pgrst, 'reload config';`（ポリシーは残る）。本番の確かめ方は docs/deploy.md の 5-10 |
 | テスト | tests/mfa-rls.integration.test.ts（認証アプリがあるのに aal1 はテーブル・rpc が 401・Storage に上げられない。aal2・2 段階認証の無い人・anon・service_role は今までどおり。付け忘れ 0） |
+
+### 4.86 2 段階認証の補強: 失敗の上限・大事な変更のメール・時計の案内（2026-12-13 オーナーの了承。PM の依頼。feat/mfa-hardening）
+
+| 項目 | 決めたこと |
+|---|---|
+| 調べたこと | Auth Hook の「MFA verification attempt」は Team と Enterprise のプランだけ（Free では使えない）。Auth の API（/auth/v1/factors/{id}/verify）は、1 つの challenge で何度でも試せ、失敗は DB のどこにも残らない（auth.audit_log_entries にも残らない。2026-12-13 にローカルで確かめた）。IP ごとの token_verifications（5 分 30 回）だけでは、IP を変えれば総当たりできる |
+| 方針 | 失敗は数えられないので、「yabumi のサーバーを通らない 6 桁では aal2 を出さない」。Free で使える Custom Access Token の hook（private.mfa_token_hook）で、6 桁で aal2 に上がるトークン（authentication_method = totp）だけ、yabumi の通行券を確かめる。失敗は yabumi の Server Action で数える |
+| 通行券 | 6 桁を確かめる Server Action（ログイン・有効にする・削除・止める。src/lib/auth/mfa-actions.ts の guardedAttempt）が、確かめる直前に public.mfa_guard に通行券（その session の番号・15 秒）を置き（mfa_attempt_begin）、確かめたあとに結果を数える（mfa_attempt_end）。2 つのアプリで試しても、利用者が 1 回入れたなら 1 回。回数の上限などのエラーは数えない |
+| 上限 | 続けて 5 回間違えたら 15 分、日本の 1 日で 20 回間違えたら翌日の 0 時まで止める。根拠: 6 桁は前後の 30 秒も通るので 1 回で 3 つ、2 つ登録していれば 6 つの数字に当たる見込みがある。1 日 20 回なら 1 日に当たる見込みは 20×6/100 万 ＝ 0.012%、ひと月で 0.4% ほどで、止めるたびに本人にメールが届く。5 回なら、打ちまちがえる人を止めにくい。止めている間は、画面に解除の時刻（日本の時刻）を出し、欄とボタンを押せなくする |
+| 直接の API | 通行券が無いのに 6 桁が当たったら、hook はトークンを **aal1 に下げて出し**、15 分止め、メールを待ちにし、その session を public.mfa_poisoned_sessions に記録する。hook がエラーを返すと Auth が書き込みを丸ごと取り消すため（止めた記録が残らない。403 と 422 の違いで当たった数字が分かり、その数字を画面で入れ直されてしまう）。悪い session は、更新（token_refresh）でも aal1 に下げる |
+| 直接の登録 | パスワードだけを知った人が、Auth の API で自分の認証アプリを登録すると、確認まで済んでしまう（トークンは aal1 に下がる）。yabumi が登録を始めた認証アプリを public.mfa_known_factors に記録し（startMfaEnroll）、記録に無い確認済みのものはジョブが外す |
+| 倒し方 | パスワードのログインと更新は、hook が調べるのに失敗しても必ずそのまま出す（全員がログインできなくならない）。6 桁（totp）は、調べるのに失敗したら出さない（403）。tests/mfa-hardening.integration.test.ts が関数を直接呼んで確かめる |
+| ジョブ | /api/jobs/security-mail（pg_cron の yabumi-security-mail、5 分ごと）。hook が止めた人へのメール（mfa_lock_mails_claim）、悪い session を消す（mfa_poisoned_sessions_sweep。auth.sessions を消すので refresh_tokens も消え、ログアウトになる）、記録に無い認証アプリを外す（mfa_foreign_factors と admin API の deleteFactor） |
+| メール | src/lib/auth/security-mail.ts。2 段階認証を有効にした・認証アプリを追加した・なくしたスマホの登録を削除した・止めた、パスワードを変えた、6 桁の間違いが続いて止めた（直接の API で止めたときはジョブから）、新しい端末からのログイン。日本語で、日時と「心当たりが無いときは、すぐにパスワードを変え、contact@yuxport.com へ」を書く。Supabase の security notification は、本番に自前の SMTP が無くチームのメンバーにしか届かないので使わず、Resend（src/lib/notify/user-mail.ts）で送る。お知らせの設定では止められない。ローカルは MAILPIT_URL があれば Mailpit に送る（NODE_ENV が production なら送らない） |
+| 新しい端末 | パスワードが通ったとき（src/lib/auth/devices.ts の noteLogin。6 桁の前。パスワードが知られたことはこの時点で分かる）。cookie yabumi_device（ランダムな 32 バイト。HttpOnly・Secure・SameSite=Lax・400 日）を置き、public.known_devices にはその SHA-256 と大まかな端末の名前（User-Agent から「Mac の Chrome」など）と初めて・さいごの日時だけを置く。IP アドレス・位置・User-Agent そのものは置かない。記録の無い印からのログインでメールを送る。記録が 1 つも無い人（初めて・この機能を出した直後）には送らない |
+| 時計の案内 | 6 桁が違うとき、欄の下の説明を「2 回続けて合わないときは、スマホの時計を自動設定にしてください。」に替える（ログイン・有効にする・削除・止めるの 4 か所） |
+| 守り | 新しい 4 つのテーブル（mfa_guard・known_devices・mfa_poisoned_sessions・mfa_known_factors）は RLS を有効にし、authenticated・anon には grant しない。mfa_required の restrictive のポリシーも付ける（4.85 の mfa_guard_gaps が見張る）。hook は supabase_auth_admin で動くので、mfa_guard と mfa_poisoned_sessions にだけ、そのロールの grant とポリシーを付ける。関数は security definer・search_path 固定・service_role にだけ execute（hook は Supabase の決まりで security definer にせず、supabase_auth_admin にだけ execute） |
+| 本番 | db push のあと、アプリを出してから、ダッシュボードで hook を有効にする（docs/deploy.md の 5-11。逆の順だと、古いアプリは通行券を置かないので、6 桁で入るたびに止めてしまう）。config push は使わない |
+| 費用 | hook は、トークンを出すたびに 1 回動く。aal2 のトークンだけ悪い session の表を主キーで 1 回引く。新しい有料の API は無い（メールは Resend の無料の枠） |
+| 規約 | ②（docs/legal.md の「ログインの見張り」。2026-12-13 の版に書き足した） |
+| テスト | tests/mfa-hardening.integration.test.ts（hook・数え方・ジョブ・新しいテーブル）、tests/mfa.integration.test.ts（画面の処理で 5 回で止める・Mailpit に届くメール・新しい端末）、tests/security-mail.test.ts（メールの文・Mailpit に送る条件・端末の名前） |
+

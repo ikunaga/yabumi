@@ -2,6 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { beginMfaAttempt, endMfaAttempt, registerKnownFactor } from "./mfa-attempts";
+import { mfaLockedMessage } from "./mfa-lock";
+import { sendSecurityMail } from "./security-mail";
 import { MAX_TOTP_FACTORS, nextFactorName, normalizeTotpCode, verifiedTotpFactors, type VerifiedFactor } from "./mfa";
 import { safeNextPath } from "./redirect";
 import { requireUser } from "./user";
@@ -9,7 +12,21 @@ import { requireUser } from "./user";
 // 2 段階認証（4.84）の操作。有効にする・認証アプリを追加する（QR を出す → 6 桁で確かめる）・なくしたスマホの登録を削除する・止める（6 桁で本人か確かめる）・ログインのときの 6 桁。
 // 認証アプリは 1 人 2 つまで（なくしたときの予備）。6 桁は、どちらの認証アプリのものでもよい
 
-export type MfaFormState = { error?: string };
+// clockHint: 6 桁が違うときだけ true（スマホの時計のずれの案内を出す）。locked: 間違いが続いて止めている（欄とボタンを押せなくする）
+export type MfaFormState = { error?: string; clockHint?: boolean; locked?: boolean };
+
+const SESSION_GONE = "ログインが切れました。もう一度ログインしてください。";
+
+function mfaLockedState(until: Date): MfaFormState {
+  return { error: mfaLockedMessage(until), locked: true };
+}
+
+const WRONG_CODE = new Set(["mfa_verification_failed", "mfa_verification_rejected"]);
+
+// 6 桁を確かめられなかったときの、画面に返す形
+function codeFailure(code: string | undefined): MfaFormState {
+  return { error: mfaError(code), clockHint: WRONG_CODE.has(code ?? "") };
+}
 
 export type EnrollStart = { ok: true; factorId: string; qr: string; secret: string } | { ok: false; error: string };
 
@@ -44,17 +61,37 @@ async function currentUserFactors(opts: { beforeMfa?: boolean } = {}) {
   return { supabase, user: data.user, verified: verifiedTotpFactors(data.user.factors) };
 }
 
+type Current = NonNullable<Awaited<ReturnType<typeof currentUserFactors>>>;
+
+// 6 桁を 1 回確かめる（4.86）。止めていれば確かめない。直前に通行券を置き（Auth の hook が、通行券の無い aal2 を出さない）、
+// あとで結果を数える。2 つのアプリで試しても、利用者が 1 回入れたなら 1 回と数える。回数の上限などのエラーは数えない
+async function guardedAttempt<T extends object>(current: Current, verify: () => Promise<T | { failure: MfaFormState }>): Promise<T | { failure: MfaFormState }> {
+  const { data } = await current.supabase.auth.getClaims();
+  const sessionId = typeof data?.claims?.session_id === "string" ? data.claims.session_id : null;
+  if (!sessionId) return { failure: { error: SESSION_GONE } };
+  const begin = await beginMfaAttempt(current.user.id, sessionId);
+  if (begin.status === "error") return { failure: { error: mfaError(undefined) } };
+  if (begin.status === "locked") return { failure: mfaLockedState(begin.until) };
+  const result = await verify();
+  const failed = "failure" in result;
+  if (!failed || result.failure.clockHint) {
+    const locked = await endMfaAttempt(current.user.id, !failed, current.user.email);
+    if (locked) return { failure: mfaLockedState(locked.until) };
+  }
+  return result;
+}
+
 // 6 桁を、登録してある認証アプリのどれかで確かめる（どちらのアプリの数字でもよい）。通ったアプリを返す
-async function verifyWithAny(supabase: Awaited<ReturnType<typeof createClient>>, factors: readonly VerifiedFactor[], code: string): Promise<{ factor: VerifiedFactor } | { error: string }> {
+async function verifyWithAny(supabase: Awaited<ReturnType<typeof createClient>>, factors: readonly VerifiedFactor[], code: string): Promise<{ factor: VerifiedFactor } | { failure: MfaFormState }> {
   let lastCode: string | undefined;
   for (const factor of factors) {
     const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
     if (!error) return { factor };
     lastCode = error.code;
     // 回数の上限などは、ほかのアプリで試しても同じ
-    if (error.code !== "mfa_verification_failed" && error.code !== "mfa_verification_rejected") break;
+    if (!WRONG_CODE.has(error.code ?? "")) break;
   }
-  return { error: mfaError(lastCode) };
+  return { failure: codeFailure(lastCode) };
 }
 
 // 有効にする・追加する 1: 認証アプリに読ませる QR コードとキーを作る。
@@ -74,6 +111,11 @@ export async function startMfaEnroll(): Promise<EnrollStart> {
     console.error("[mfa] 登録を始められませんでした", error?.code ?? error?.message);
     return { ok: false, error: mfaError(error?.code) };
   }
+  // yabumi から登録したものとして記録する（記録に無い確認済みの認証アプリは、ジョブが外す。4.86）
+  if (!(await registerKnownFactor(user.id, data.id))) {
+    await supabase.auth.mfa.unenroll({ factorId: data.id });
+    return { ok: false, error: mfaError(undefined) };
+  }
   return { ok: true, factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret };
 }
 
@@ -83,14 +125,19 @@ export async function confirmMfaEnroll(_prev: MfaFormState, formData: FormData):
   const code = normalizeTotpCode(formData.get("code"));
   if (!code) return { error: CODE_FORMAT };
   const current = await currentUserFactors();
-  if (!current) return { error: "ログインが切れました。もう一度ログインしてください。" };
+  if (!current) return { error: SESSION_GONE };
   const factorId = String(formData.get("factorId") ?? "");
   // 自分の、まだ確認の済んでいない認証アプリだけ
   const factor = (current.user.factors ?? []).find((f) => f.id === factorId && f.status !== "verified");
   if (!factor) return { error: "QR コードの期限が切れました。「キャンセル」を押して、「QR コードを出す」からやり直してください。" };
-  const { error } = await current.supabase.auth.mfa.challengeAndVerify({ factorId, code });
-  if (error) return { error: mfaError(error.code) };
-  redirect(current.verified.length > 0 ? "/settings?done=mfa_added#mfa" : "/settings?done=mfa_on#mfa");
+  const result = await guardedAttempt<{ ok: true }>(current, async () => {
+    const { error } = await current.supabase.auth.mfa.challengeAndVerify({ factorId, code });
+    return error ? { failure: codeFailure(error.code) } : { ok: true as const };
+  });
+  if ("failure" in result) return result.failure;
+  const adding = current.verified.length > 0;
+  await sendSecurityMail(current.user.email, { kind: adding ? "mfa_added" : "mfa_on" });
+  redirect(adding ? "/settings?done=mfa_added#mfa" : "/settings?done=mfa_on#mfa");
 }
 
 // 有効にするのをやめる: 確認の済んでいない分を消す
@@ -110,8 +157,8 @@ export async function disableMfa(_prev: MfaFormState, formData: FormData): Promi
   const current = await currentUserFactors();
   if (!current) return { error: "ログインが切れました。もう一度ログインしてください。" };
   if (current.verified.length === 0) redirect("/settings#mfa");
-  const verified = await verifyWithAny(current.supabase, current.verified, code);
-  if ("error" in verified) return { error: verified.error };
+  const verified = await guardedAttempt(current, () => verifyWithAny(current.supabase, current.verified, code));
+  if ("failure" in verified) return verified.failure;
   for (const f of current.verified) {
     const { error: unenrollError } = await current.supabase.auth.mfa.unenroll({ factorId: f.id });
     if (unenrollError) {
@@ -119,6 +166,7 @@ export async function disableMfa(_prev: MfaFormState, formData: FormData): Promi
       return { error: "止められませんでした。時間をおいてもう一度お試しください。" };
     }
   }
+  await sendSecurityMail(current.user.email, { kind: "mfa_off" });
   redirect("/settings?done=mfa_off#mfa");
 }
 
@@ -132,8 +180,8 @@ export async function removeLostMfaFactor(_prev: MfaFormState, formData: FormDat
   if (!current) return { error: "ログインが切れました。もう一度ログインしてください。" };
   // 1 つだけなら、ここでは消さない（止めるときは「2 段階認証を止める」）
   if (current.verified.length < 2) redirect("/settings#mfa");
-  const verified = await verifyWithAny(current.supabase, current.verified, code);
-  if ("error" in verified) return { error: verified.error };
+  const verified = await guardedAttempt(current, () => verifyWithAny(current.supabase, current.verified, code));
+  if ("failure" in verified) return verified.failure;
   for (const f of current.verified) {
     if (f.id === verified.factor.id) continue;
     const { error } = await current.supabase.auth.mfa.unenroll({ factorId: f.id });
@@ -142,6 +190,7 @@ export async function removeLostMfaFactor(_prev: MfaFormState, formData: FormDat
       return { error: "削除できませんでした。時間をおいてもう一度お試しください。" };
     }
   }
+  await sendSecurityMail(current.user.email, { kind: "mfa_removed" });
   redirect("/settings?done=mfa_removed#mfa");
 }
 
@@ -154,7 +203,7 @@ export async function verifyMfaLogin(_prev: MfaFormState, formData: FormData): P
   if (!current) redirect("/login");
   const next = safeNextPath(formData.get("next"));
   if (current.verified.length === 0) redirect(next);
-  const verified = await verifyWithAny(current.supabase, current.verified, code);
-  if ("error" in verified) return { error: verified.error };
+  const verified = await guardedAttempt(current, () => verifyWithAny(current.supabase, current.verified, code));
+  if ("failure" in verified) return verified.failure;
   redirect(next);
 }

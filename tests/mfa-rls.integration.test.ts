@@ -12,6 +12,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { testEnv } from "./helpers/env";
 import { testJpeg } from "./helpers/jpeg";
 import { adminClient, anonClient, clientOf, deleteUser, signUpNewUser, url, type TestClient } from "./helpers/supabase";
+import { registerFactor, verifyLikeYabumi } from "./helpers/mfa";
 import { totpCode } from "./helpers/totp";
 
 const admin = adminClient();
@@ -54,7 +55,8 @@ beforeAll(async () => {
   const client = clientOf(b.userId);
   const { data: enrolled, error } = await client.auth.mfa.enroll({ factorType: "totp", friendlyName: "テスト" });
   if (error) throw error;
-  const { error: verifyError } = await client.auth.mfa.challengeAndVerify({ factorId: enrolled.id, code: totpCode(enrolled.totp.secret) });
+  await registerFactor(b.userId, enrolled.id);
+  const { error: verifyError } = await verifyLikeYabumi(client, b.userId, enrolled.id, totpCode(enrolled.totp.secret));
   if (verifyError) throw verifyError;
   aal2 = { id: b.userId, client };
   // 6 桁を入れると Supabase は同じ人の aal1 の session を切るので、aal1 はそのあとに作る

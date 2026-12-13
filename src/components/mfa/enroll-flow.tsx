@@ -75,12 +75,12 @@ function ConfirmStep({ started, adding }: { started: Started; adding: boolean })
           </div>
         </div>
       </div>
-      <TotpCodeField invalid={Boolean(state.error)} />
+      <TotpCodeField invalid={Boolean(state.error)} clockHint={state.clockHint} disabled={state.locked} />
       <div className="flex flex-wrap justify-end gap-3">
         <Button type="button" variant="secondary" disabled={cancelling || pending} onClick={() => startCancel(async () => void (await callAction(() => cancelMfaEnroll(started.factorId))))}>
           キャンセル
         </Button>
-        <Button type="submit" disabled={pending || cancelling}>
+        <Button type="submit" disabled={pending || cancelling || state.locked}>
           {pending ? "確認しています…" : adding ? "追加" : "有効にする"}
         </Button>
       </div>

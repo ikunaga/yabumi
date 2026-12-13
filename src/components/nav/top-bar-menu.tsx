@@ -5,7 +5,7 @@ import { LogoutForm } from "@/components/notes/draft-owner";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { GLOSSARY_NAV } from "./project-nav-items";
 
-// プロジェクトの外の上部バー（TopBar）の、スマホの「メニュー」。用語集・ログインと退会・ログアウトをまとめる
+// プロジェクトの外の上部バー（TopBar）の、スマホの「メニュー」。用語集・アカウント設定・ログアウトをまとめる
 // （320px の幅で、ロゴ・ダーク・メニューを 1 行に収めるため。PC ではメールアドレスとログアウトを並べる）
 export function TopBarMenu({ email }: { email: string }) {
   return (
@@ -19,7 +19,7 @@ export function TopBarMenu({ email }: { email: string }) {
           {GLOSSARY_NAV.label}
         </Link>
         <Link href="/settings" className="block px-4 py-3 hover:bg-primary-soft hover:no-underline">
-          ログインと退会
+          アカウント設定
           <span className="block truncate text-xs text-muted">{email}</span>
         </Link>
         <LogoutForm action={logout}>

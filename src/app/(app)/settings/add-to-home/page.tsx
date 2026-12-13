@@ -10,7 +10,7 @@ import { vapidPublicKey } from "@/lib/push/send";
 export const metadata: Metadata = { title: "スマホのホーム画面に追加する" };
 
 // ホーム画面に追加する案内（2026-11-21 オーナーのタスク。PM 了承）。メニューには置かない（オーナー「メニューが多すぎる」）。
-// ホームの帯の「やり方を見る」と、「ログインと退会」「お知らせの設定」から開く
+// ホームの帯の「やり方を見る」と、「アカウント設定」「お知らせの設定」から開く
 export default async function AddToHomePage() {
   const user = await requireUser();
   // 通知を送れるとき（サーバーに VAPID の鍵があるとき）だけ、通知の行を出す（2026-11-21 オーナーの返事）

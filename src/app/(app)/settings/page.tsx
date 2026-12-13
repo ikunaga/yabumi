@@ -12,7 +12,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { requireUser } from "@/lib/auth/user";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "ログインと退会" };
+export const metadata: Metadata = { title: "アカウント設定" };
 
 // アカウント: メールアドレス、パスワードの変更、退会（docs/architecture.md の 4.14・4.16）
 export default async function SettingsPage(props: PageProps<"/settings">) {
@@ -40,13 +40,13 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
               プロジェクト
             </Link>
             <span className="text-muted">/</span>
-            <b>ログインと退会</b>
+            <b>アカウント設定</b>
           </span>
         }
-        mobileBack={{ href: "/projects", title: "ログインと退会" }}
+        mobileBack={{ href: "/projects", title: "アカウント設定" }}
       />
       <main className="flex flex-col gap-5 px-12 py-10 max-lg:px-8 max-sm:gap-4 max-sm:px-4 max-sm:py-5">
-        <PageHeader title="ログインと退会" />
+        <PageHeader title="アカウント設定" />
 
         <Columns
           main={

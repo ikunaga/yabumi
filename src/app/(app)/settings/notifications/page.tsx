@@ -77,7 +77,7 @@ export default async function NotificationSettingsPage() {
                   メールは <span className="break-all text-fg">{user.email}</span> に届きます。メールの最後の「このお知らせのメールを止める」からも、ログインせずに止められます。
                 </p>
                 <ButtonLink variant="secondary" size="sm" href="/settings">
-                  ログインと退会
+                  アカウント設定を開く →
                 </ButtonLink>
               </Card>
             </>

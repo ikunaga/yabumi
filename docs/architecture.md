@@ -2037,7 +2037,7 @@ Facebook ページ（graph.facebook.com）:
 - スマホの通知は 4.28 の sendPush(admin, userId, msg) を呼ぶ（届けるだけ。送るかどうかはここで決める）。画面の声かけは同じ計算から毎回出すので、この部品を通らない
 - 中身は src/lib/coach/messages.ts（behindMessage・weeklyMessage）。同じ中身をメールとスマホに配る
 
-#### 通知の設定（/settings/notifications「お知らせの設定」。「ログインと退会」からリンク）
+#### 通知の設定（/settings/notifications「お知らせの設定」。「アカウント設定」からリンク）
 
 - メールとスマホの通知を別々に: 「毎週の振り返り＋遅れそうなとき」（既定）・「毎週の振り返りだけ」・「送らない」。遅れの声かけの曜日（月〜金、既定は水曜）。スマホの端末の登録は 4.28 の PushSettings を同じ画面に置く
 - メールの「このお知らせのメールを止める」は、ログインせずに合言葉（notification_prefs.unsubscribe_token）で止める: /unsubscribe?t= はボタンを押して止める（メールの安全確認の仕組みがリンクを先に開いても止まらないように）。メールソフトの「配信停止」は /api/unsubscribe?t= に POST して、すぐ止まる。止めるのはメールだけ（スマホと画面はそのまま）
@@ -3212,7 +3212,7 @@ yabumi のコンセプトは、使って SNS を運用するうちに、マー�
 | 項目 | 決めたこと |
 |---|---|
 | しくみ | Supabase Auth の MFA の TOTP（認証アプリの 6 桁）。新しいライブラリは入れない。supabase/config.toml の [auth.mfa.totp] を有効にした。本番はダッシュボードで有効にする（docs/deploy.md の 5-9） |
-| 有効にする | 「ログインと退会」の「2 段階認証」の欄 → /settings/mfa。「QR コードを出す」で enroll（途中で閉じた確認の済んでいない分は、次に始めるときに片付ける）→ 認証アプリで読む → 6 桁で challengeAndVerify。確かめられたら、いまの session も aal2 になる。1 人 2 つまで（なくしたときの予備に、別のスマホなどにも入れられる。src/lib/auth/mfa.ts の MAX_TOTP_FACTORS。名前は「認証アプリ 1」「認証アプリ 2」。2026-12-12 PM の依頼で 1 つから増やした）。2 つあるときは「なくしたスマホの登録を削除する」（/settings/mfa/remove）: 手元に残すスマホの 6 桁を入れてもらい、合ったほうを残してもう一方を unenroll（利用者に「1」「2」を見分けさせない。スマホのアプリでは 2 つとも yabumi と出るため。2026-12-12 の文の確認の指摘）。最後の 1 つは「止める」から |
+| 有効にする | 「アカウント設定」の「2 段階認証」の欄 → /settings/mfa。「QR コードを出す」で enroll（途中で閉じた確認の済んでいない分は、次に始めるときに片付ける）→ 認証アプリで読む → 6 桁で challengeAndVerify。確かめられたら、いまの session も aal2 になる。1 人 2 つまで（なくしたときの予備に、別のスマホなどにも入れられる。src/lib/auth/mfa.ts の MAX_TOTP_FACTORS。名前は「認証アプリ 1」「認証アプリ 2」。2026-12-12 PM の依頼で 1 つから増やした）。2 つあるときは「なくしたスマホの登録を削除する」（/settings/mfa/remove）: 手元に残すスマホの 6 桁を入れてもらい、合ったほうを残してもう一方を unenroll（利用者に「1」「2」を見分けさせない。スマホのアプリでは 2 つとも yabumi と出るため。2026-12-12 の文の確認の指摘）。最後の 1 つは「止める」から |
 | 止める | /settings/mfa/disable。6 桁（どちらのアプリのものでもよい）で本人か確かめてから、すべての認証アプリを unenroll。aal2 の session からしか止められない（requireUser が先に 6 桁の画面へ送る） |
 | ログイン | パスワードが通ったあと、確認の済んだ認証アプリがあれば /login/mfa（6 桁・ログアウトする・なくしたとき）。6 桁は、登録したアプリのどれのものでもよい（順に challengeAndVerify し、数字が違うときだけ次のアプリで試す）。パスワードの再設定のメールから来た人も aal1 なので、6 桁を入れるまでパスワードを変えられない |
 | 守る場所 | src/lib/supabase/proxy.ts（updateSession）: ログインしていて、ログインの前でも開けるパス以外では、JWT の aal が aal1 なら getUser で確認の済んだ認証アプリがあるかを Auth のサーバーに問い合わせ、あれば /login/mfa へ送る（画面・API。問い合わせられないときも通さない）。認証アプリの有無は cookie の中の利用者の情報（利用者が書き換えられる）からは読まない。通したときは、request のヘッダー x-yabumi-mfa-passed に「ok.<session の番号>.<署名>」を付ける（署名の鍵は SUPABASE_SECRET_KEY から作る。src/lib/auth/mfa-pass.ts。proxy が毎回消してから付け、proxy を通らない URL でブラウザが送っても署名を作れない）。requireUser は印を確かめ、無ければ自分で問い合わせる。**Server Action** は、どの URL に送られても同じ処理が動く（action の番号で決まる）ので、ログインの前でも開けるパスに送られたものも proxy が確かめ、6 桁の前なら印を verify にする。createClient（src/lib/supabase/server.ts）が、Server Action のときは印（無ければ問い合わせ）を確かめ、6 桁の前なら /login/mfa へ送る。6 桁の前でも動かす処理（ログイン・登録・パスワードを忘れた・ログアウト・6 桁を入れる）だけ createClient({ beforeMfa: true }) で呼ぶ（2026-12-12 の自動のセキュリティ確認の指摘で直した） |

@@ -122,9 +122,25 @@ begin
     g.fail_day := v_today;
     g.fail_day_count := 0;
   end if;
-  -- 確かめている途中の分だけで上限に達している（同時に送られた）ときは、その分が終わるまで断る
   if g.fail_streak >= 5 or g.fail_day_count >= 20 then
-    return greatest(coalesce(g.pass_expires_at, now()), now() + interval '15 seconds');
+    -- 確かめている途中の分（通行券が生きている）で上限に達している（同時に送られた）ときは、その分が終わるまで断る
+    if g.pass_expires_at is not null and g.pass_expires_at > now() then
+      return g.pass_expires_at;
+    end if;
+    -- 途中で終わった分（end が呼ばれず、通行券も切れた）は失敗として決め、ふつうに止める。断り続けて入れなくしない
+    if g.fail_day_count >= 20 then
+      g.locked_until := ((v_today + 1)::timestamp at time zone 'Asia/Tokyo');
+      g.lock_reason := 'daily';
+    else
+      g.locked_until := now() + interval '15 minutes';
+      g.lock_reason := 'streak';
+    end if;
+    update public.mfa_guard m
+      set fail_streak = 0, fail_day = g.fail_day, fail_day_count = g.fail_day_count,
+          locked_until = g.locked_until, lock_reason = g.lock_reason,
+          pass_session_id = null, pass_expires_at = null, updated_at = now()
+      where m.user_id = p_user_id;
+    return g.locked_until;
   end if;
   update public.mfa_guard m
     set fail_day = g.fail_day, fail_day_count = g.fail_day_count + 1, fail_streak = g.fail_streak + 1,

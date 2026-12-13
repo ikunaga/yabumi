@@ -204,6 +204,23 @@ describe("6 桁の失敗の数え方（mfa_attempt_begin / end）", () => {
     expect(await guardOf(userId)).toMatchObject({ fail_streak: 1, fail_day_count: 1, pass_session_id: null, pass_expires_at: null });
     expect((await admin.rpc("mfa_attempt_end", { p_user_id: userId, p_result: "maybe" })).error).not.toBeNull();
   });
+
+  it("途中で終わった分（end が呼ばれず、通行券も切れた）で上限に達していたら、断り続けずにふつうに止める", async () => {
+    const { userId } = await newUser();
+    const sid = crypto.randomUUID();
+    for (let i = 1; i <= 5; i++) await admin.rpc("mfa_attempt_begin", { p_user_id: userId, p_session_id: sid });
+    // 確かめている途中: 通行券の切れる時刻まで断る（短い）
+    const busy = await admin.rpc("mfa_attempt_begin", { p_user_id: userId, p_session_id: sid });
+    expect(new Date(busy.data!).getTime() - Date.now()).toBeLessThanOrEqual(15_000);
+    // 通行券が切れた: 15 分止める（続けての数は 0 に戻る）
+    await admin.from("mfa_guard").update({ pass_expires_at: new Date(Date.now() - 1000).toISOString() }).eq("user_id", userId);
+    const settled = await admin.rpc("mfa_attempt_begin", { p_user_id: userId, p_session_id: sid });
+    expect(new Date(settled.data!).getTime() - Date.now()).toBeGreaterThan(14 * 60_000);
+    expect(await guardOf(userId)).toMatchObject({ fail_streak: 0, lock_reason: "streak", pass_session_id: null });
+    // 止める時間がすぎたら、また試せる
+    await admin.from("mfa_guard").update({ locked_until: new Date(Date.now() - 1000).toISOString() }).eq("user_id", userId);
+    expect((await admin.rpc("mfa_attempt_begin", { p_user_id: userId, p_session_id: sid })).data).toBeNull();
+  });
 });
 
 describe("yabumi を通さずに登録した認証アプリ", () => {

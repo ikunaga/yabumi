@@ -77,7 +77,8 @@ async function guardedAttempt<T extends object>(current: Current, verify: () => 
   try {
     result = await verify();
   } catch (e) {
-    await endMfaAttempt(current.user.id, "void", current.user.email);
+    // 途中で 6 桁を比べたかもしれないので、数えたまま（fail）にする
+    await endMfaAttempt(current.user.id, "fail", current.user.email);
     throw e;
   }
   const outcome = !("failure" in result) ? "ok" : result.failure.clockHint ? "fail" : "void";
@@ -89,14 +90,17 @@ async function guardedAttempt<T extends object>(current: Current, verify: () => 
 // 6 桁を、登録してある認証アプリのどれかで確かめる（どちらのアプリの数字でもよい）。通ったアプリを返す
 async function verifyWithAny(supabase: Awaited<ReturnType<typeof createClient>>, factors: readonly VerifiedFactor[], code: string): Promise<{ factor: VerifiedFactor } | { failure: MfaFormState }> {
   let lastCode: string | undefined;
+  let wrongCode: string | undefined;
   for (const factor of factors) {
     const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
     if (!error) return { factor };
     lastCode = error.code;
+    if (WRONG_CODE.has(error.code ?? "")) wrongCode = error.code;
     // 回数の上限などは、ほかのアプリで試しても同じ
     if (!WRONG_CODE.has(error.code ?? "")) break;
   }
-  return { failure: codeFailure(lastCode) };
+  // どれかのアプリで 6 桁を比べて違ったなら、ほかがエラーでも「違った」（数えた 1 回を戻さない）
+  return { failure: codeFailure(wrongCode ?? lastCode) };
 }
 
 // 有効にする・追加する 1: 認証アプリに読ませる QR コードとキーを作る。

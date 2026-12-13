@@ -3,13 +3,16 @@
 // - 6 桁を入れて aal2 になれば通る
 // - 2 段階認証の無い人は、今までどおり使える
 // 運営者の一覧（OPERATOR_ADMIN_EMAILS）は、このファイルの中だけで差し替え、終わりに必ず戻す
+import { execFileSync } from "node:child_process";
 import { createServerClient } from "@supabase/ssr";
 import type { Session } from "@supabase/supabase-js";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { adminClient, anonClient, clientOf, deleteUser, signUpNewUser, url } from "./helpers/supabase";
 import { testEnv } from "./helpers/env";
+import { registerFactor, verifyLikeYabumi } from "./helpers/mfa";
 import { totpCode, wrongTotpCode } from "./helpers/totp";
+import { MAILPIT_URL, deleteMailsTo, mailText, mailsTo } from "./helpers/mailpit";
 
 // src/lib/supabase/env.ts は読み込んだときに環境変数を読むので、先に入れる
 const publishableKey = testEnv("SUPABASE_TEST_PUBLISHABLE_KEY", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
@@ -17,6 +20,9 @@ process.env.NEXT_PUBLIC_SUPABASE_URL = url;
 process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = publishableKey;
 // proxy の印の署名の鍵（src/lib/auth/mfa-pass.ts）
 process.env.SUPABASE_SECRET_KEY = testEnv("SUPABASE_TEST_SECRET_KEY", "SUPABASE_SECRET_KEY");
+// 大事な変更のメールは、ローカルの Mailpit に送って本文を確かめる（src/lib/notify/user-mail.ts。RESEND_API_KEY が無く production でないときだけ）
+process.env.MAILPIT_URL = MAILPIT_URL;
+delete process.env.RESEND_API_KEY;
 
 // サーバーの cookie とヘッダー（next/headers）を、テストの中の入れ物に置きかえる
 type Jar = Map<string, string>;
@@ -26,6 +32,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({
   cookies: async () => ({
     getAll: () => [...currentJar].map(([name, value]) => ({ name, value })),
+    get: (name: string) => (currentJar.has(name) ? { name, value: currentJar.get(name)! } : undefined),
     set: (name: string, value: string, options?: { maxAge?: number }) => {
       if (!value || options?.maxAge === 0) currentJar.delete(name);
       else currentJar.set(name, value);
@@ -49,6 +56,7 @@ const { MFA_PASSED_HEADER, MFA_PENDING, mfaPassToken } = await import("@/lib/aut
 const { createClient: createServerSupabase } = await import("@/lib/supabase/server");
 const { verifyMfaLogin, disableMfa, startMfaEnroll, confirmMfaEnroll, cancelMfaEnroll, removeLostMfaFactor } = await import("@/lib/auth/mfa-actions");
 const { operatorAccess, currentOperatorEmail } = await import("@/lib/waitlist/operator-server");
+const { noteLogin, DEVICE_COOKIE } = await import("@/lib/auth/devices");
 
 // session を、@supabase/ssr と同じ形の cookie にする
 async function jarOf(session: Session): Promise<Jar> {
@@ -124,7 +132,8 @@ beforeAll(async () => {
   const client = clientOf(b.userId);
   const { data: enrolled, error: enrollError } = await client.auth.mfa.enroll({ factorType: "totp", friendlyName: "テスト" });
   if (enrollError) throw enrollError;
-  const { error: verifyError } = await client.auth.mfa.challengeAndVerify({ factorId: enrolled.id, code: totpCode(enrolled.totp.secret) });
+  await registerFactor(b.userId, enrolled.id);
+  const { error: verifyError } = await verifyLikeYabumi(client, b.userId, enrolled.id, totpCode(enrolled.totp.secret));
   if (verifyError) throw verifyError;
   const aal2 = (await client.auth.getSession()).data.session!;
   const email = aal2.user.email!;
@@ -133,7 +142,12 @@ beforeAll(async () => {
 
 afterAll(async () => {
   vi.unstubAllEnvs();
-  for (const id of users) await deleteUser(id);
+  for (const id of users) {
+    // Mailpit は共有なので、このテストの利用者あての分だけ消す
+    const email = (await adminClient().auth.admin.getUserById(id)).data.user?.email;
+    if (email) await deleteMailsTo(email);
+    await deleteUser(id);
+  }
 });
 
 describe("準備", () => {
@@ -267,6 +281,135 @@ describe("ログインのときの 6 桁（verifyMfaLogin）", () => {
   }, 60_000);
 });
 
+describe("6 桁の失敗の上限（4.86）", () => {
+  it("続けて 5 回間違えると 15 分止め、正しい 6 桁も受け付けない。本人にメールが届く。間違えたときは時計の案内を出す", async () => {
+    const c = await signUpNewUser();
+    users.push(c.userId);
+    const client = clientOf(c.userId);
+    const email = (await client.auth.getUser()).data.user!.email!;
+    const { data: f } = await client.auth.mfa.enroll({ factorType: "totp", friendlyName: "テスト" });
+    await registerFactor(c.userId, f!.id);
+    await verifyLikeYabumi(client, c.userId, f!.id, totpCode(f!.totp.secret));
+    currentHeaders = new Headers();
+    currentJar = await jarOf(await newAal1Session(email));
+    const wrong = new FormData();
+    wrong.set("code", wrongTotpCode(f!.totp.secret));
+    for (let i = 1; i <= 4; i++) {
+      const state = await verifyMfaLogin({}, wrong);
+      expect(state.error).toContain("6 桁の数字が違います");
+      expect(state.clockHint).toBe(true);
+      expect(state.locked).toBeFalsy();
+    }
+    const fifth = await verifyMfaLogin({}, wrong);
+    expect(fifth.locked).toBe(true);
+    expect(fifth.error).toMatch(/6 桁の間違いが続いたので、\d+月\d+日 \d\d:\d\d まで入れられません。/);
+    const right = new FormData();
+    right.set("code", totpCode(f!.totp.secret));
+    const refused = await verifyMfaLogin({}, right);
+    expect(refused.locked).toBe(true);
+    // メール（Mailpit）
+    const mails = await mailsTo(email);
+    expect(mails.map((m) => m.Subject)).toContain("【yabumi】しばらく 6 桁を入れられません");
+    const text = await mailText(mails.find((m) => m.Subject === "【yabumi】しばらく 6 桁を入れられません")!.ID);
+    expect(text).toContain("2 段階認証の 6 桁の間違いが続きました。");
+    expect(text).toContain("contact@yuxport.com");
+    await deleteMailsTo(email);
+  }, 90_000);
+
+  it("認証アプリの鍵の形が変わっていたら（暗号化など）、確かめられないと出し、数えない", async () => {
+    const c = await signUpNewUser();
+    users.push(c.userId);
+    const client = clientOf(c.userId);
+    const email = (await client.auth.getUser()).data.user!.email!;
+    const { data: f } = await client.auth.mfa.enroll({ factorType: "totp", friendlyName: "テスト" });
+    await registerFactor(c.userId, f!.id);
+    await verifyLikeYabumi(client, c.userId, f!.id, totpCode(f!.totp.secret));
+    currentHeaders = new Headers();
+    currentJar = await jarOf(await newAal1Session(email));
+    const setSecret = (v: string) =>
+      execFileSync("docker", ["exec", "supabase_db_yabumi", "psql", "-U", "postgres", "-At", "-v", "ON_ERROR_STOP=1", "-c", `update auth.mfa_factors set secret = '${v}' where id = '${f!.id}';`], { stdio: "ignore" });
+    setSecret('{"key_id":"test","data":"x"}');
+    try {
+      const form = new FormData();
+      form.set("code", totpCode(f!.totp.secret));
+      const state = await verifyMfaLogin({}, form);
+      expect(state.error).toBe("yabumi の側の不具合で、いまは 6 桁を確認できません。入れた 6 桁は、間違えた回数に数えません。時間をおいてから、認証アプリのいまの 6 桁を入れてください。");
+      expect(state.locked).toBeFalsy();
+      const { data: g } = await adminClient().from("mfa_guard").select("fail_streak").eq("user_id", c.userId).maybeSingle();
+      expect(g?.fail_streak ?? 0).toBe(0);
+    } finally {
+      setSecret(f!.totp.secret);
+    }
+  }, 90_000);
+});
+
+describe("一度通った 6 桁（4.86）", () => {
+  it("ログインの直後に、止めるで同じ 6 桁を入れると、数えずに「さっき使いました」と出す", async () => {
+    const c = await signUpNewUser();
+    users.push(c.userId);
+    const client = clientOf(c.userId);
+    const email = (await client.auth.getUser()).data.user!.email!;
+    const { data: f } = await client.auth.mfa.enroll({ factorType: "totp", friendlyName: "テスト" });
+    await registerFactor(c.userId, f!.id);
+    await nextWindow();
+    // 有効にするのはテストの準備（このあとログインの 6 桁で使うカウンタより前）
+    await verifyLikeYabumi(client, c.userId, f!.id, totpCode(f!.totp.secret, Date.now(), -1));
+    currentHeaders = new Headers();
+    currentJar = await jarOf(await newAal1Session(email));
+    const code = totpCode(f!.totp.secret);
+    const login = new FormData();
+    login.set("code", code);
+    login.set("next", "/projects");
+    await expect(verifyMfaLogin({}, login)).rejects.toThrow("REDIRECT:/projects");
+    const off = new FormData();
+    off.set("code", code);
+    const state = await disableMfa({}, off);
+    expect(state.error).toBe("一度使った 6 桁の数字は、もう使えません。間違えた回数には入りません。認証アプリの数字は 30 秒ほどで変わります。変わったら、新しい数字を入れてください。");
+    expect(state.clockHint).toBeFalsy();
+    expect(state.locked).toBeFalsy();
+    const { data: g } = await adminClient().from("mfa_guard").select("fail_streak").eq("user_id", c.userId).maybeSingle();
+    expect(g?.fail_streak ?? 0).toBe(0);
+  }, 90_000);
+});
+
+describe("新しい端末からのログイン（4.86）", () => {
+  it("登録してすぐの最初の端末はメールを送らずに覚える。同じ端末は送らない。印の無いブラウザから入ると送る", async () => {
+    const c = await signUpNewUser();
+    users.push(c.userId);
+    const me = (await clientOf(c.userId).auth.getUser()).data.user!;
+    const email = me.email!;
+    const user = { id: c.userId, email, created_at: me.created_at };
+    const mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+    currentJar = new Map();
+    expect(await noteLogin(user, mac)).toBe("first");
+    const token = currentJar.get(DEVICE_COOKIE)!;
+    expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(await noteLogin(user, mac)).toBe("known");
+    // DB には印そのものを置かない
+    const { data: rows } = await adminClient().from("known_devices").select("device_hash, label").eq("user_id", c.userId);
+    expect(rows).toHaveLength(1);
+    expect(rows![0].device_hash).not.toContain(token);
+    expect(rows![0].label).toBe("Mac の Chrome");
+    currentJar = new Map();
+    expect(await noteLogin(user, "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1")).toBe("new");
+    const mails = await mailsTo(email);
+    expect(mails.map((m) => m.Subject)).toEqual(["【yabumi】新しい端末からログインがありました"]);
+    expect(await mailText(mails[0].ID)).toContain("端末: iPhone の Safari");
+    await deleteMailsTo(email);
+  });
+
+  it("前からいる人（登録して 1 日より前）は、記録が無くても最初の端末で送る（仕組みを出したあとの最初のログインが攻撃した人でも知らせる）", async () => {
+    const c = await signUpNewUser();
+    users.push(c.userId);
+    const email = (await clientOf(c.userId).auth.getUser()).data.user!.email!;
+    const user = { id: c.userId, email, created_at: new Date(Date.now() - 2 * 24 * 3600_000).toISOString() };
+    currentJar = new Map();
+    expect(await noteLogin(user, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36")).toBe("new");
+    expect((await mailsTo(email)).map((m) => m.Subject)).toEqual(["【yabumi】新しい端末からログインがありました"]);
+    await deleteMailsTo(email);
+  });
+});
+
 describe("有効にする・止める（Server Actions）", () => {
   it("有効にする: QR を出して、6 桁で確かめると有効になる。キャンセルすると確認の済んでいない分を消す", async () => {
     const c = await signUpNewUser();
@@ -314,7 +457,9 @@ describe("有効にする・止める（Server Actions）", () => {
     const verifiedTwo = (two?.factors ?? []).filter((f) => f.status === "verified");
     expect(verifiedTwo.map((f) => f.friendly_name).sort()).toEqual(["認証アプリ 1", "認証アプリ 2"]);
     expect(await startMfaEnroll()).toEqual({ ok: false, error: "認証アプリは 2 つまで登録できます。" });
-    // ログインの 6 桁は、どちらのアプリの数字でも通る（1 つめで違えば 2 つめで確かめる）
+    // ログインの 6 桁は、どちらのアプリの数字でも通る（1 つめで違えば 2 つめで確かめる）。
+    // 2 つめの 6 桁は追加のときに使ったので、次の 30 秒を待つ（一度通った 6 桁は使い回せない）
+    await nextWindow();
     const login = new FormData();
     login.set("code", totpCode(second.secret));
     login.set("next", "/projects");
@@ -346,6 +491,11 @@ describe("有効にする・止める（Server Actions）", () => {
     await expect(disableMfa({}, off)).rejects.toThrow("REDIRECT:/settings?done=mfa_off#mfa");
     const { data: afterOff } = await adminClient().auth.admin.mfa.listFactors({ userId: c.userId });
     expect(afterOff?.factors.filter((f) => f.status === "verified")).toHaveLength(0);
+    // 大事な変更のメール（Mailpit）: 有効にした・追加した・削除した・止めた
+    const email = (await adminClient().auth.admin.getUserById(c.userId)).data.user!.email!;
+    const subjects = (await mailsTo(email)).map((m) => m.Subject).sort();
+    expect(subjects).toEqual(["【yabumi】2 段階認証を有効にしました", "【yabumi】2 段階認証を止めました", "【yabumi】認証アプリの登録を削除しました", "【yabumi】認証アプリを追加しました"].sort());
+    await deleteMailsTo(email);
   }, 180_000);
 
   it("aal1 の session からは止められない（6 桁の画面へ送る）", async () => {

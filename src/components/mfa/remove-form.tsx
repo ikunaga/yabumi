@@ -16,12 +16,12 @@ export function MfaRemoveForm() {
   return (
     <form action={action} noValidate className="flex flex-col gap-5">
       {state.error && <ErrorBanner id="mfa-error">{state.error}</ErrorBanner>}
-      <TotpCodeField invalid={Boolean(state.error)} autoFocus />
+      <TotpCodeField invalid={Boolean(state.error)} clockHint={state.clockHint} disabled={state.locked} autoFocus />
       <div className="flex flex-wrap justify-end gap-3">
         <ButtonLink variant="secondary" href="/settings#mfa">
           キャンセル
         </ButtonLink>
-        <Button type="submit" variant="danger" disabled={pending}>
+        <Button type="submit" variant="danger" disabled={pending || state.locked}>
           {pending ? "削除しています…" : "削除する"}
         </Button>
       </div>

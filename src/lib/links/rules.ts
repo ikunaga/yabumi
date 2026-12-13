@@ -35,9 +35,12 @@ export function shortLinkUrl(code: string, base = shortLinkBase()): string {
 export type Device = "ios" | "android" | "desktop" | "other";
 export type Excluded = "bot" | "prefetch" | null;
 
-// SNS のリンクのプレビューを作るクローラーなど。押した人として数えない
+// SNS のリンクのプレビューを作るクローラーなど。押した人として数えない。
+// LINE のプレビューは facebookexternalhit に line-poker を足した名前で来る。LINE の中のブラウザ（"Line/"）は人が押したものなので数える。
+// Bluesky（Cardyb）・Mastodon・Iframely・Google-PageRenderer は、名前に bot を含まないプレビューの読み込み（2026-12-13 PM の依頼で足した）。
+// node-fetch・axios などは、プログラムからの読み込み
 const BOT_PATTERN =
-  /bot|crawler|spider|preview|facebookexternalhit|meta-external|twitterbot|slackbot|discordbot|telegrambot|whatsapp|linkedinbot|embedly|quora link|pinterest|skypeuripreview|vkshare|curl|wget|python-requests|httpclient|headless|okhttp|go-http-client/i;
+  /bot|crawler|spider|preview|facebookexternalhit|meta-external|line-poker|twitterbot|slackbot|discordbot|telegrambot|whatsapp|linkedinbot|embedly|iframely|cardyb|mastodon\/|pleroma|akkoma|google-pagerenderer|quora link|pinterest|skypeuripreview|vkshare|curl|wget|python-requests|python-urllib|aiohttp|httpx|scrapy|node-fetch|axios|undici|java\/|libwww-perl|httpclient|headless|okhttp|go-http-client/i;
 
 export function classifyRequest(input: { userAgent: string | null; purpose: string | null }): { device: Device; excluded: Excluded } {
   const ua = input.userAgent ?? "";
@@ -49,8 +52,8 @@ export function classifyRequest(input: { userAgent: string | null; purpose: stri
         ? "desktop"
         : "other";
   if (!ua || BOT_PATTERN.test(ua)) return { device, excluded: "bot" };
-  // ブラウザの先読み（Sec-Purpose: prefetch、古い Purpose: prefetch）は、まだ押していない
-  if (input.purpose && /prefetch|prerender/i.test(input.purpose)) return { device, excluded: "prefetch" };
+  // ブラウザの先読み（Sec-Purpose: prefetch、古い Purpose・X-Purpose: prefetch や preview、Firefox の X-Moz: prefetch）は、まだ押していない
+  if (input.purpose && /prefetch|prerender|preview/i.test(input.purpose)) return { device, excluded: "prefetch" };
   return { device, excluded: null };
 }
 

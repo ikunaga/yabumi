@@ -22,9 +22,14 @@ export type FunnelStage = {
   notes: string[];
 };
 
-// 段と段の間の割合（上の段 → 下の段）。label は「反応に対するクリック」のように、何に対する何かを両方書く（2026-12-06 ja-copy-reviewer の指摘）。
-// 下の段のほうが多い（数える元が違う）ときは pct を null にして、そう書く
-export type FunnelRate = { from: FunnelStageKey; to: FunnelStageKey; label: string; top: string; bottom: string; pct: number | null };
+// 段と段の間の割合（上の段 → 下の段）。件数も書く（「見られた 3 回に対し、反応は 0 件」）。
+// 率だけだと「見られた数に対する反応 0%」が何を言っているのか伝わらなかった（2026-12-13 オーナーの指摘・了承）。
+// pct: 率（上の段が RATE_MIN_TOP より少ないときは、数が少なくて率が当てにならないので null）。
+// more: 下の段のほうが多い（数える元が違う）。率も件数の文も出さず、数え方が違うことと、なぜ違うか（reason）を出す
+export type FunnelRate = { from: FunnelStageKey; to: FunnelStageKey; topShort: string; bottomShort: string; top: number; bottom: number; pct: number | null; more: boolean; reason: string | null };
+
+// 上の段がこれより少ないときは、率を出さずに件数だけ書く（3 回に対し 0 件を 0% と書くと、言い過ぎになる）
+export const RATE_MIN_TOP = 10;
 
 export type FunnelInput = {
   days: number;
@@ -122,7 +127,8 @@ export function buildFunnel(input: FunnelInput): { stages: FunnelStage[]; rates:
   return { stages, rates: funnelRates(stages) };
 }
 
-// 隣り合う段（数字のない「興味を持つ」は飛ばす）の割合。続けるの段は数える元が違うので出さない
+// 隣り合う段（数字のない「興味を持つ」は飛ばす）の割合。続けるの段は数える元が違うので出さない。
+// 上の段も下の段も 0 なら出さない。上の段が 0 で下の段に数があるときは、下の段のほうが多いときと同じに扱う（0 で割らない）
 export function funnelRates(stages: FunnelStage[]): FunnelRate[] {
   const by = new Map(stages.map((s) => [s.key, s]));
   const pairs: [FunnelStageKey, FunnelStageKey][] =
@@ -140,18 +146,40 @@ export function funnelRates(stages: FunnelStage[]): FunnelRate[] {
   for (const [a, b] of pairs) {
     const top = by.get(a)?.value;
     const bottom = by.get(b)?.value;
-    if (top == null || bottom == null || top <= 0) continue;
-    const pct = (bottom / top) * 100;
-    const t = by.get(a)!.short;
-    const u = by.get(b)!.short;
-    out.push({ from: a, to: b, label: `${t}に対する${u}`, top: t, bottom: u, pct: pct > 100 ? null : Math.round(pct * 10) / 10 });
+    if (top == null || bottom == null || (top <= 0 && bottom <= 0)) continue;
+    const more = bottom > top;
+    const pct = more || top < RATE_MIN_TOP ? null : Math.round((bottom / top) * 1000) / 10;
+    const f = by.get(a)!;
+    const t = by.get(b)!;
+    out.push({ from: a, to: b, topShort: f.short, bottomShort: t.short, top, bottom, pct, more, reason: more ? rateReason(f, t) : null });
   }
   return out;
 }
 
-// 割合の書き方（「反応に対するクリック 21.4%」。下の段のほうが多ければ、そう書いて率は出さない）
+// 割合の文の数の単位（見られた・押されたは「回」、反応・ダウンロード・予約や購入は「件」）
+const RATE_UNIT: Record<FunnelStageKey, string> = { aware: "回", interest: "件", consider: "回", action: "件", retain: "人" };
+const num = (v: number) => v.toLocaleString("ja-JP");
+// 上の段としての言い方（「見られた 3 回」「リンクが押された 50 回」）と、下の段としての言い方（「反応は 0 件」「リンクが押されたのは 50 回」）。
+// クリックは段の見出し（短縮リンクが押された数）と結びつくよう「リンクが押された」と書く（2026-12-13 ja-copy-reviewer の指摘）
+const rateTop = (key: FunnelStageKey, short: string, v: number) => `${key === "aware" ? "見られた" : key === "consider" ? "リンクが押された" : short} ${num(v)} ${RATE_UNIT[key]}`;
+const rateBottom = (key: FunnelStageKey, short: string, v: number) => `${key === "consider" ? "リンクが押されたの" : short}は ${num(v)} ${RATE_UNIT[key]}`;
+
+// 割合の書き方。「見られた 3 回に対し、反応は 0 件」「反応 250 件に対し、リンクが押されたのは 50 回。20% です」。
+// 下の段は上の段の一部とは限らない（リンクを通らずに来た人のダウンロードなど）ので「のうち」ではなく「に対し」（2026-12-13 ja-copy-reviewer の指摘）。
+// 1 文が 40 字をこえないよう、率は別の文にする。下の段のほうが多いときは、そう書く（なぜ違うかは reason を「?」で出す）
 export function rateText(r: FunnelRate): string {
-  return r.pct === null ? `${r.bottom}が${r.top}より多いので、率は出しません` : `${r.label} ${r.pct.toLocaleString("ja-JP")}%`;
+  if (r.more) return "下の数のほうが多いのは、数え方が違うためです";
+  const base = `${rateTop(r.from, r.topShort, r.top)}に対し、${rateBottom(r.to, r.bottomShort, r.bottom)}`;
+  return r.pct === null ? base : `${base}。${r.pct.toLocaleString("ja-JP")}% です`;
+}
+
+// 下の段のほうが多い理由（「?」の中に出す）。見られた数と反応は、その期間に送信した投稿の分だけ。
+// クリック・ダウンロード・成果は、いつの投稿か・どこから来たかに関わらず、その期間に起きた分を数える
+function rateReason(from: FunnelStage, to: FunnelStage): string {
+  if (to.key === "interest") return "見られた数が取れない SNS もあります。反応は、その SNS の分も数えます。";
+  if (to.key === "consider")
+    return `${from.short}は、この期間に送信した投稿の分だけです。リンクが押された数には、もっと前の投稿の分も入ります。プロフィールに載せたリンクの分も入ります。`;
+  return `${to.short}には、短縮リンクを通らずに来た人の分も入ります。`;
 }
 
 export const MAX_BALLS = 40;

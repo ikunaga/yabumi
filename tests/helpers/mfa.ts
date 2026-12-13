@@ -30,3 +30,9 @@ export async function verifyLikeYabumi(client: TestClient, userId: string, facto
   if (end.error) throw end.error;
   return result;
 }
+
+// テスト用: 最後に合ったカウンタを忘れさせる（同じ 30 秒の間に、同じ 6 桁で続けて確かめるテストのため。本番では使い回させない）
+export async function forgetCounter(factorId: string) {
+  const { error } = await adminClient().from("mfa_known_factors").update({ last_counter: null }).eq("factor_id", factorId);
+  if (error) throw error;
+}

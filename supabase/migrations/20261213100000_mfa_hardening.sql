@@ -45,6 +45,9 @@ create table public.mfa_passes (
   expires_at timestamptz not null,
   -- hook が aal2 を出したとき（使い切った）
   consumed_at timestamptz,
+  -- Server Action が Auth の verify のあとに片付けた時刻と、その verify が通ったか（mfa_pass_end）
+  ended_at timestamptz,
+  ended_ok boolean,
   created_at timestamptz not null default now()
 );
 
@@ -87,8 +90,11 @@ create policy mfa_required on public.known_devices as restrictive for all to aut
 
 -- ===== yabumi が登録を始めた認証アプリ（startMfaEnroll が service_role で書く）。記録に無い確認済みのものは、ジョブが外す =====
 create table public.mfa_known_factors (
-  factor_id uuid primary key,
+  -- Auth が認証アプリを消したら（削除・止める・退会）、この行も消える（最後に合ったカウンタを残さない）
+  factor_id uuid primary key references auth.mfa_factors (id) on delete cascade,
   user_id uuid not null references auth.users (id) on delete cascade,
+  -- 最後に合った 6 桁のカウンタ（30 秒ごとの番号）。これ以下のカウンタの 6 桁は、合わないものとして扱う（使い回させない。読み直しの指摘 N2）
+  last_counter bigint,
   created_at timestamptz not null default now()
 );
 
@@ -182,7 +188,7 @@ revoke all on function private.mfa_totp(text, bigint) from public, anon, authent
 -- status:
 -- - locked: 止めている（locked_until まで）
 -- - wrong: どの認証アプリの 6 桁とも違った。数える。この回で止めたら newly_locked = true（Server Action がその場でメールを送る）
--- - unavailable: 鍵の形が変わっていて確かめられない（数えない。ジョブが運営者に知らせる）
+-- - unavailable: 鍵の形が変わっていて、読める鍵が 1 つも無い（数えない。ジョブが運営者に知らせる）。読める鍵で比べて違ったなら wrong
 -- - ok: 合った。その回の通行券を置き、合った認証アプリ（factor_id）と通行券の番号（pass_id）を返す
 -- 前後 1 つずつ（30 秒ずつ）の数字も合っているとみなす（Supabase の Auth と同じ）
 create or replace function public.mfa_attempt(p_user_id uuid, p_session_id uuid, p_factor_ids uuid[], p_code text)
@@ -199,6 +205,8 @@ declare
   f record;
   v_match uuid;
   v_unreadable boolean := false;
+  v_checked boolean := false;
+  v_match_counter bigint;
   v_pass bigint;
   v_newly boolean := false;
 begin
@@ -217,25 +225,33 @@ begin
     g.pass_day_count := 0;
   end if;
 
+  -- yabumi から登録した認証アプリ（mfa_known_factors）だけ。Auth の API で直接登録したものでは、yabumi からも aal2 にしない
   for f in
-    select mf.id, mf.secret from auth.mfa_factors mf
+    select mf.id, mf.secret, k.last_counter from auth.mfa_factors mf
+    join public.mfa_known_factors k on k.factor_id = mf.id and k.user_id = mf.user_id
     where mf.user_id = p_user_id and mf.id = any (coalesce(p_factor_ids, '{}')) and mf.factor_type = 'totp'
     order by mf.created_at
+    for update of k
   loop
     if private.mfa_base32_decode(f.secret) is null then
       v_unreadable := true;
       continue;
     end if;
+    v_checked := true;
     for k in -1 .. 1 loop
+      -- 前に合ったカウンタ以下は使わせない
+      continue when f.last_counter is not null and v_counter + k <= f.last_counter;
       if private.mfa_totp(f.secret, v_counter + k) = p_code then
         v_match := f.id;
+        v_match_counter := v_counter + k;
         exit;
       end if;
     end loop;
     exit when v_match is not null;
   end loop;
 
-  if v_match is null and v_unreadable then
+  -- 確かめられない（読める鍵が 1 つも無い）ときだけ、数えずに断る。読める鍵で比べて違ったなら、ほかの鍵が読めなくても数える
+  if v_match is null and v_unreadable and not v_checked then
     update public.mfa_guard m
       set count_day = g.count_day, fail_day_count = g.fail_day_count, pass_day_count = g.pass_day_count, updated_at = now()
       where m.user_id = p_user_id;
@@ -277,6 +293,7 @@ begin
     return query select 'locked'::text, null::uuid, null::bigint, g.locked_until, false, 'daily'::text;
     return;
   end if;
+  update public.mfa_known_factors k set last_counter = v_match_counter where k.factor_id = v_match;
   insert into public.mfa_passes (user_id, session_id, expires_at)
     values (p_user_id, p_session_id, now() + interval '60 seconds')
     returning id into v_pass;
@@ -316,27 +333,51 @@ revoke all on function private.mfa_lock_direct(uuid, uuid) from public, anon, au
 grant execute on function private.mfa_lock_direct(uuid, uuid) to supabase_auth_admin;
 
 -- ===== Auth の verify のあと（Server Action が呼ぶ。どう終わっても呼ぶ） =====
--- 通行券を消す。yabumi の verify が通らなかったのに通行券が使われていたら、同じ session から別に 6 桁が送られて aal2 が出ている。
--- その session をその場で消し（ログアウトさせる）、15 分止め、メールを待ちにして true を返す（二重の守り。2026-12-13 の読み直しの指摘 H1）
+-- その回を片付け済みにし、同じ session の回がすべて片付いたら、まとめて判断する（読み直しの指摘 N3）:
+-- 使われた通行券の数が、verify が通った回の数より多ければ、同じ session から yabumi の手順の外で 6 桁が送られて aal2 が出ている。
+-- その session をその場で消し（ログアウトさせる）、15 分止め、メールを待ちにして true を返す（二重の守り。読み直しの指摘 H1）。
+-- 回ごとに「自分の通行券が使われたか」で判断しないのは、hook がどの回の verify かを知らず、同じ session の 2 つのタブでは、
+-- 別の回の通行券を使うことがあるため（B が A の通行券を使い、A の verify が失敗すると、本人を止めてしまう）。数で突き合わせれば、どの回が使ったかによらない
+-- session を消せなくても（ロックの待ちなど）、止める記録とメールの待ちは残す（読み直しの指摘 N4。ジョブが 5 分ごとに消す）
 create or replace function public.mfa_pass_end(p_pass_id bigint, p_ok boolean)
 returns boolean
 language plpgsql
 security definer
 set search_path = ''
+set lock_timeout = '3s'
 as $$
 declare
   p public.mfa_passes%rowtype;
+  v_open integer;
+  v_consumed integer;
+  v_ok integer;
 begin
-  select * into p from public.mfa_passes x where x.id = p_pass_id for update;
-  if not found then
+  select * into p from public.mfa_passes x where x.id = p_pass_id;
+  if not found or p.ended_at is not null then
     return false;
   end if;
-  delete from public.mfa_passes x where x.id = p_pass_id;
-  if coalesce(p_ok, false) or p.consumed_at is null then
+  -- 同じ session の回をまとめて押さえ、1 つずつ判断する
+  perform 1 from public.mfa_passes x where x.user_id = p.user_id and x.session_id = p.session_id for update;
+  update public.mfa_passes x set ended_at = now(), ended_ok = coalesce(p_ok, false) where x.id = p_pass_id;
+  select count(*) filter (where x.ended_at is null),
+         count(*) filter (where x.consumed_at is not null),
+         count(*) filter (where x.ended_ok)
+    into v_open, v_consumed, v_ok
+    from public.mfa_passes x where x.user_id = p.user_id and x.session_id = p.session_id;
+  -- まだ確かめている回がある。最後に片付ける回が判断する
+  if v_open > 0 then
+    return false;
+  end if;
+  delete from public.mfa_passes x where x.user_id = p.user_id and x.session_id = p.session_id;
+  if v_consumed <= v_ok then
     return false;
   end if;
   perform private.mfa_lock_direct(p.user_id, p.session_id);
-  delete from auth.sessions s where s.id = p.session_id;
+  begin
+    delete from auth.sessions s where s.id = p.session_id;
+  exception when others then
+    raise warning 'mfa_pass_end: session could not be deleted now; the job will delete it';
+  end;
   return true;
 end;
 $$;
@@ -461,7 +502,7 @@ $$;
 -- 倒し方（2026-12-13 PM の決定。読み直しの指摘 M1 で、aal2 を出すときは確かめられなければ下げるようにした）:
 -- - 6 桁で aal2 に上がるトークン（totp）以外（パスワードのログイン・更新など）は、必ず出す（ここで壊れても、全員がログインできなくならない）。
 --   ただし aal2 のトークンは、悪い session なら aal1 に下げ、調べるのに失敗したときも aal1 に下げる（aal1 はエラーでもそのまま出す）
--- - totp は、その session の、使っていない・切れていない通行券があれば 1 つ使い切って出す。無ければ aal1 に下げて出し（止める）、調べるのに失敗したら出さない（403）
+-- - totp は、その session の、使っていない・切れていない通行券（片付け済みなら verify が通った回の分）があれば 1 つ使い切って出す。無ければ aal1 に下げて出し（止める）、調べるのに失敗したら出さない（403）
 -- Supabase の決まりで security definer にしない（supabase_auth_admin の権限で動く）
 create or replace function private.mfa_token_hook(event jsonb)
 returns jsonb
@@ -492,11 +533,14 @@ begin
     v_sid := (v_claims ->> 'session_id')::uuid;
     select m.locked_until into v_locked from public.mfa_guard m where m.user_id = v_uid;
     if v_sid is not null and (v_locked is null or v_locked <= now()) then
+      -- 使っていない・切れていない通行券。片付け済みのものは、verify が通った回の分だけ（2 つのタブで、
+      -- 先に通った回が別の回の通行券を使ったとき、その回の通行券を残りの回が使う）。mfa_pass_end が押さえている間は待つ
       select x.id into v_pass from public.mfa_passes x
         where x.user_id = v_uid and x.session_id = v_sid and x.consumed_at is null and x.expires_at > now()
+          and (x.ended_at is null or x.ended_ok)
         order by x.id
         limit 1
-        for update skip locked;
+        for update;
       if v_pass is not null then
         update public.mfa_passes x set consumed_at = now() where x.id = v_pass;
         return jsonb_build_object('claims', v_claims);

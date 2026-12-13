@@ -428,7 +428,9 @@ describe("有効にする・止める（Server Actions）", () => {
     const verifiedTwo = (two?.factors ?? []).filter((f) => f.status === "verified");
     expect(verifiedTwo.map((f) => f.friendly_name).sort()).toEqual(["認証アプリ 1", "認証アプリ 2"]);
     expect(await startMfaEnroll()).toEqual({ ok: false, error: "認証アプリは 2 つまで登録できます。" });
-    // ログインの 6 桁は、どちらのアプリの数字でも通る（1 つめで違えば 2 つめで確かめる）
+    // ログインの 6 桁は、どちらのアプリの数字でも通る（1 つめで違えば 2 つめで確かめる）。
+    // 2 つめの 6 桁は追加のときに使ったので、次の 30 秒を待つ（一度通った 6 桁は使い回せない）
+    await nextWindow();
     const login = new FormData();
     login.set("code", totpCode(second.secret));
     login.set("next", "/projects");

@@ -1482,16 +1482,19 @@ export type Database = {
         Row: {
           created_at: string
           factor_id: string
+          last_counter: number | null
           user_id: string
         }
         Insert: {
           created_at?: string
           factor_id: string
+          last_counter?: number | null
           user_id: string
         }
         Update: {
           created_at?: string
           factor_id?: string
+          last_counter?: number | null
           user_id?: string
         }
         Relationships: []
@@ -1500,6 +1503,8 @@ export type Database = {
         Row: {
           consumed_at: string | null
           created_at: string
+          ended_at: string | null
+          ended_ok: boolean | null
           expires_at: string
           id: number
           session_id: string
@@ -1508,6 +1513,8 @@ export type Database = {
         Insert: {
           consumed_at?: string | null
           created_at?: string
+          ended_at?: string | null
+          ended_ok?: boolean | null
           expires_at: string
           id?: never
           session_id: string
@@ -1516,6 +1523,8 @@ export type Database = {
         Update: {
           consumed_at?: string | null
           created_at?: string
+          ended_at?: string | null
+          ended_ok?: boolean | null
           expires_at?: string
           id?: never
           session_id?: string

@@ -1,9 +1,9 @@
 // 2 段階認証の補強（docs/architecture.md の 4.86。supabase/migrations/20261213100000_mfa_hardening.sql）。
 // ローカルの Supabase に本物の利用者と session を作り、DB の中の 6 桁の確かめ（mfa_attempt）・通行券・Auth の hook（private.mfa_token_hook）・
 // 5 分ごとのジョブを確かめる
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { aalOf, registerFactor, sessionIdOf, verifyLikeYabumi } from "./helpers/mfa";
+import { aalOf, forgetCounter, registerFactor, sessionIdOf, verifyLikeYabumi } from "./helpers/mfa";
 import { adminClient, anonClient, clientOf, deleteUser, signUpNewUser, type TestClient } from "./helpers/supabase";
 import { totpCode, wrongTotpCode } from "./helpers/totp";
 
@@ -141,6 +141,7 @@ describe("6 桁は DB の中で先に確かめ、合ったときだけ通行券�
 
   it("ほかの session の通行券では aal2 にならない", async () => {
     const attacker = await aal1Client(u.email);
+    await forgetCounter(u.factorId);
     const r = await attempt(u.userId, sessionIdOf(await accessToken(u.client)), [u.factorId], totpCode(u.secret));
     expect(r.status).toBe("ok");
     const { data, error } = await attacker.auth.mfa.challengeAndVerify({ factorId: u.factorId, code: totpCode(u.secret, Date.now() + 30_000) });
@@ -150,19 +151,62 @@ describe("6 桁は DB の中で先に確かめ、合ったときだけ通行券�
     await unlock(u.userId);
   });
 
-  it("同じ session で 2 つのタブから送っても、それぞれ aal2 になり、止めない", async () => {
+  it("同じ session の 2 つのタブ: B が A の通行券を使っても、両方 aal2 になり、止めない", async () => {
     const sid = sessionIdOf(await accessToken(u.client));
-    const a = await attempt(u.userId, sid, [u.factorId], totpCode(u.secret));
-    const b = await attempt(u.userId, sid, [u.factorId], totpCode(u.secret));
+    await forgetCounter(u.factorId);
+    // 2 つのタブで、続いた 30 秒の 6 桁をそれぞれ入れた
+    const a = await attempt(u.userId, sid, [u.factorId], totpCode(u.secret, Date.now(), 0));
+    const b = await attempt(u.userId, sid, [u.factorId], totpCode(u.secret, Date.now(), 1));
     expect([a.status, b.status]).toEqual(["ok", "ok"]);
-    for (const r of [a, b]) {
-      const { data, error } = await u.client.auth.mfa.challengeAndVerify({ factorId: u.factorId, code: totpCode(u.secret) });
-      expect(error).toBeNull();
-      expect(aalOf(data!.access_token)).toBe("aal2");
-      expect((await admin.rpc("mfa_pass_end", { p_pass_id: r.pass_id!, p_ok: true })).data).toBe(false);
-    }
+    // B の verify が先に動き、いちばん古い A の通行券を使う
+    const vb = await u.client.auth.mfa.challengeAndVerify({ factorId: u.factorId, code: totpCode(u.secret) });
+    expect(aalOf(vb.data!.access_token)).toBe("aal2");
+    expect((await admin.rpc("mfa_pass_end", { p_pass_id: b.pass_id!, p_ok: true })).data).toBe(false);
+    // A の verify は、片付け済みで通った B の通行券を使う
+    const va = await u.client.auth.mfa.challengeAndVerify({ factorId: u.factorId, code: totpCode(u.secret) });
+    expect(aalOf(va.data!.access_token)).toBe("aal2");
+    expect((await admin.rpc("mfa_pass_end", { p_pass_id: a.pass_id!, p_ok: true })).data).toBe(false);
     expect((await guardOf(u.userId))?.locked_until).toBeNull();
     expect(await passesOf(u.userId)).toHaveLength(0);
+  });
+
+  it("同じ session の 2 つのタブ: B が A の通行券を使い、A の verify が失敗しても、本人を止めない", async () => {
+    const sid = sessionIdOf(await accessToken(u.client));
+    await forgetCounter(u.factorId);
+    const a = await attempt(u.userId, sid, [u.factorId], totpCode(u.secret, Date.now(), 0));
+    const b = await attempt(u.userId, sid, [u.factorId], totpCode(u.secret, Date.now(), 1));
+    const vb = await u.client.auth.mfa.challengeAndVerify({ factorId: u.factorId, code: totpCode(u.secret) });
+    expect(vb.error).toBeNull();
+    expect((await admin.rpc("mfa_pass_end", { p_pass_id: b.pass_id!, p_ok: true })).data).toBe(false);
+    // A の Auth の verify は失敗した（使われた通行券は 1、通った回も 1 なので、ほかから使われてはいない）
+    expect((await admin.rpc("mfa_pass_end", { p_pass_id: a.pass_id!, p_ok: false })).data).toBe(false);
+    expect((await guardOf(u.userId))?.locked_until).toBeNull();
+    expect((await u.client.from("projects").select("id")).status).toBe(200);
+    expect(await passesOf(u.userId)).toHaveLength(0);
+  });
+
+  it("一度通った 6 桁は、もう一度使えない（同じカウンタ・前のカウンタ）", async () => {
+    const sid = sessionIdOf(await accessToken(u.client));
+    await forgetCounter(u.factorId);
+    const code = totpCode(u.secret);
+    const first = await attempt(u.userId, sid, [u.factorId], code);
+    expect(first.status).toBe("ok");
+    await admin.rpc("mfa_pass_end", { p_pass_id: first.pass_id!, p_ok: true });
+    expect((await attempt(u.userId, sid, [u.factorId], code)).status).toBe("wrong");
+    expect((await attempt(u.userId, sid, [u.factorId], totpCode(u.secret, Date.now(), -1))).status).toBe("wrong");
+    await unlock(u.userId);
+    await admin.from("mfa_guard").update({ fail_streak: 0, fail_day_count: 0 }).eq("user_id", u.userId);
+  });
+
+  it("Auth の API で直接登録した認証アプリの 6 桁は、yabumi からも通さない", async () => {
+    const { data: f, error } = await u.client.auth.mfa.enroll({ factorType: "totp", friendlyName: "直接" });
+    if (error) throw error;
+    const r = await attempt(u.userId, sessionIdOf(await accessToken(u.client)), [f.id], totpCode(f.totp.secret));
+    expect(r.status).toBe("wrong");
+    expect(await passesOf(u.userId)).toHaveLength(0);
+    await u.client.auth.mfa.unenroll({ factorId: f.id });
+    await unlock(u.userId);
+    await admin.from("mfa_guard").update({ fail_streak: 0, fail_day_count: 0 }).eq("user_id", u.userId);
   });
 
   it("Auth の API を直接呼んで当てても aal1 のまま。15 分止め、メールを待ちにし、その session は更新しても aal1・DB は 401・ジョブがログアウトさせる", async () => {
@@ -198,6 +242,7 @@ describe("6 桁は DB の中で先に確かめ、合ったときだけ通行券�
 describe("二重の守り: yabumi の verify が通らなかったのに、その回の通行券が使われていた", () => {
   it("その session をその場で消し、DB はその aal2 を断り、15 分止めてメールを待ちにする", async () => {
     const v = await mfaUser();
+    await forgetCounter(v.factorId);
     const r = await attempt(v.userId, sessionIdOf(await accessToken(v.client)), [v.factorId], totpCode(v.secret));
     expect(r.status).toBe("ok");
     // 同じ session から、yabumi の手順の外で 6 桁が送られ、通行券が使われた
@@ -210,6 +255,26 @@ describe("二重の守り: yabumi の verify が通らなかったのに、そ�
     expect((await v.client.from("projects").select("id")).status).toBe(401);
     expect((await v.client.auth.refreshSession()).error).not.toBeNull();
     expect(await guardOf(v.userId)).toMatchObject({ lock_reason: "direct", lock_mail_pending: true });
+  }, 60_000);
+
+  it("session をその場で消せなくても（ロックの待ちなど）、止める記録とメールの待ちは残し、ジョブがあとで消す", async () => {
+    const v = await mfaUser();
+    await forgetCounter(v.factorId);
+    const sid = sessionIdOf(await accessToken(v.client));
+    const r = await attempt(v.userId, sid, [v.factorId], totpCode(v.secret));
+    await v.client.auth.mfa.challengeAndVerify({ factorId: v.factorId, code: totpCode(v.secret) });
+    // ほかの接続が、その session の行を 6 秒押さえる（mfa_pass_end は 3 秒で待つのをやめる）
+    const holder = spawn("docker", ["exec", "supabase_db_yabumi", "psql", "-U", "postgres", "-At", "-c", `begin; select 1 from auth.sessions where id = '${sid}' for update; select pg_sleep(6); commit;`], { stdio: "ignore" });
+    const held = new Promise((resolve) => holder.on("exit", resolve));
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    expect((await admin.rpc("mfa_pass_end", { p_pass_id: r.pass_id!, p_ok: false })).data).toBe(true);
+    expect(await guardOf(v.userId)).toMatchObject({ lock_reason: "direct", lock_mail_pending: true });
+    const { data: poisoned } = await admin.from("mfa_poisoned_sessions").select("session_id").eq("session_id", sid);
+    expect(poisoned).toHaveLength(1);
+    expect(psql(`select count(*) from auth.sessions where id = '${sid}';`)).toBe("1");
+    await held;
+    await runSecurityJob(admin, quietJob);
+    expect(psql(`select count(*) from auth.sessions where id = '${sid}';`)).toBe("0");
   }, 60_000);
 });
 
@@ -235,6 +300,7 @@ describe("6 桁の失敗の数え方（mfa_attempt）", () => {
     const u = await mfaUser();
     const sid = sessionIdOf(await accessToken(u.client));
     for (let i = 1; i <= 4; i++) expect(await attempt(u.userId, sid, [u.factorId], wrongTotpCode(u.secret))).toMatchObject({ status: "wrong", newly_locked: false });
+    await forgetCounter(u.factorId);
     const ok = await attempt(u.userId, sid, [u.factorId], totpCode(u.secret));
     expect(ok.status).toBe("ok");
     await admin.rpc("mfa_pass_end", { p_pass_id: ok.pass_id!, p_ok: false });
@@ -278,6 +344,7 @@ describe("6 桁の失敗の数え方（mfa_attempt）", () => {
     const u = await mfaUser();
     const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
     await admin.from("mfa_guard").update({ count_day: today, pass_day_count: 30 }).eq("user_id", u.userId);
+    await forgetCounter(u.factorId);
     const r = await attempt(u.userId, sessionIdOf(await accessToken(u.client)), [u.factorId], totpCode(u.secret));
     expect(r).toMatchObject({ status: "locked", reason: "daily" });
     expect(await passesOf(u.userId)).toHaveLength(0);
@@ -299,6 +366,17 @@ describe("6 桁の失敗の数え方（mfa_attempt）", () => {
     } finally {
       psql(`update auth.mfa_factors set secret = '${u.secret}' where id = '${u.factorId}';`);
     }
+  }, 60_000);
+
+  it("認証アプリが 2 つで片方の鍵だけ形が違うときは、読める鍵で比べて違えば数える", async () => {
+    const u = await mfaUser();
+    const { data: f2, error } = await u.client.auth.mfa.enroll({ factorType: "totp", friendlyName: "予備" });
+    if (error) throw error;
+    await registerFactor(u.userId, f2.id);
+    psql(`update auth.mfa_factors set secret = '{"key_id":"test","data":"x"}' where id = '${f2.id}';`);
+    const r = await attempt(u.userId, sessionIdOf(await accessToken(u.client)), [u.factorId, f2.id], wrongTotpCode(u.secret));
+    expect(r.status).toBe("wrong");
+    expect((await guardOf(u.userId))?.fail_streak).toBe(1);
   }, 60_000);
 
   it("引数がおかしいとき（6 桁でない）はエラー", async () => {
@@ -348,6 +426,16 @@ describe("yabumi を通さずに登録した認証アプリ", () => {
     expect(result.factors).toBeGreaterThanOrEqual(1);
     const { data: factors } = await admin.auth.admin.mfa.listFactors({ userId: u.userId });
     expect(factors?.factors ?? []).toHaveLength(0);
+  }, 60_000);
+
+  it("認証アプリを消すと、記録（最後に合ったカウンタ）も一緒に消える", async () => {
+    const u = await mfaUser();
+    const { data: before } = await admin.from("mfa_known_factors").select("last_counter").eq("factor_id", u.factorId);
+    expect(before?.[0]?.last_counter).not.toBeNull();
+    const { error } = await admin.auth.admin.mfa.deleteFactor({ id: u.factorId, userId: u.userId });
+    expect(error).toBeNull();
+    const { data: after } = await admin.from("mfa_known_factors").select("factor_id").eq("factor_id", u.factorId);
+    expect(after).toEqual([]);
   }, 60_000);
 
   it("yabumi から登録した認証アプリは外さない", async () => {

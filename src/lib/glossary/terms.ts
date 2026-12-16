@@ -199,6 +199,20 @@ export const glossary = {
     summary: "App Store や Google Play の、アプリの紹介ページ。ここからダウンロードされます（宣伝するものがアプリのとき）。",
     related: ["ownedMedia", "campaignLink"],
   },
+  trafficSource: {
+    label: "流入元",
+    reading: "りゅうにゅうもと",
+    summary:
+      "人がどこから来たか。アプリなら、ストアの検索・おすすめ・リンクなどに分かれます。検索が多ければ、ストアに載せた名前や説明が効いています。リンクが多ければ、SNS やサイトでの紹介が効いています。",
+    example: "例: 30 日間の DL が 40 件。検索から 25 件、リンクから 10 件。リンクのうち 6 件は、yabumi の短縮リンクから。",
+    related: ["storeBrowse", "storeListing", "shortLink"],
+  },
+  storeBrowse: {
+    label: "ストアのおすすめ",
+    summary:
+      "ストアの中を見て回るうちに、見つけてもらうこと。ストアの特集やランキングなどです。検索とちがい、名前を知らない人にも届きます。",
+    related: ["trafficSource", "storeListing"],
+  },
   shortLink: {
     label: "短縮リンク",
     summary:
@@ -560,7 +574,7 @@ export const GLOSSARY_CATEGORIES: GlossaryCategory[] = [
   { id: "posting", label: "発信のしかた", note: "何を、どんな口調で投稿するか", cover: "contentPillar", keys: ["contentPillar", "concept", "harm", "story", "toneAndManner", "hashtag", "buildInPublic", "ugc", "save", "share", "repost", "quote", "mention", "pin", "carousel", "variable"] },
   { id: "media", label: "メディアと広告", note: "自分の場所・口コミ・広告の使い分け", cover: "tripleMedia", keys: ["tripleMedia", "ownedMedia", "earnedMedia", "paidMedia", "organicVsAds", "seoVsSns", "ownedAudience", "newsletter"] },
   { id: "sns", label: "SNS ごと", note: "SNS ごとの特徴と、つなぐときの準備", cover: "snsTraits", keys: ["snsTraits", "proAccount", "facebookPage", "payPerUse", "follower", "algorithm", "recommended", "feed", "reels", "stories", "shorts", "topic", "insight"] },
-  { id: "tech", label: "リンクと技術", note: "短縮リンクと、自分のドメインの設定の言葉", cover: "shortLink", keys: ["shortLink", "campaignLink", "storeListing", "dns", "cname", "subdomain"] },
+  { id: "tech", label: "リンクと技術", note: "短縮リンクと、自分のドメインの設定の言葉", cover: "shortLink", keys: ["shortLink", "campaignLink", "storeListing", "trafficSource", "storeBrowse", "dns", "cname", "subdomain"] },
 ];
 
 export function isGlossaryKey(k: string): k is GlossaryKey {

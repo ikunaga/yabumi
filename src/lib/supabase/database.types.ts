@@ -317,6 +317,7 @@ export type Database = {
           owner_id: string
           project_id: string
           request_id: string
+          sources_backfilled_before: string | null
           status: string
           updated_at: string
         }
@@ -329,6 +330,7 @@ export type Database = {
           owner_id: string
           project_id: string
           request_id: string
+          sources_backfilled_before?: string | null
           status?: string
           updated_at?: string
         }
@@ -341,6 +343,7 @@ export type Database = {
           owner_id?: string
           project_id?: string
           request_id?: string
+          sources_backfilled_before?: string | null
           status?: string
           updated_at?: string
         }

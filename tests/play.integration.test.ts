@@ -24,6 +24,8 @@ const today = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" })
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 let saEmail = "";
+let dlInstances = [{ id: "i-dl", processingDate: recent(2) }];
+const failOld = new Set<number>();
 
 // Google・Apple の偽物
 const fakeFetch = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
@@ -68,7 +70,15 @@ const fakeFetch = vi.fn(async (input: string | URL | Request, init?: RequestInit
   if (url.includes("/analyticsReportRequests/req-1/reports") && url.includes("APP_STORE_COMMERCE")) {
     return json({ data: [{ id: "r-dl-std", attributes: { name: "App Downloads Standard" } }, { id: "r-dl", attributes: { name: "App Downloads Detailed" } }] });
   }
-  if (url.includes("/analyticsReports/r-dl/instances")) return json({ data: [{ id: "i-dl", attributes: { processingDate: recent(2) } }] });
+  if (url.includes("/analyticsReports/r-dl/instances")) return json({ data: dlInstances.map((i) => ({ id: i.id, attributes: { processingDate: i.processingDate } })) });
+  // さかのぼりで読む古い回（i-old-<n> は recent(n + 1) の日の分）。failOld の回は Apple がエラーを返す
+  const old = /\/analyticsReportInstances\/i-old-(\d+)\/segments/.exec(url);
+  if (old) return failOld.has(Number(old[1])) ? json({ errors: [{ status: "429" }] }, 429) : json({ data: [{ id: `s-old-${old[1]}`, attributes: { url: `https://apple.example/old-${old[1]}.gz` } }] });
+  const oldTsv = /^https:\/\/apple\.example\/old-(\d+)\.gz$/.exec(url);
+  if (oldTsv) {
+    const day = recent(Number(oldTsv[1]) + 1);
+    return new Response(gzipSync(Buffer.from(`Date\tDownload Type\tSource Type\tCampaign\tCounts\n${day}\tFirst-time Download\tApp Store search\t\t5\n`)));
+  }
   if (url.includes("/analyticsReportInstances/i-dl/segments")) return json({ data: [{ id: "s-dl", attributes: { url: "https://apple.example/dl.gz" } }] });
   if (url === "https://apple.example/dl.gz") {
     const tsv = [
@@ -137,9 +147,11 @@ describe("Google Play", () => {
     expect(await verifyPlay(admin, aliceId, projectId, "pubsite_prod_rev_0123", "com.ex.app", deps)).toMatch(/読めました/);
     const { data } = await alice.from("store_daily").select("day, values").eq("project_id", projectId).eq("source", "google_play").order("day");
     expect(data).toEqual([
-      { day: recent(10), values: { downloads: 2, uninstalls: 0, page_views: 0, store_acquisitions: 0 } },
-      // 流入元は、yabumi のリンクの分だけ（検索語やほかの UTM は預からない）。Google が「Other」にまとめた分は other
-      { day: recent(3), values: { downloads: 6, uninstalls: 0, page_views: 70, store_acquisitions: 0, utm: { by_source: { x: 4, threads: 2 }, by_campaign: { abc123: 4 }, other: 3 } } },
+      // 流入元のレポートを読めた月の日には、獲得が 0 でも空の内訳を置く（recent(10) が前の月なら、その月のレポートは無い）
+      { day: recent(10), values: { downloads: 2, uninstalls: 0, page_views: 0, store_acquisitions: 0, ...(recent(10).slice(0, 7) === recent(3).slice(0, 7) ? { traffic: {} } : {}) } },
+      // 流入元は、yabumi のリンクの分だけ（検索語やほかの UTM は預からない）。Google が「Other」にまとめた分は other。
+      // 流入元ごとの内訳（traffic）は、検索とほかのリンクも含めた獲得の数（検索語は預からない）
+      { day: recent(3), values: { downloads: 6, uninstalls: 0, page_views: 70, store_acquisitions: 0, utm: { by_source: { x: 4, threads: 2 }, by_campaign: { abc123: 4 }, other: 3 }, traffic: { search: 7, link: 14 } } },
     ]);
     expect((await bob.from("store_daily").select("day").eq("project_id", projectId)).data).toEqual([]);
   });
@@ -177,8 +189,43 @@ describe("App Store のストアのページの閲覧数", () => {
     expect(data).toEqual([{ day: recent(3), values: { page_views: 25, impressions: 300 } }]);
     // 同じ依頼で、Apple が数えた yabumi のキャンペーンごとのはじめてのダウンロード（ほかの ct・再ダウンロード・検索は数えない）を別の行に
     const { data: campaigns } = await alice.from("store_daily").select("day, values").eq("project_id", projectId).eq("source", "app_store_campaigns");
-    expect(campaigns).toEqual([{ day: recent(3), values: { by_source: { x: 8 }, by_campaign: { abc123: 8 } } }]);
+    // 同じ回の、流入元ごとのはじめてのダウンロード（by_source_type）も同じ行に
+    expect(campaigns).toEqual([{ day: recent(3), values: { by_source: { x: 8 }, by_campaign: { abc123: 8 }, by_source_type: { link: 15, search: 40 } } }]);
     expect((await bob.from("store_daily").select("day").eq("project_id", projectId).eq("source", "app_store_campaigns")).data).toEqual([]);
+  });
+
+  it("流入元のさかのぼり: 14 日より前の回を 1 回に 5 つまで新しい順に読み、どこまで読んだかを残す。Apple がエラーなら次に続ける", async () => {
+    const olds = [20, 21, 22, 23, 24, 25, 26, 70].map((n) => ({ id: `i-old-${n}`, processingDate: recent(n) }));
+    dlInstances = [{ id: "i-dl", processingDate: recent(2) }, ...olds];
+    const oldDays = async () =>
+      ((await alice.from("store_daily").select("day, values").eq("project_id", projectId).eq("source", "app_store_campaigns").lt("day", recent(14)).order("day", { ascending: false })).data ?? []).map((r) => r.day);
+    const backfilled = async () => (await admin.from("app_store_report_requests").select("sources_backfilled_before").eq("project_id", projectId).single()).data!.sources_backfilled_before;
+    const load = async () => (await admin.from("app_store_report_requests").select("*").eq("project_id", projectId).single()).data!;
+    try {
+      // 1 回目: 新しい順に 5 つ（20〜24 日前の回 → 21〜25 日前の分）。60 日より前の回は読まない
+      failOld.add(26);
+      await importAppStoreViews(admin, await load(), deps);
+      expect(await oldDays()).toEqual([20, 21, 22, 23, 24].map((n) => recent(n + 1)));
+      expect(await backfilled()).toBe(recent(24));
+      // 2 回目: 26 日前の回で Apple がエラー → その日のさかのぼりはやめる（取り込みは失敗にしない）
+      expect((await importAppStoreViews(admin, await load(), deps)).result).not.toBe("failed");
+      expect((await load()).status).toBe("ok");
+      expect(await backfilled()).toBe(recent(25));
+      // 3 回目: エラーが直れば続きから読み、読み終えたら何も読まない
+      failOld.clear();
+      await importAppStoreViews(admin, await load(), deps);
+      expect(await backfilled()).toBe(recent(26));
+      expect(await oldDays()).toHaveLength(7);
+      const { data } = await alice.from("store_daily").select("values").eq("project_id", projectId).eq("source", "app_store_campaigns").eq("day", recent(27)).single();
+      expect(data!.values).toEqual({ by_source: {}, by_campaign: {}, by_source_type: { search: 5 } });
+      const calls = vi.mocked(fakeFetch).mock.calls.length;
+      await importAppStoreViews(admin, await load(), deps);
+      expect(vi.mocked(fakeFetch).mock.calls.slice(calls).some(([u]) => String(u).includes("i-old-"))).toBe(false);
+    } finally {
+      dlInstances = [{ id: "i-dl", processingDate: recent(2) }];
+      failOld.clear();
+      await admin.from("store_daily").delete().eq("project_id", projectId).eq("source", "app_store_campaigns").lt("day", recent(14));
+    }
   });
 
   it("週ごとの合計: ダウンロードは App Store と Google Play、ページの閲覧は両方の合計", async () => {

@@ -3,7 +3,7 @@ import type { CredentialKeys } from "@/lib/crypto/credential-cipher";
 import { notifyOperatorOnce, type OperatorNotifyDeps } from "@/lib/notify/operator";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { appleIdFromUrl, StoreApiError, type AscCredential } from "./app-store";
-import { ensureOngoingRequest, listCampaignInstances, listDailyInstances, readInstance, readInstanceTsv, summarizeCampaigns } from "./app-store-analytics";
+import { ensureOngoingRequest, listCampaignInstances, listDailyInstances, readInstance, readInstanceTsv, summarizeCampaigns, summarizeSourceTypes } from "./app-store-analytics";
 import {
   createServiceAccount,
   decodeCsv,
@@ -12,6 +12,7 @@ import {
   impersonate,
   installsObject,
   parseCsvWithHeader,
+  summarizePlayTraffic,
   summarizePlayUtm,
   trafficSourceObject,
   type PlayUtmDay,
@@ -26,6 +27,7 @@ import {
   type ManagerKey,
 } from "./google";
 import { openStoredCredential, withoutProjectJoin } from "./store";
+import type { SourceCounts } from "@/lib/metrics/download-sources";
 import { SNS_KEYS } from "@/lib/sns";
 import { LEGAL } from "@/lib/legal/info";
 
@@ -179,6 +181,8 @@ export async function importPlay(admin: Admin, row: PlayRow, deps: GoogleDeps = 
     const perf: Record<string, string>[] = [];
     // 流入元（yabumi の短縮リンクの UTM ごと。数字の段 3）。ない月はとばし、形が違えばその月の日に「読めなかった」の印を付ける
     const utmDays: Record<string, PlayUtmDay> = {};
+    const trafficDays: Record<string, SourceCounts> = {};
+    const trafficMonths: string[] = [];
     const unreadableMonths: string[] = [];
     for (const m of months(now)) {
       const a = await downloadObject(token, row.bucket, installsObject(row.package_name, m), deps.fetch);
@@ -191,11 +195,20 @@ export async function importPlay(admin: Admin, row: PlayRow, deps: GoogleDeps = 
         const utm = summarizePlayUtm(rows, header, UTM_SOURCES);
         if (utm.readable) Object.assign(utmDays, utm.days);
         else unreadableMonths.push(`${m.slice(0, 4)}-${m.slice(4)}`);
+        // 流入元（検索・おすすめ・外のリンク）ごとの内訳。読めない月は内訳を置かない（画面は「まだ届いていない」と同じ扱い）
+        const traffic = summarizePlayTraffic(rows, header);
+        if (traffic.readable) {
+          Object.assign(trafficDays, traffic.days);
+          trafficMonths.push(`${m.slice(0, 4)}-${m.slice(4)}`);
+        }
       }
     }
     const since = new Date(now.getTime() - 60 * 86_400_000).toISOString().slice(0, 10);
     const summary = summarizePlay(installs, perf);
     for (const [d, utm] of Object.entries(utmDays)) (summary[d] ??= { downloads: 0, uninstalls: 0, page_views: 0, store_acquisitions: 0 }).utm = utm;
+    for (const [d, traffic] of Object.entries(trafficDays)) (summary[d] ??= { downloads: 0, uninstalls: 0, page_views: 0, store_acquisitions: 0 }).traffic = traffic;
+    // 流入元のレポートを読めた月の、獲得が 0 の日にも空の内訳を置く（届いた日と、まだ届いていない日を分けるため）
+    for (const [d, v] of Object.entries(summary)) if (!v.traffic && trafficMonths.includes(d.slice(0, 7))) v.traffic = {};
     for (const [d, v] of Object.entries(summary)) if (unreadableMonths.includes(d.slice(0, 7))) v.utm_unreadable = true;
     const days = Object.entries(summary).filter(([d]) => d >= since);
     if (days.length) {
@@ -282,29 +295,62 @@ export async function importAppStoreViews(admin: Admin, row: ViewsRow, deps: Goo
   }
 }
 
-// Apple が数えた、yabumi のキャンペーンリンク（ct）ごとのはじめてのダウンロード（数字の段 5。App Store Downloads の Detailed）。
+// Apple が数えた、yabumi のキャンペーンリンク（ct）ごとのはじめてのダウンロード（数字の段 5。App Store Downloads の Detailed）と、
+// 同じ回の流入元（Source Type）ごとのはじめてのダウンロード（by_source_type。2026-12-16 オーナーの依頼）。
 // Detailed は遅れて届き、あとの回で直ることがあるので、直近 14 日の回のうち新しい 7 つを毎日読み直し、古い順に上書きする。
-// 形が違う回は、その回の日（processingDate）に { unreadable: true } を入れて、画面で「読めませんでした」と出す
+// 形が違う回は、その回の日（processingDate）に { unreadable: true } を入れて、画面で「読めませんでした」と出す。
+// さかのぼり: 直近 14 日より前、60 日までの回を、1 回の取り込みで新しい順に BACKFILL_PER_RUN まで読む。どこまで読んだかは
+// app_store_report_requests.sources_backfilled_before に残す（回の日とデータの日はずれ、数が 0 の日は行が残らないため）。
+// Apple がエラーや上限で返したら、その日のさかのぼりはやめて次の取り込みで続ける（直近の分の取り込みは止めない）
+export const BACKFILL_DAYS = 60;
+export const BACKFILL_PER_RUN = 5;
+
 export async function importAppStoreCampaigns(admin: Admin, row: ViewsRow, cred: AscCredential, deps: GoogleDeps = {}): Promise<number> {
   const now = deps.now?.() ?? new Date();
-  const since = new Date(now.getTime() - 14 * 86_400_000).toISOString().slice(0, 10);
-  const instances = (await listCampaignInstances(cred, row.request_id, since, 7, deps.fetch, now)).reverse();
-  for (const inst of instances) {
-    const { header, rows } = await readInstanceTsv(cred, inst.id, deps.fetch, now);
-    const result = summarizeCampaigns(rows, header, UTM_SOURCES);
-    const upserts = result.readable
-      ? Object.entries(result.days).map(([day, values]) => ({ day, values: values as unknown as Json }))
-      : header.length
-        ? [{ day: inst.processingDate, values: { unreadable: true } as Json }]
-        : [];
-    if (!upserts.length) continue;
-    const { error } = await admin.from("store_daily").upsert(
-      upserts.map((u) => ({ project_id: row.project_id, owner_id: row.owner_id, source: "app_store_campaigns", day: u.day, values: u.values })),
-      { onConflict: "project_id,source,day" },
-    );
-    if (error) throw error;
+  const ymd = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString().slice(0, 10);
+  const all = await listCampaignInstances(cred, row.request_id, ymd(BACKFILL_DAYS), BACKFILL_DAYS, deps.fetch, now);
+  const recent = all.filter((i) => i.processingDate >= ymd(14)).slice(0, 7);
+  for (const inst of [...recent].reverse()) await importCampaignInstance(admin, row, cred, inst, deps, now);
+
+  // 直近の分より前で、まだ読んでいない回（新しい順）
+  const oldestRecent = recent.length ? recent[recent.length - 1].processingDate : ymd(14);
+  const before = row.sources_backfilled_before && row.sources_backfilled_before < oldestRecent ? row.sources_backfilled_before : oldestRecent;
+  const todo = all.filter((i) => i.processingDate < before).slice(0, BACKFILL_PER_RUN);
+  let read = 0;
+  try {
+    for (const inst of todo) {
+      await importCampaignInstance(admin, row, cred, inst, deps, now);
+      const { error } = await admin.from("app_store_report_requests").update({ sources_backfilled_before: inst.processingDate }).eq("project_id", row.project_id);
+      if (error) throw error;
+      read++;
+    }
+  } catch (e) {
+    console.error("[app-store-campaigns] さかのぼりを次の取り込みに回します", e instanceof Error ? e.message : e);
   }
-  return instances.length;
+  return recent.length + read;
+}
+
+async function importCampaignInstance(admin: Admin, row: ViewsRow, cred: AscCredential, inst: { id: string; processingDate: string }, deps: GoogleDeps, now: Date): Promise<void> {
+  const { header, rows } = await readInstanceTsv(cred, inst.id, deps.fetch, now);
+  if (!header.length) return;
+  const campaigns = summarizeCampaigns(rows, header, UTM_SOURCES);
+  const types = summarizeSourceTypes(rows, header);
+  const values: Record<string, Record<string, unknown>> = {};
+  const day = (d: string) => (values[d] ??= campaigns.readable ? { by_source: {}, by_campaign: {} } : {});
+  for (const [d, v] of Object.entries(campaigns.days)) Object.assign(day(d), v);
+  if (types.readable) {
+    for (const [d, v] of Object.entries(types.days)) day(d).by_source_type = v;
+    // 同じ回のキャンペーンだけの日にも、空の内訳を置く（その日の内訳は 0）
+    for (const v of Object.values(values)) v.by_source_type ??= {};
+  }
+  if (!campaigns.readable) day(inst.processingDate).unreadable = true;
+  const upserts = Object.entries(values);
+  if (!upserts.length) return;
+  const { error } = await admin.from("store_daily").upsert(
+    upserts.map(([d, v]) => ({ project_id: row.project_id, owner_id: row.owner_id, source: "app_store_campaigns", day: d, values: v as unknown as Json })),
+    { onConflict: "project_id,source,day" },
+  );
+  if (error) throw error;
 }
 
 export async function removeAppStoreViews(admin: Admin, ownerId: string, projectId: string): Promise<void> {

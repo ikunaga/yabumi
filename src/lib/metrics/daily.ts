@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { arrivedUntil, type Daily } from "@/lib/overview/numbers";
 import type { PlayUtmRow } from "./play-utm";
+import { readSourceCounts, type DownloadSourceRow } from "./download-sources";
 import type { Database } from "@/lib/supabase/database.types";
 import { addDays, toYmd } from "@/lib/time";
 import { loadOutcomeData } from "@/lib/outcomes/merge";
@@ -39,6 +40,8 @@ export type DailyNumbers = {
   // Apple が数えた、yabumi のキャンペーンリンク（ct）ごとのはじめてのダウンロード（日ごと。数字の段 5）。other は使わない（0）
   appleCampaigns: PlayUtmRow[];
   appleCampaignsUnreadable: boolean;
+  // はじめてのダウンロードの、流入元（検索・おすすめ・リンク・ほかのアプリ）ごとの内訳（日ごと。ストアごと。download-sources.ts）
+  downloadSources: DownloadSourceRow[];
   // App Store のページの閲覧数のレポートを読んでいるか（Analytics Reports の依頼をしている印。キャンペーンもこの依頼で読む）
   appleReports: boolean;
 };
@@ -76,6 +79,11 @@ export async function loadDailyNumbers(supabase: SupabaseClient<Database>, proje
     appleCampaigns: rows.flatMap((r) => {
       const v = r.source === "app_store_campaigns" ? (r.values as { by_source?: Record<string, number>; by_campaign?: Record<string, number>; unreadable?: boolean } | null) : null;
       return v && !v.unreadable ? [{ day: r.day, by_source: v.by_source ?? {}, by_campaign: v.by_campaign ?? {}, other: 0 }] : [];
+    }),
+    downloadSources: rows.flatMap((r): DownloadSourceRow[] => {
+      const v = r.values as { by_source_type?: unknown; traffic?: unknown } | null;
+      const counts = r.source === "app_store_campaigns" ? readSourceCounts(v?.by_source_type) : r.source === "google_play" ? readSourceCounts(v?.traffic) : null;
+      return counts ? [{ day: r.day, store: r.source === "google_play" ? "google_play" : "app_store", counts }] : [];
     }),
     appleReports: rows.some((r) => r.source === "app_store_views" || r.source === "app_store_campaigns"),
     appleCampaignsUnreadable: rows.some((r) => r.source === "app_store_campaigns" && Boolean((r.values as { unreadable?: boolean } | null)?.unreadable)),

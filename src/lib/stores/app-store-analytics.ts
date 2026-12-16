@@ -1,5 +1,6 @@
 import { gunzipSync } from "node:zlib";
 import { ASC_API, ascJwt, parseTsv, StoreApiError, type AscCredential } from "./app-store";
+import type { SourceCounts, SourceKind } from "@/lib/metrics/download-sources";
 
 // App Store Connect の Analytics Reports（ストアのページの閲覧数。docs/architecture.md の 4.22）。
 // https://developer.apple.com/documentation/analytics-reports
@@ -118,6 +119,37 @@ export function summarizeCampaigns(rows: Record<string, string>[], header: strin
     const source = m[1].toLowerCase();
     d.by_source[source] = (d.by_source[source] ?? 0) + n;
     d.by_campaign[m[2]] = (d.by_campaign[m[2]] ?? 0) + n;
+  }
+  return { readable: true, days };
+}
+
+// ===== はじめてのダウンロードの流入元（Source Type）ごと（2026-12-16 オーナーの依頼） =====
+// 同じ Detailed の回の Source Type の列（https://developer.apple.com/documentation/analytics-reports/app-download の Glossary）。
+// 値: App Store search・App Store browse・Web referrer・App referrer・App Clip・Unavailable・Institutional purchase。
+// Detailed なので 5 人未満は省かれ、乱数が入る（内訳の合計は全体と合わないことがある）。Source Info（参照元のアプリ・サイト）は預からない
+const SOURCE_TYPE_KIND: [RegExp, SourceKind][] = [
+  [/search/i, "search"],
+  [/browse/i, "browse"],
+  [/web/i, "link"],
+  [/app ?referr|app ?clip/i, "app"],
+];
+
+// 要る列（Date・Download Type・Source Type・Counts）がなければ readable: false（キャンペーンの数は別に読む）
+export function summarizeSourceTypes(rows: Record<string, string>[], header: string[]): { readable: boolean; days: Record<string, SourceCounts> } {
+  const cols = header.map((h) => h.trim().toLowerCase());
+  if (!["date", "download type", "source type", "counts"].every((n) => cols.includes(n))) return { readable: false, days: {} };
+  const key = (row: Record<string, string>, name: string) => Object.entries(row).find(([k]) => k.trim().toLowerCase() === name)?.[1]?.trim() ?? "";
+  const days: Record<string, SourceCounts> = {};
+  for (const r of rows) {
+    const date = key(r, "date");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    if (!/^first-time download$/i.test(key(r, "download type"))) continue;
+    const n = Math.max(0, Math.round(Number(key(r, "counts")) || 0));
+    if (n === 0) continue;
+    const type = key(r, "source type");
+    const kind = SOURCE_TYPE_KIND.find(([re]) => re.test(type))?.[1] ?? "unknown";
+    const d = (days[date] ??= {});
+    d[kind] = (d[kind] ?? 0) + n;
   }
   return { readable: true, days };
 }

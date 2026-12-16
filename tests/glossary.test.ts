@@ -24,13 +24,16 @@ const ADDED_KEYS = ["marketingFunnel", "tripleMedia", "ownedMedia", "earnedMedia
 // フォーマットの変数（2026-11-21 オーナーの決定。挿絵はあとで描く）
 const FORMAT_WORD_KEYS = ["variable"];
 // 挿絵をまだ描いていない語（画面は挿絵なしで出す。src/components/glossary/illustration.tsx）。描いたらここから外す
-const ILLUSTRATION_PENDING: string[] = [];
+// 挿絵をまだ描いていない語（描くには画像の AI を呼ぶので、オーナーの了承を得てから。2026-12-16 の流入元の語）
+const ILLUSTRATION_PENDING: string[] = ["trafficSource", "storeBrowse"];
+// ストアの数字の語（2026-12-16 DL の流入元）
+const STORE_WORD_KEYS = ["trafficSource", "storeBrowse"];
 const SNS_WORD_KEYS = ["reach", "engagement", "engagementRate", "ctr", "profileVisit", "views", "nonFollowers", "retention", "avgWatchTime", "save", "share", "repost", "quote", "mention", "pin", "carousel", "follower", "algorithm", "recommended", "feed", "reels", "stories", "shorts", "topic", "insight"];
 
 describe("用語", () => {
   it("前からの key は残し、足した語もそろっている", () => {
-    for (const k of [...EARLIER_KEYS, ...ADDED_KEYS, ...SNS_WORD_KEYS, ...FORMAT_WORD_KEYS]) expect(isGlossaryKey(k), k).toBe(true);
-    expect(GLOSSARY_KEYS).toHaveLength(EARLIER_KEYS.length + ADDED_KEYS.length + SNS_WORD_KEYS.length + FORMAT_WORD_KEYS.length);
+    for (const k of [...EARLIER_KEYS, ...ADDED_KEYS, ...SNS_WORD_KEYS, ...FORMAT_WORD_KEYS, ...STORE_WORD_KEYS]) expect(isGlossaryKey(k), k).toBe(true);
+    expect(GLOSSARY_KEYS).toHaveLength(EARLIER_KEYS.length + ADDED_KEYS.length + SNS_WORD_KEYS.length + FORMAT_WORD_KEYS.length + STORE_WORD_KEYS.length);
   });
 
   it("どの語も、分類のどれか 1 つにだけ入っている", () => {

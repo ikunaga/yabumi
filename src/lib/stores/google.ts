@@ -1,6 +1,7 @@
 import { createPrivateKey, randomBytes, sign } from "node:crypto";
 import { StoreApiError } from "./app-store";
 import { LEGAL, orPending } from "@/lib/legal/info";
+import type { SourceCounts, SourceKind } from "@/lib/metrics/download-sources";
 
 // Google Play の一括レポートを読むための Google Cloud の呼び出し（docs/architecture.md の 4.22、決定 D21）。
 // オーナーの Google Cloud のプロジェクトに「管理用」のサービスアカウントを 1 つ置き（鍵は環境変数 GOOGLE_PLAY_MANAGER_KEY）、
@@ -214,8 +215,9 @@ const toNum = (v: string | undefined) => {
 };
 
 // utm: Google Play が数えた、yabumi の短縮リンク（UTM）ごとのストアの掲載情報からの獲得（はじめてのインストール。数字の段 3）。
-// utm_unreadable: 流入元のレポートはあったが、形が違って読めなかった日
-export type PlayDay = { downloads: number; uninstalls: number; page_views: number; store_acquisitions: number; utm?: PlayUtmDay; utm_unreadable?: true };
+// utm_unreadable: 流入元のレポートはあったが、形が違って読めなかった日。
+// traffic: ストアの掲載情報からの獲得の、流入元（Traffic source）ごとの内訳（summarizePlayTraffic。2026-12-16 オーナーの依頼）
+export type PlayDay = { downloads: number; uninstalls: number; page_views: number; store_acquisitions: number; utm?: PlayUtmDay; utm_unreadable?: true; traffic?: SourceCounts };
 
 // by_source: utm_source（yabumi は SNS の名前、SNS を決めていないリンクは "link"）ごと。by_campaign: utm_campaign（短縮リンクのコード）ごと。
 // other: Google が、数が少ないため「Other」にまとめた分（yabumi のリンク以外も入る）
@@ -265,6 +267,34 @@ export function summarizePlayUtm(rows: Record<string, string>[], header: string[
       day.by_source[source] = (day.by_source[source] ?? 0) + acq;
       if (campaign && campaign.toLowerCase() !== "other") day.by_campaign[campaign] = (day.by_campaign[campaign] ?? 0) + acq;
     }
+  }
+  return { readable: true, days };
+}
+
+// 同じ流入元のレポートの、ストアの掲載情報からの獲得を、流入元（Traffic source）ごとに日ごとに足す（2026-12-16 オーナーの依頼）。
+// 値は CSV では Google Play search・Google Play explore・Third-party referrals（Play Console の画面では Ads and referrals）。
+// 名前が変わっても受けられるよう広めに見て、知らない値は「わからない」にする。「All traffic sources」のような合計の行は足さない。
+// ストアのページを通らない入れ方は入らないので、合計は全体のインストールより小さい
+const PLAY_TRAFFIC_KIND: [RegExp, SourceKind][] = [
+  [/search/i, "search"],
+  [/explore|browse/i, "browse"],
+  [/referr|ads|third/i, "link"],
+];
+
+export function summarizePlayTraffic(rows: Record<string, string>[], header: string[]): { readable: boolean; days: Record<string, SourceCounts> } {
+  const cols = header.map((h) => h.trim().toLowerCase());
+  if (!["date", "traffic source", "store listing acquisitions"].every((n) => cols.includes(n))) return { readable: false, days: {} };
+  const days: Record<string, SourceCounts> = {};
+  for (const r of rows) {
+    const d = pick(r, "Date");
+    if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
+    const acq = Math.round(toNum(pick(r, "Store listing acquisitions")));
+    if (acq <= 0) continue;
+    const source = (pick(r, "Traffic source") ?? "").trim();
+    if (/^all\b/i.test(source)) continue;
+    const kind = PLAY_TRAFFIC_KIND.find(([re]) => re.test(source))?.[1] ?? "unknown";
+    const day = (days[d] ??= {});
+    day[kind] = (day[kind] ?? 0) + acq;
   }
   return { readable: true, days };
 }

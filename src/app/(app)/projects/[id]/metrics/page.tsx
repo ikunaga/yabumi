@@ -37,6 +37,8 @@ import { isAppProject, OUTCOME_ACTIONS } from "@/lib/projects/product-types";
 import { OutcomesBox } from "@/components/metrics/outcomes-box";
 import type { OutcomeApiType } from "@/lib/outcomes/api-rules";
 import { FunnelChart } from "@/components/metrics/funnel-chart";
+import { DownloadSourcesBox } from "@/components/metrics/download-sources-box";
+import { sourcesEnd, sumDownloadSources, type SourceStore } from "@/lib/metrics/download-sources";
 import { buildFunnel } from "@/lib/metrics/funnel";
 import { loadActiveSubscriptions, loadPeriodReactions } from "@/lib/metrics/funnel-queries";
 import { listManualTargets, loadMetricsOverview, METRICS_PERIODS, snsNeedingInsightsReconnect, xMetricsOverLimit, type ClicksBySns, type MetricsPeriod, type WeekValue } from "@/lib/metrics/queries";
@@ -252,6 +254,15 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
   const apple = sumPlayUtm(daily.appleCampaigns, addDays(appleEnd, -(days - 1)), appleEnd);
   const apple30 = sumPlayUtm(daily.appleCampaigns, addDays(appleEnd, -29), appleEnd);
   const appleDlOf = (postId: string) => (appleConnected ? campaignTotal(apple30.byCampaign, postCodes.get(postId) ?? []) : undefined);
+  // DL の流入元の内訳（2026-12-16 オーナーの依頼）。2 つのストアがそろった日で終わる期間で数える
+  const sourcesShown = isApp && (playConnected || appleConnected);
+  const srcEnd = sourcesEnd(daily.downloadSources, today, addDays(today, -14)) ?? today;
+  const srcFrom = addDays(srcEnd, -(days - 1));
+  const sources = sumDownloadSources(daily.downloadSources, srcFrom, srcEnd);
+  const sourceStores = (["app_store", "google_play"] as const).filter((s) => daily.downloadSources.some((r) => r.store === s));
+  const connectedStores: SourceStore[] = [...(appleConnected ? (["app_store"] as const) : []), ...(playConnected ? (["google_play"] as const) : [])];
+  const sourcesYabumi = sumPlayUtm(daily.appleCampaigns, srcFrom, srcEnd).total + sumPlayUtm(daily.playUtm, srcFrom, srcEnd).total;
+  const sourcesDownloads = daily.downloads.filter((r) => r.day >= srcFrom && r.day <= srcEnd).reduce((n, r) => n + r.value, 0);
   // 短縮リンクがある SNS（Apple の数がなければ「5 未満」と出す行）
   const linkedSns = overview.clicksBySns.map((c) => c.sns);
 
@@ -504,6 +515,42 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
                     サーバーから自動で送る →
                   </ButtonLink>
                 </div>
+              </Panel>
+            )}
+            {sourcesShown && (
+              <Panel
+                title={
+                  <>
+                    DL の<Term k="trafficSource">流入元</Term>
+                  </>
+                }
+                aside={sourceStores.length ? periodLabel(days, srcEnd < today ? srcEnd : undefined) : undefined}
+                help={
+                  <HelpTip label="流入元の数え方">
+                    <span className="block">はじめてのダウンロードを、来た道ごとに分けた数です。</span>
+                    <span className="mt-2 block">Apple は 5 人未満の数を出しません。ほかの数も、Apple が少しだけずらしています。Google Play は、ストアのページを開いて入れた人だけを数えます。ほかの端末にもう入れていた人も、数えません。そのため、内訳の合計は DL の全体と合わないことがあります。</span>
+                    <span className="mt-2 block">「リンク・SNS などのアプリ」には、短縮リンク以外から来た人も入ります。SNS のアプリの中で開いたリンクも、ここに入ります。数字は 2〜7 日遅れて届きます。</span>
+                  </HelpTip>
+                }
+              >
+                {sourceStores.length ? (
+                  <DownloadSourcesBox
+                    totals={sources}
+                    yabumiLinks={sourcesYabumi}
+                    downloads={sourcesDownloads}
+                    stores={sourceStores}
+                    missingStores={connectedStores.filter((s) => !sourceStores.includes(s))}
+                  />
+                ) : appleConnected && !playConnected && !daily.appleReports ? (
+                  <div className="flex flex-col items-start gap-2">
+                    <p className="text-sm text-muted">「ストアと課金をつなぐ」で「見た人の数のレポートを頼む」を押してください。頼むと、DL した人が来た道もわかります。</p>
+                    <ButtonLink variant="secondary" size="sm" href={`/projects/${project.id}/stores`}>
+                      ストアと課金をつなぐ
+                    </ButtonLink>
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted">流入元の数は、まだ届いていません。届くまで数日かかります。</p>
+                )}
               </Panel>
             )}
             {playConnected && (

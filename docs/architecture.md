@@ -1303,8 +1303,17 @@ Facebook ページ（graph.facebook.com）:
 - 依頼: 新しい種類のレポートをはじめて依頼するのは Admin、できたレポートを読むのは Sales and Reports か Finance の役割（[Download Analytics Reports](https://developer.apple.com/help/app-store-connect-analytics/overview/analytics-reports-api/)）。yabumi がページの閲覧数のために作った ONGOING の依頼で、ほかのレポートも作られる。最初のレポートは依頼から 24〜48 時間、日ごとの数は 2 日で確定（同じ資料と App Store Downloads）
 - 少ない数と乱数: Detailed は「5 人未満か 5 台未満の値を省く」「小さな乱数を追加。68.2% は ±2、95% は ±4、99.7% は ±6 の中」（[Protecting user privacy in report data](https://developer.apple.com/documentation/analytics-reports/privacy)）。キャンペーンは「はじめてのダウンロードが 5 人以上になってから出る」「リンクを押してから 24 時間以内のダウンロードを数える」（[Campaign links](https://developer.apple.com/help/app-store-connect-analytics/acquisition/campaign-links/)）
 - yabumi の短縮リンクは App Store の行き先に `ct=<SNS の名前か link>-<リンクのコード>`（30 字まで）と、利用者が入れた `pt` を付ける（src/lib/links/rules.ts）。取り込みは、Campaign がこの形で SNS の名前が yabumi のものの行だけを足す。乱数で 0 より下になった値は 0 にする
-- 取り込み: ページの閲覧数の取り込み（毎日 3 時）のあとに、直近 14 日の回のうち新しい 7 つを読み直し、古い順に日ごとに上書きする（Detailed は遅れて届き、あとの回で直るため）。store_daily の source `app_store_campaigns`（マイグレーション 20261030160000）に `{ by_source, by_campaign }`。形が違う回は、その回の日に `{ unreadable: true }`。失敗してもページの閲覧の取り込みは止めない
+- 取り込み: ページの閲覧数の取り込み（毎日 3 時）のあとに、直近 14 日の回のうち新しい 7 つを読み直し、古い順に日ごとに上書きする（Detailed は遅れて届き、あとの回で直るため）。store_daily の source `app_store_campaigns`（マイグレーション 20261030160000）に `{ by_source, by_campaign, by_source_type }`（by_source_type は下の「DL の流入元の内訳」）。形が違う回は、その回の日に `{ unreadable: true }`。失敗してもページの閲覧の取り込みは止めない
 - 画面: 分析の「Apple が数えた SNS ごとの DL」（選んだ期間）。短縮リンクがあるのに数がない SNS は 0 と書かず「5 未満」。数には「Apple が数えた（少ない数は省かれ、少しずれます）」「Google Play の分は入っていません」と書く。ページの閲覧数の依頼をしていなければ、依頼への案内。投稿の順位の行に「DL n（Apple が数えた・少しずれます）」（30 日）。概要のカードには出さない
+
+#### DL の流入元の内訳（2026-12-16 オーナーの依頼。同じ日に Apple と Google の資料で確かめた）
+
+- Apple: 上の App Store Downloads の Detailed の同じ回の **Source Type**（Standard にもあるが、キャンペーンと同じ回を読めば API の呼び出しが増えない）。値は App Store search（検索広告を含む）・App Store browse（Today・タブ・検索画面の「おすすめ」）・Web referrer・App referrer（iOS では Safari 以外のブラウザからのタップもここ）・App Clip・Unavailable・Institutional purchase（[App Store Downloads](https://developer.apple.com/documentation/analytics-reports/app-download) の Glossary）。First-time Download だけを数える。Source Info（参照元のアプリやサイト）は預からない
+- Google Play: 上の traffic_source の CSV の **Traffic source** ごとの Store listing acquisitions。値は CSV では Google Play search・Google Play explore・Third-party referrals（Play Console の画面では Ads and referrals）。名前の揺れを受けられるよう、search・explore|browse・referr|ads|third で見分け、知らない値は「わからない」。All で始まる合計の行は足さない。検索語は預からない。ストアのページを通らない入れ方は入らない
+- 分け方（src/lib/metrics/download-sources.ts）: search（ストアの検索）・browse（ストアのおすすめ。Apple の browse と Play の explore）・link（Web referrer・Third-party referrals）・app（App referrer・App Clip）・unknown（Unavailable・Institutional purchase・知らない値）。画面では link と app を「リンク・ほかのアプリ」の 1 行にまとめ、その下に「うち yabumi のリンク」（同じ期間の Apple の ct と Play の UTM の合計）を置く。Apple は Safari 以外のブラウザから来た人を App referrer に数えるので、分けると yabumi のリンクのほうが多く見えることがある
+- 保存: マイグレーションで表は足していない。Apple は store_daily の `app_store_campaigns` の行の `values.by_source_type`、Play は `google_play` の行の `values.traffic`（どちらも `{ search, browse, link, app, unknown }` のうち 1 以上のものだけ）。Play は流入元のレポートを読めた月の日に、獲得が 0 でも空の `traffic` を置く
+- さかのぼり（20261216100000_download_sources_backfill）: 直近 14 日の回のほかに、60 日までの古い回を 1 回の取り込みで新しい順に 5 つまで読む。読み終えたいちばん古い回の processingDate を `app_store_report_requests.sources_backfilled_before` に残す（回の日とデータの日はずれ、数が 0 の日は行が残らないので、store_daily からは読み終えた回がわからない）。Apple がエラーや上限で返したら、その日のさかのぼりはやめて次の取り込みで続ける。Play は前からある月ごとの読み直しで 60 日まで埋まる
+- 画面: 分析の「DL の流入元」（アプリでストアをつないでいるとき）。期間は、内訳が届いているストアのうち遅いほうの最新の日で終わる 7 日・30 日（14 日より前で止まったストアは待たない）。下に「内訳の合計・DL の全体」を出す。2 つのストアの分は合わせて出し、ストアごとの数は開く欄。「?」には、Apple の省略と乱数・Play はストアのページを通った分だけ・リンクには yabumi 以外も入る・2〜7 日の遅れを書く
 
 #### 取り込みの頻度と作り
 

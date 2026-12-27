@@ -263,7 +263,7 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
   const connectedStores: SourceStore[] = [...(appleConnected ? (["app_store"] as const) : []), ...(playConnected ? (["google_play"] as const) : [])];
   const sourcesYabumi = sumPlayUtm(daily.appleCampaigns, srcFrom, srcEnd).total + sumPlayUtm(daily.playUtm, srcFrom, srcEnd).total;
   const sourcesDownloads = daily.downloads.filter((r) => r.day >= srcFrom && r.day <= srcEnd).reduce((n, r) => n + r.value, 0);
-  // 短縮リンクがある SNS（Apple の数がなければ「5 未満」と出す行）
+  // 短縮リンクがある SNS（Apple の数がなければ「5 件未満」と出す行）
   const linkedSns = overview.clicksBySns.map((c) => c.sns);
 
   // 前の期間が、数え始める前（短縮リンクを作る前・ストアを取り込み始める前）にかかっていたら、比べない（数える前の日を 0 として比べない）
@@ -527,7 +527,7 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
                 aside={sourceStores.length ? periodLabel(days, srcEnd < today ? srcEnd : undefined) : undefined}
                 help={
                   <HelpTip label="流入元の数え方">
-                    <span className="block">はじめてのダウンロードを、来た道ごとに分けた数です。</span>
+                    <span className="block">はじめてのダウンロードを、流入元ごとに分けた数です。</span>
                     <span className="mt-2 block">Google Play は、アプリのページを見てから入れた人だけを数えます。ページを見ずに入れた人は、数えません。ほかの端末にもう入れていた人も、数えません。App Store と Google Play で、数え方が少し違います。そのため、内訳の合計は DL の全体と合わないことがあります。</span>
                     <span className="mt-2 block">「リンク・SNS などのアプリ」には、短縮リンク以外から来た人も入ります。SNS のアプリの中で開いたリンクも、ここに入ります。数字は 2〜7 日遅れて届きます。</span>
                   </HelpTip>
@@ -543,7 +543,7 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
                   />
                 ) : appleConnected && !playConnected && !daily.appleReports ? (
                   <div className="flex flex-col items-start gap-2">
-                    <p className="text-sm text-muted">「ストアと課金をつなぐ」で「見た人の数のレポートを頼む」を押してください。頼むと、DL した人が来た道もわかります。</p>
+                    <p className="text-sm text-muted">「ストアと課金をつなぐ」で「見た人の数のレポートを頼む」を押してください。頼むと、DL の流入元もわかります。</p>
                     <ButtonLink variant="secondary" size="sm" href={`/projects/${project.id}/stores`}>
                       ストアと課金をつなぐ
                     </ButtonLink>
@@ -572,7 +572,7 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
                 aside={periodLabel(days, appleEnd < today ? appleEnd : undefined)}
                 help={
                   <HelpTip label="Apple が数えた DL">
-                   yabumi の短縮リンク（App Store のキャンペーンリンク）から App Store に来て、はじめてダウンロードした人の数です（App Store Connect の Analytics Reports の App Store Downloads の Detailed）。Google Play の分は入っていません。Apple は 5 人未満の数を省き、少しの乱数を加えるので（多くは ±2 ほど）、少しずれます。2 日ほど遅れて届きます。
+                   yabumi の短縮リンクから App Store に来て、はじめて DL した数です。Google Play の分は入っていません。Apple は 5 件未満の数を出しません。DL した人がわからないように、ほかの数も少し増減させています。日ごとの数を合計した数なので、5 件より少ないこともあります。2 日ほど遅れて届きます。
                   </HelpTip>
                 }
               >
@@ -839,7 +839,7 @@ function PlayDownloadsBox({ totals, unreadable }: { totals: PlayUtmTotals; unrea
 }
 
 // Apple が数えた、SNS ごとのはじめてのダウンロード（キャンペーンリンク）。Apple は 5 人未満の数を省くので、
-// 短縮リンクがあるのに数のない SNS は 0 と書かず「5 未満」。数にはいつも「Apple が数えた（少ない数は省かれ、少しずれます）」と添える
+// 短縮リンクがあるのに数のない SNS は 0 と書かず「5 件未満」。数にはいつも「Apple がわざと少し増減させた数」と添える
 function AppleDownloadsBox({
   totals,
   arrived,
@@ -883,8 +883,8 @@ function AppleDownloadsBox({
       <div className="flex flex-col gap-1">
         {arrived ? (
           <>
-            <p className="text-sm text-muted">この期間は、どの SNS も 5 人未満でした。</p>
-            <p className="text-sm text-muted">Apple は、5 人未満の数を出しません。</p>
+            <p className="text-sm text-muted">この期間は、どの SNS も 5 件未満でした。</p>
+            <p className="text-sm text-muted">Apple は、5 件未満の DL の数を出しません。</p>
             <p className="text-sm text-muted">SNS をまとめた DL の数は、「DL の流入元」で見られます。</p>
           </>
         ) : (
@@ -902,14 +902,14 @@ function AppleDownloadsBox({
           <div key={sns ?? "link"} className="grid grid-cols-[7rem_1fr_4.5rem] items-center gap-3 text-[15px] max-sm:grid-cols-[5rem_1fr_3.5rem] max-sm:text-sm">
             <span className="truncate text-muted">{sns ? SNS[sns].label : "SNS なし"}</span>
             <span className="h-2 rounded-full bg-subtle" aria-hidden />
-            <span className="num text-right text-sm text-faint">5 未満</span>
+            <span className="num text-right text-sm text-faint">5 件未満</span>
           </div>
         ) : (
           <BarRow key={sns ?? "link"} label={sns ? SNS[sns].label : "SNS なし"} value={value} max={max} barClass={sns ? SNS_COLOR[sns].bg : "bg-faint"} />
         ),
       )}
       <p className="text-xs text-faint">
-        Apple が数えた（少ない数は省かれ、少しずれます）・Google Play の分は入っていません。「5 未満」は、Apple が 5 人未満の数を省いたか、まだ届いていない分です。
+        Apple がわざと少し増減させた数です。Google Play の分は入っていません。「5 件未満」と出る SNS は、Apple が省いたか、まだ届いていない分です。
       </p>
       {unreadable && <p className="text-xs text-signal">一部の日のダウンロードのレポートを読めませんでした。その日の分は入っていません。</p>}
     </div>

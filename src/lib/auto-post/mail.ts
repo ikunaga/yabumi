@@ -109,7 +109,7 @@ export function autoMailFooter(c: MailContext): string {
     "--",
     "yabumi から、自動投稿についてお知らせするメールです。",
     "確認が要るとき・下書きに残したとき・止まったときに送ります。",
-    "AI を使える量が少なくなったときにも送ります。",
+    "AI を使える量が少なくなったときにも届きます。",
     `メールの受け取り方を変える: ${c.appUrl}/settings/notifications`,
     `自動投稿のメールを止める: ${c.appUrl}/unsubscribe?t=${c.unsubscribeToken}&k=auto`,
     `送信者: yabumi・運営 ${LEGAL.operator ?? "yabumi の運営"}`,
@@ -126,6 +126,8 @@ export function autoUnsubscribeHeaders(c: MailContext): Record<string, string> {
 }
 
 const REVIEW_KINDS: AutoMailKind[] = ["auto_review", "auto_remind", "auto_expired"];
+// AI を使える量の知らせが、画像のことだけか（key は "2026-12:image"。件名で、文の AI まで止まったと誤解させない）
+const quotaOnlyImage = (notices: AutoNotice[], kind: AutoMailKind) => notices.filter((n) => n.kind === kind).every((n) => n.key.endsWith(":image"));
 
 // 1 人に 1 通の件名と本文（テストで中身を確かめる）。件名は、中の 1 番重い知らせで決める
 export function autoMail(notices: AutoNotice[], c: MailContext): { subject: string; text: string } {
@@ -140,9 +142,9 @@ export function autoMail(notices: AutoNotice[], c: MailContext): { subject: stri
           : has("auto_failed")
             ? "yabumi: 自動投稿を 1 本、送れませんでした"
           : has("auto_quota")
-            ? "yabumi: 自動投稿の AI を使える量を使い切りました"
+            ? quotaOnlyImage(notices, "auto_quota") ? "yabumi: AI で画像をつくれる量を使い切りました" : "yabumi: 自動投稿で AI を使える量を使い切りました"
           : has("auto_quota_low")
-            ? "yabumi: 自動投稿の AI を使える量が残りわずかです"
+            ? quotaOnlyImage(notices, "auto_quota_low") ? "yabumi: AI で画像をつくれる量が残りわずかです" : "yabumi: 自動投稿で AI を使える量が残りわずかです"
           : "yabumi: 自動投稿をまた使えるようになりました";
   const lines = ["自動投稿についてのお知らせです。"];
   // 運営者が止めた・解除した（プロジェクトに結びつかない）

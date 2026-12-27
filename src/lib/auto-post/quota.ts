@@ -21,10 +21,11 @@ export type QuotaScope = "text" | "image";
 
 const JST_MS = 9 * 3_600_000;
 
-// 来月 1 日（日本時間）の「1/1」
+// 来月 1 日（日本時間）。年をまたぐときは年を付ける（12 月なら「2027/1/1」、11 月なら「12/1」。docs/design/ui-words.md の nenmatagi）
 export function nextMonthStartLabel(now: Date): string {
-  const m = new Date(now.getTime() + JST_MS).getUTCMonth() + 2;
-  return `${m > 12 ? 1 : m}/1`;
+  const j = new Date(now.getTime() + JST_MS);
+  const m = j.getUTCMonth() + 2;
+  return m > 12 ? `${j.getUTCFullYear() + 1}/1/1` : `${m}/1`;
 }
 
 // 今月（日本時間）の「2026-12」。知らせを月に 1 回にする鍵
@@ -45,29 +46,30 @@ const monthDay = (ymd: string) => {
   return m && d ? `${m}/${d}` : null;
 };
 
-// また何ができるか（「また使えます」とは書かない: docs/design/ui-words.md の matatsukae）
-const resumeText = (scope: QuotaScope) => (scope === "image" ? "また画像を付けられます" : "また自動投稿をつくれます");
+// いつから何をするか。利用者がすることではなく、yabumi が自動で戻すことを書く（「また使えます」「つくれます」とは書かない: docs/design/ui-words.md の matatsukae・2026-12-27 ja-copy-reviewer）
+const resumeText = (scope: QuotaScope) => (scope === "image" ? "また画像を付けて送ります" : "また自動でつくって送ります");
 
 // 枠で断られた理由の文（回の reason_detail・画面・知らせに出す）。status は、文の AI なら reserve_ai_usage、画像なら reserve_ai_images の返す理由。
-// 枠ではない断り（運営者が止めている auto_post_hold・知らない理由）は null（呼ぶ側が、これまでどおりに扱う）
+// 枠ではない断り（運営者が止めている auto_post_hold・知らない理由）は null（呼ぶ側が、これまでどおりに扱う）。
+// 画面では「枠」と書かず「AI を使える量」「AI で画像をつくれる量」と書く（docs/design/ui-words.md の waku・gazoai）
 export function quotaDetail(scope: QuotaScope, status: string | undefined, now: Date, newUntil?: string | null): string | null {
-  // 前後の空白も含めた呼び方（「AI を使える量」「AI の画像を使える量」。「枠」とは書かない: docs/design/ui-words.md の waku）
-  const what = scope === "image" ? " AI の画像" : " AI ";
+  const image = scope === "image";
   const again = resumeText(scope);
+  const next = nextMonthStartLabel(now);
   switch (status) {
     case "user_limit":
-      return `今月の自動投稿で${what}を使える量を使い切りました。${nextMonthStartLabel(now)} から、${again}`;
+      return `${image ? "今月、AI で画像をつくれる量を使い切りました" : "今月、自動投稿で AI を使える量を使い切りました"}。${next} から、${again}`;
     case "global_limit":
-      return `yabumi を使う人みんなで、今月の自動投稿の上限に届きました。${nextMonthStartLabel(now)} から、${again}`;
+      return `yabumi を使う人みんなで、今月 AI を使える量を使い切りました。${next} から、${again}`;
     case "new_user_limit":
     case "new_global_limit":
     case "new_users_limit": {
       const from = newUntil ? monthDay(newUntil) : null;
-      return `登録して 7 日までの${what}を使える量を使い切りました。${from ? `${from} から、${again}` : `8 日目から、${again}`}`;
+      return `登録から 7 日間は、AI を使える量が少なめです。その量を使い切りました。${from ? `${from} から` : "8 日目から"}、${again}`;
     }
     case "daily_limit":
     case "attempt_limit":
-      return `今日の自動投稿で${what}を使える回数の上限に届きました。明日から、${again}`;
+      return `${image ? "今日、AI で画像をつくれる回数を使い切りました" : "今日、AI で自動投稿をつくれる回数を使い切りました"}。明日から、${again}`;
     default:
       return null;
   }
@@ -114,22 +116,23 @@ export type QuotaNotice = {
 // 使い切ったことを知らせるのは、断られてから 3 日まで（ジョブが止まっていたあとに、古いものをまとめて送らない）
 const RECENT_MS = 3 * 86_400_000;
 
-// 知らせの文（スマホの通知。メールの行も同じ文を使う）
+// 知らせの文（スマホの通知。メールの行も同じ文を使う）。下書きに残った投稿は、予約しないと送られないことを必ず書く
 export function quotaPush(n: Pick<QuotaNotice, "kind" | "scope" | "detail" | "left">, now: Date): { title: string; body: string } {
   const back = nextMonthStartLabel(now);
+  const image = n.scope === "image";
   if (n.kind === "auto_quota") {
-    // 題と同じ「今月の…を使い切りました」は本文で繰り返さず、いつから何ができるかだけを書く（全体の上限・1 日の上限などは、そのまま書く）
-    const detail = n.detail?.startsWith("今月の自動投稿で") ? n.detail.split("。").slice(1).join("。") : n.detail;
+    // 題と同じ「今月、…を使い切りました」は本文で繰り返さず、いつから何をするかだけを書く（全体の上限・7 日まで・1 日の上限は、そのまま書く）
+    const detail = n.detail?.startsWith("今月、") ? n.detail.split("。").slice(1).join("。") : n.detail;
     const when = detail?.trim() || `${back} から、${resumeText(n.scope)}`;
-    return n.scope === "image"
-      ? { title: "自動投稿の AI の画像を使える量を使い切りました", body: `${when}。それまでの投稿は、画像なしの下書きに残します。確認して予約してください` }
-      : { title: "自動投稿の AI を使える量を使い切りました", body: `${when}。それまでは、自動投稿をつくりません` };
+    return image
+      ? { title: "AI で画像をつくれる量を使い切りました", body: `${when}。それまでの投稿は、画像なしの下書きに残ります。予約しないと送られません。確認して予約してください` }
+      : { title: "自動投稿で AI を使える量を使い切りました", body: `${when}。それまで、新しい投稿はつくられません` };
   }
   // 残りわずかのつもりが、もう 0（断られた回はまだない）: 使い切った知らせと同じ文にする
   if (!n.left) return quotaPush({ ...n, kind: "auto_quota", detail: undefined }, now);
-  return n.scope === "image"
-    ? { title: "自動投稿の AI の画像を使える量が残りわずかです", body: `今月は、あと ${n.left ?? 0} 枚です。使い切ると、${back} まで画像なしの下書きになります` }
-    : { title: "自動投稿の AI を使える量が残りわずかです", body: `今月は、あと ${n.left ?? 0} 本ほどです。使い切ると、${back} まで自動投稿をつくりません` };
+  return image
+    ? { title: "AI で画像をつくれる量が残りわずかです", body: `今月の画像は、あと ${n.left} 枚です。使い切ると、${back} までの投稿は画像なしの下書きに残ります。予約しないと送られません` }
+    : { title: "自動投稿で AI を使える量が残りわずかです", body: `今月 AI でつくれる自動投稿は、あと ${n.left} 本ほどです。使い切ると、${back} まで新しい投稿はつくられません` };
 }
 
 type Scope = { ownerIds?: string[] };
@@ -156,8 +159,8 @@ export async function collectQuotaNotices(admin: Db, now: Date, opts: Scope = {}
   if (e1) throw e1;
   type LimitedRow = { id: string; plan_id: string; owner_id: string; project_id: string; status: string; reason_detail: string | null; projects: { name: string } | null };
   for (const r of limited as unknown as LimitedRow[]) {
-    // 画像の枠は下書きに残した回。画像の場面を書く文の AI の枠で下書きに残した回は、文の AI の枠（理由の文で見分ける）
-    const scope: QuotaScope = r.status === "held" && (r.reason_detail ?? "").includes("AI の画像") ? "image" : "text";
+    // 画像の枠は下書きに残した回。画像の場面を書く文の AI の枠で下書きに残した回は、文の AI の枠（理由の文の「画像をつくれ」で見分ける）
+    const scope: QuotaScope = r.status === "held" && (r.reason_detail ?? "").includes("画像をつくれ") ? "image" : "text";
     push({ kind: "auto_quota", scope, ownerId: r.owner_id, projectId: r.project_id, projectName: r.projects?.name ?? "", key: `${month}:${scope}`, detail: r.reason_detail ?? undefined, runId: r.id, planId: r.plan_id });
   }
 

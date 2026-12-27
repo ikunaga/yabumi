@@ -76,8 +76,9 @@ export async function listAutoRuns(planId: string, limit = 50): Promise<AutoRun[
 }
 
 // これからの自動の回（カレンダー・概要）。from〜until の間の、動いている回し方の回。
-// ジョブがまだ作っていない回（14 日より先など）は規則から出す（postId は null、status は waiting）。止めた・飛ばした回は出さない
-export async function listUpcomingAutoRuns(projectId: string, from: Date, until: Date): Promise<UpcomingAutoRun[]> {
+// ジョブがまだ作っていない回（14 日より先など）は規則から出す（postId は null、status は waiting）。止めた・飛ばした回は出さない。
+// withLimited: AI を使える量を使い切って飛ばした回（skipped・ai_limit）も出す（概要の帯の「● 要確認」。2026-12-27）
+export async function listUpcomingAutoRuns(projectId: string, from: Date, until: Date, opts: { withLimited?: boolean } = {}): Promise<UpcomingAutoRun[]> {
   const client = await db();
   const [plans, runs] = await Promise.all([
     client.from("auto_plans").select(PLAN_COLUMNS).eq("project_id", projectId).eq("status", "active"),
@@ -104,7 +105,7 @@ export async function listUpcomingAutoRuns(projectId: string, from: Date, until:
     const sns = Object.keys(plan.targets) as SnsKey[];
     for (const at of dueTimes(plan.schedule, from, until)) {
       const run = known.get(`${plan.id}|${at.getTime()}`);
-      if (run && ["canceled", "skipped"].includes(run.status)) continue;
+      if (run && ["canceled", "skipped"].includes(run.status) && !(opts.withLimited && run.status === "skipped" && run.reason === "ai_limit")) continue;
       out.push({ runId: run?.id ?? "", planId: plan.id, planName: plan.name, dueAt: at.toISOString(), status: run?.status ?? "waiting", postId: run?.postId ?? null, sns, reason: run?.reason ?? null, reasonDetail: run?.reasonDetail ?? null, postStatus: run?.postId ? (postStatus.get(run.postId) ?? null) : null });
     }
   }

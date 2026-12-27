@@ -204,7 +204,7 @@ describe("知らせ（月に 1 回）", () => {
     expect(notices.filter((x) => x.kind === "auto_quota")).toMatchObject([{ scope: "text", projectId: p, key: `${jstMonthKey(NOON)}:text` }]);
 
     expect(await notifyQuota(admin, deps(), NOON, { ownerIds: [aliceId] })).toBeGreaterThanOrEqual(1);
-    expect(push).toHaveBeenCalledWith(admin, aliceId, expect.objectContaining({ title: "自動投稿の AI を使える量を使い切りました", url: `/projects/${p}/auto` }));
+    expect(push).toHaveBeenCalledWith(admin, aliceId, expect.objectContaining({ title: "自動投稿で AI を使える量を使い切りました", url: `/projects/${p}/auto` }));
     expect(operatorFetch).toHaveBeenCalledTimes(1);
     push.mockClear();
     operatorFetch.mockClear();
@@ -215,7 +215,7 @@ describe("知らせ（月に 1 回）", () => {
     // メールの候補にも入る（送ったかどうかは mailAutoNotices が channel = email で数える）
     const mail = (await collectAutoNotices(admin, NOON, { ownerIds: [aliceId] })).filter((x) => x.kind === "auto_quota");
     expect(mail).toHaveLength(1);
-    expect(mail[0].reason).toContain("自動投稿の AI を使える量を使い切りました");
+    expect(mail[0].reason).toContain("自動投稿で AI を使える量を使い切りました");
   });
 
   it("残りわずか: 文の AI が 2 回分以下になったら知らせる。それより多ければ知らせない。画像は画像を付ける回し方だけ", async () => {
@@ -227,7 +227,7 @@ describe("知らせ（月に 1 回）", () => {
     const low = (await collectQuotaNotices(admin, NOON, { ownerIds: [aliceId] })).filter((x) => x.kind === "auto_quota_low");
     expect(low).toMatchObject([{ scope: "text", projectId: p, left: 1 }]);
     await notifyQuota(admin, deps(), NOON, { ownerIds: [aliceId] });
-    expect(push).toHaveBeenCalledWith(admin, aliceId, expect.objectContaining({ title: "自動投稿の AI を使える量が残りわずかです", body: expect.stringContaining("あと 1 本ほど") }));
+    expect(push).toHaveBeenCalledWith(admin, aliceId, expect.objectContaining({ title: "自動投稿で AI を使える量が残りわずかです", body: expect.stringContaining("あと 1 本ほど") }));
     // 残りわずかは運営者に知らせない
     expect(operatorFetch).not.toHaveBeenCalled();
   });

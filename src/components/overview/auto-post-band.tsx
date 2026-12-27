@@ -19,6 +19,9 @@ export function AutoPostBand({ projectId, band }: { projectId: string; band: Ove
             <b>
               <span className="text-signal">● 要確認</span> {HOLD_TITLE}
             </b>
+          ) : band.quota ? (
+            // AI を使える量を使い切っている間は、新しい投稿をつくらないので「運用中」とは書かない（2026-12-27 ja-copy-reviewer）
+            <b className="text-muted">‖ 自動投稿は、いま新しい投稿をつくれません</b>
           ) : band.active > 0 ? (
             <b>
               <span className="text-primary">↻</span> 自動投稿を <span className="num">{band.active}</span> 件運用中です
@@ -26,7 +29,8 @@ export function AutoPostBand({ projectId, band }: { projectId: string; band: Ove
           ) : (
             <b className="text-muted">‖ 自動投稿は止めています</b>
           )}
-          {band.next && !band.held && (
+          {/* AI を使える量を使い切っている間は、次の回もつくらないので「次は…」を出さない */}
+          {band.next && !band.held && !band.quota && (
             <span className="text-sm text-muted">
               次は <span className="num">{band.next.label}</span>
               {band.next.sns.length > 0 && `（${band.next.sns.map((s) => SNS[s].label).join("・")}）`}
@@ -66,7 +70,7 @@ export function AutoPostBand({ projectId, band }: { projectId: string; band: Ove
         <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
           <b className="text-signal">● 要確認</b>
           <span>
-            {band.quota.replace(/[。.]+$/, "")}。それまでは、自動投稿をつくりません。
+            {band.quota.replace(/[。.]+$/, "")}。それまで、新しい投稿はつくられず、送られません。
           </span>
         </p>
       )}

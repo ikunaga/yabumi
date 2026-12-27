@@ -349,7 +349,7 @@ async function loadAutoBand(projectId: string) {
     if (plans.length === 0) return null;
     const now = new Date();
     const { from, until } = bandRange(now);
-    const [upcoming, review, hold] = await Promise.all([listUpcomingAutoRuns(projectId, from, until), countAutoReviewItems(projectId), getAutoPostHold()]);
+    const [upcoming, review, hold] = await Promise.all([listUpcomingAutoRuns(projectId, from, until, { withLimited: true }), countAutoReviewItems(projectId), getAutoPostHold()]);
     const band = overviewAutoBand(plans, upcoming, review, now);
     return band && { ...band, held: hold !== null };
   } catch (e) {

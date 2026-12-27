@@ -273,10 +273,6 @@
    "long",
    "paren"
   ],
-  "yabumi の短縮リンク（App Store のキャンペーンリンク）から App Store に来て、はじめてダウンロードした人の数です（App Store Connect の Analytics Reports の App Store Downloads の Detailed）。Google Play の分は入っていません。Apple は 5 人未満の数を省き、少しの乱数を加えるので（多くは ±2 ほど）、少しずれます。2 日ほど遅れて届きます。": [
-   "long",
-   "paren"
-  ],
   "Threads・Instagram・Facebook・X を数字の権限つきでつなぐと、送ってから 1・3・7・30 日目の閲覧数を取り込み、ここに並べます。": [
    "long"
   ],
@@ -322,10 +318,6 @@
   ],
   "短縮リンクを付けて投稿すると、ここに Apple が数えた SNS ごとのダウンロードが並びます。": [
    "long"
-  ],
-  "Apple が数えた（少ない数は省かれ、少しずれます）・Google Play の分は入っていません。「5 未満」は、Apple が 5 人未満の数を省いたか、まだ届いていない分です。": [
-   "long",
-   "paren"
   ]
  },
  "src/app/(app)/projects/[id]/plan/page.tsx": {

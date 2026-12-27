@@ -49,7 +49,7 @@ export function DownloadSourcesBox({
   return (
     <div className="flex flex-col gap-3">
       {all.total === 0 ? (
-        <p className="text-sm text-muted">この期間は、来た道ごとの数がどれも 0 です。</p>
+        <p className="text-sm text-muted">この期間は、どの流入元も 0 件です。</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {SOURCE_LINES.map((l) => (

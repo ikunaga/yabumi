@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { AutoPlan, UpcomingAutoRun } from "@/lib/auto-post/types";
 import type { PostRow, PostTargetRow, TargetStatus } from "@/lib/posts/queries";
 import type { SnsKey } from "@/lib/sns";
-import { nextRunLabel, overviewAutoBand } from "@/lib/auto-post/entry";
+import { nextRunLabel, overviewAutoBand, quotaLimitedDetail } from "@/lib/auto-post/entry";
 import { autoReviewWarning, autoRunsRange, firstReviewPostIds, plannedAutoChips, postChipHref } from "@/lib/calendar/auto-chips";
 
 vi.mock("server-only", () => ({}));
@@ -180,5 +180,13 @@ describe("確かめ待ちは予約に見せない（カレンダーの数と同�
     expect(displayStatus(post({}))).toBe("scheduled");
     expect(displayStatus(post({ targets: [target("threads", "published")] }))).toBe("posted");
     expect(postWarning(post({}))).toBeNull();
+  });
+});
+
+describe("AI を使える量を使い切っているか（一覧・回し方の画面の印）", () => {
+  it("送る時刻の前の、量で飛ばした回のうち、いちばん近い回の理由。過ぎた回・ほかの理由は数えない", () => {
+    const run = (dueAt: string, status: string, reason: string | null, reasonDetail: string | null) => ({ dueAt, status, reason, reasonDetail }) as Pick<UpcomingAutoRun, "dueAt" | "status" | "reason" | "reasonDetail">;
+    expect(quotaLimitedDetail([run("2026-11-17T12:00:00Z", "skipped", "ai_limit", "b"), run("2026-11-16T12:00:00Z", "skipped", "ai_limit", "a")], NOW)).toBe("a");
+    expect(quotaLimitedDetail([run("2026-11-15T12:00:00Z", "skipped", "ai_limit", "past"), run("2026-11-17T12:00:00Z", "skipped", "user_skipped", "x"), run("2026-11-17T12:00:00Z", "pending", null, null)], NOW)).toBeNull();
   });
 });

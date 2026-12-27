@@ -52,10 +52,7 @@ export function overviewAutoBand(plans: AutoPlan[], upcoming: UpcomingAutoRun[],
       .filter((r) => activeIds.has(r.planId) && new Date(r.dueAt) > now && r.status === "held" && r.postStatus === "draft")
       .map((r) => ({ label: nextRunLabel(r.dueAt, now), postId: r.postId, planId: r.planId, reason: heldReasonText(r.reason, r.reasonDetail) })),
     // 送る時刻の前の回で、枠で飛ばしたもの（いちばん近い回の理由の文）
-    quota:
-      upcoming
-        .filter((r) => activeIds.has(r.planId) && new Date(r.dueAt) > now && r.status === "skipped" && r.reason === "ai_limit")
-        .sort((a, b) => a.dueAt.localeCompare(b.dueAt))[0]?.reasonDetail ?? null,
+    quota: quotaLimitedDetail(upcoming.filter((r) => activeIds.has(r.planId)), now),
     stopped: plans
       .filter((p) => p.status === "stopped")
       .map((p) => ({ id: p.id, name: p.name, reason: p.stopReason ? STOP_REASON_TEXT[p.stopReason] : "止まりました" })),
@@ -65,4 +62,12 @@ export function overviewAutoBand(plans: AutoPlan[], upcoming: UpcomingAutoRun[],
 // 概要で読む次の回の範囲（今から 14 日）
 export function bandRange(now: Date = new Date()): { from: Date; until: Date } {
   return { from: now, until: new Date(`${addDays(toYmd(now), BAND_LOOKAHEAD_DAYS + 1)}T00:00:00+09:00`) };
+}
+
+// AI を使える量を使い切って飛ばした、送る時刻の前の回の理由の文（いちばん近い回）。
+// 量は利用者ごとなので、どれかの回し方が使い切っていれば、ほかの回し方も新しい投稿をつくれない。
+// 概要の帯・自動投稿の一覧・回し方の画面で、「運用中」「次は」の代わりに出す（2026-12-27 PM の依頼。帯と画面の食い違い）
+export function quotaLimitedDetail(runs: Pick<UpcomingAutoRun, "dueAt" | "status" | "reason" | "reasonDetail">[], now: Date): string | null {
+  const r = runs.filter((x) => new Date(x.dueAt) > now && x.status === "skipped" && x.reason === "ai_limit").sort((a, b) => a.dueAt.localeCompare(b.dueAt))[0];
+  return r ? (r.reasonDetail ?? "今月、自動投稿で AI を使える量を使い切りました") : null;
 }

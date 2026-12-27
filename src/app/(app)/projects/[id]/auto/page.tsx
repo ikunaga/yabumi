@@ -10,6 +10,7 @@ import { SuccessBanner } from "@/components/ui/feedback";
 import { SnsTag } from "@/components/ui/marks";
 import { PageHeader } from "@/components/ui/page-header";
 import { KIND_LABELS, firstRunText, heldReasonText, isSampleFailCode, sampleFailText } from "@/lib/auto-post/labels";
+import { quotaLimitedDetail } from "@/lib/auto-post/entry";
 import { getAutoPostHold, listAutoPlans, listAutoReviewItems, listUpcomingAutoRuns } from "@/lib/auto-post/queries";
 import { MAX_AUTO_PLANS } from "@/lib/auto-post/schema";
 import type { SnsKey } from "@/lib/sns";
@@ -36,13 +37,16 @@ export default async function AutoListPage(props: PageProps<"/projects/[id]/auto
   const [plans, reviews, upcoming, hold] = await Promise.all([
     listAutoPlans(project.id),
     listAutoReviewItems(project.id, { media: false }),
-    listUpcomingAutoRuns(project.id, now, new Date(now.getTime() + 30 * DAY_MS)),
+    listUpcomingAutoRuns(project.id, now, new Date(now.getTime() + 30 * DAY_MS), { withLimited: true }),
     getAutoPostHold(),
   ]);
   const base = `/projects/${project.id}/auto`;
   // 設定ごとに次の 1 件（upcoming は日時の順）
   const seen = new Set<string>();
-  const nextRuns = upcoming.filter((u) => !seen.has(u.planId) && seen.add(u.planId));
+  // AI を使える量を使い切って飛ばした回は「次」に数えず、使い切っていることを印で出す（entry.ts の quotaLimitedDetail）
+  const limited = quotaLimitedDetail(upcoming, now);
+  // 使い切っている間は、まだつくっていない回（waiting）もつくられないので並べない。下書きに残った回などは出す
+  const nextRuns = upcoming.filter((u) => u.status !== "skipped" && !(limited && u.status === "waiting") && !seen.has(u.planId) && seen.add(u.planId));
   const active = plans.filter((p) => p.status === "active").length;
   const full = plans.length >= MAX_AUTO_PLANS;
   const firstReview = reviews.find((r) => r.kind === "first_review");
@@ -110,8 +114,16 @@ export default async function AutoListPage(props: PageProps<"/projects/[id]/auto
           <h2 id="auto-upcoming" className="text-[18px] font-bold max-sm:text-[16px]">
             これからの投稿
           </h2>
+          {limited && (
+            <p className="rounded-lg border border-line bg-surface px-4 py-3 text-sm">
+              <b className="mr-1.5 text-signal">● 要確認</b>
+              {limited.replace(/[。.]+$/, "")}。それまで、新しい投稿はつくられず、送られません。
+            </p>
+          )}
           {nextRuns.length === 0 ? (
+            limited ? null : (
             <p className="rounded-lg border border-line bg-surface px-4 py-3 text-sm text-muted">送る予定の投稿はまだありません。</p>
+            )
           ) : (
             <ul className="divide-y divide-border rounded-lg border border-line bg-surface">
               {nextRuns.map((u) => (
@@ -164,7 +176,7 @@ export default async function AutoListPage(props: PageProps<"/projects/[id]/auto
                   <Link href={`${base}/${p.id}`} className="flex flex-col gap-2 rounded-lg border border-border bg-surface px-5 py-4 text-fg hover:bg-subtle hover:no-underline max-sm:px-4">
                     <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <span className="text-[16px] font-bold">{p.name}</span>
-                      <PlanStatusMark plan={p} held={hold !== null} />
+                      <PlanStatusMark plan={p} held={hold !== null} limited={limited !== null} />
                     </p>
                     <p className="num text-[14px] text-muted">
                       {KIND_LABELS[p.kind]}・{scheduleText(p.schedule)}

@@ -3,11 +3,18 @@ import type { AutoPlan } from "@/lib/auto-post/types";
 
 // 回し方の状態の印（1.6）: ↻ 動いている（押す色ではなく文字の色）／‖ 止めている（muted）／! 止まった（朱の印だけ）。
 // held: 運営者が利用者ごとに止めている（auto_post_holds）。動いている回し方も回を作らないので「運営者が止めています」と出す
-export function PlanStatusMark({ plan, held = false }: { plan: Pick<AutoPlan, "status" | "stopReason">; held?: boolean }) {
+// limited: AI を使える量を使い切っている（entry.ts の quotaLimitedDetail）。動いている回し方も新しい投稿をつくらないので「運用中」とは出さない
+export function PlanStatusMark({ plan, held = false, limited = false }: { plan: Pick<AutoPlan, "status" | "stopReason">; held?: boolean; limited?: boolean }) {
   if (held && plan.status === "active")
     return (
       <span className="inline-flex items-center gap-1 text-sm text-muted">
         <span aria-hidden="true">‖</span>yabumi の運営が止めています
+      </span>
+    );
+  if (limited && plan.status === "active")
+    return (
+      <span className="inline-flex items-center gap-1 text-sm text-muted">
+        <span aria-hidden="true">‖</span>いま新しい投稿をつくれません
       </span>
     );
   if (plan.status === "active")

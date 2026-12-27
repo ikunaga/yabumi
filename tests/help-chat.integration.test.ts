@@ -70,7 +70,7 @@ describe("使い方のヘルプの AI の枠", () => {
     const { error } = await admin.from("ai_usage").insert(Array.from({ length: 60 }, () => ({ owner_id: aliceId, purpose: "consult", model: "test", cost_usd: 0.001, status: "done" })));
     expect(error).toBeNull();
     const blocked = await reserveAi(admin, { userId: aliceId, purpose: "consult", call: "consult", request: { system: [], messages: [] } });
-    expect(blocked).toEqual({ ok: false, message: limitMessage("daily_limit", null) });
+    expect(blocked).toEqual({ ok: false, message: limitMessage("daily_limit", null), status: "daily_limit" });
     expect((await ask()).ok).toBe(true);
   });
 

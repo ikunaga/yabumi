@@ -6,6 +6,7 @@ vi.mock("server-only", () => ({}));
 import type { CallCheck } from "@/lib/ai/ai-check";
 import { setAiBudgetTestScope } from "@/lib/ai/budget";
 import type { GenerateImage } from "@/lib/ai/gemini-image";
+import { AUTO_PHOTO_LIMITS } from "@/lib/ai/photo";
 import type { AutoPostGenerator } from "@/lib/auto-post/ai";
 import { adoptSample, makeDueRuns, makeSample, makeSampleImage, NO_PLAN_ID, reviewPlans, type EngineDeps } from "@/lib/auto-post/engine";
 import { toPlan } from "@/lib/auto-post/plan-row";
@@ -132,6 +133,10 @@ afterAll(async () => {
 });
 
 const notice = () => admin.from("ai_image_notices").insert({ owner_id: aliceId });
+// 自動の分の月の上限（AUTO_PHOTO_LIMITS.userMonthlyImages 枚）まで使う（1 回に予約できるのは 4 枚まで）
+async function fillAutoImages() {
+  for (let left = AUTO_PHOTO_LIMITS.userMonthlyImages; left > 0; left -= 4) expect((await reserveImages(aliceId, Math.min(4, left), { p_auto: true })).data?.[0]?.status).toBe("ok");
+}
 
 describe("画像の設定（auto_image_valid・save_auto_plan）", () => {
   it("AI の画像の注意を読んでいないと、画像を選んだ回し方は保存できない", async () => {
@@ -190,20 +195,19 @@ describe("AI の画像の枠（手でつくる分と自動の分を別に数え�
     }
   });
 
-  it("自動の分は 1 人 月 31 枚。手でつくる分（20 枚）とは別に数える", async () => {
-    for (let i = 0; i < 7; i++) expect((await reserveImages(aliceId, 4, { p_auto: true })).data?.[0]?.status).toBe("ok");
-    expect((await reserveImages(aliceId, 3, { p_auto: true })).data?.[0]?.status).toBe("ok");
+  it("自動の分は 1 人 月 62 枚。手でつくる分（20 枚）とは別に数える", async () => {
+    await fillAutoImages();
     expect((await reserveImages(aliceId, 1, { p_auto: true })).data?.[0]?.status).toBe("user_limit");
     // 手でつくる分は、まだ使っていないので予約できる（古い呼び方: p_auto を渡さない）
     expect((await reserveImages(aliceId, 4)).data?.[0]).toMatchObject({ status: "ok", user_monthly_limit: 20 });
     const { data: q } = await admin.rpc("ai_image_quota", { p_owner_id: aliceId, p_as_of: AS_OF, p_scope_owner: aliceId });
     expect(q?.[0]).toMatchObject({ user_month_images: 4, user_monthly_limit: 20 });
     const { data: qa } = await admin.rpc("ai_image_quota", { p_owner_id: aliceId, p_as_of: AS_OF, p_scope_owner: aliceId, p_auto: true });
-    expect(qa?.[0]).toMatchObject({ user_month_images: 31, user_monthly_limit: 31 });
+    expect(qa?.[0]).toMatchObject({ user_month_images: 62, user_monthly_limit: 62 });
   });
 
-  it("自動の分の全体は 月 $3（手でつくる分の $6.66 とは別）", async () => {
-    expect((await reserveImages(aliceId, 1, { p_auto: true, p_cost_usd: 2.9 })).data?.[0]?.status).toBe("ok");
+  it("自動の分の全体は 月 $4（手でつくる分の $6.66 とは別）", async () => {
+    expect((await reserveImages(aliceId, 1, { p_auto: true, p_cost_usd: 3.9 })).data?.[0]?.status).toBe("ok");
     expect((await reserveImages(aliceId, 1, { p_auto: true, p_cost_usd: 0.2 })).data?.[0]?.status).toBe("global_limit");
     expect((await reserveImages(aliceId, 1, { p_cost_usd: 0.2 })).data?.[0]?.status).toBe("ok");
   });
@@ -299,9 +303,8 @@ describe("自動の回に画像を添える", () => {
     expect(targets).toEqual(["threads"]);
   });
 
-  it("確認で止まった回の画像も、自動の分の月の上限（31 枚）に数え、使い切っていればつくらない", async () => {
-    for (let i = 0; i < 7; i++) expect((await reserveImages(aliceId, 4, { p_auto: true })).data?.[0]?.status).toBe("ok");
-    expect((await reserveImages(aliceId, 3, { p_auto: true })).data?.[0]?.status).toBe("ok");
+  it("確認で止まった回の画像も、自動の分の月の上限（62 枚）に数え、使い切っていればつくらない", async () => {
+    await fillAutoImages();
     const { run } = await heldRun();
     expect(run).toMatchObject({ status: "held", reason: "made_up" });
     expect(run.reason_detail).toContain("画像も付けられませんでした");

@@ -29,11 +29,12 @@ export const PHOTO_STYLES = ["photo", "illustration"] as const;
 export type PhotoStyle = (typeof PHOTO_STYLES)[number];
 export const PHOTO_STYLE_LABEL: Record<PhotoStyle, string> = { photo: "写真のように", illustration: "イラストで" };
 
-// 自動の投稿の分の AI の画像の上限（DB の ai_image_quota・reserve_ai_images の p_auto のときの値。docs/design/auto-sample-image.md の Q6。2026-11-19 オーナーが了承）
+// 自動の投稿の分の AI の画像の上限（DB の ai_image_quota・reserve_ai_images の p_auto のときの値。docs/design/auto-sample-image.md の Q6。2026-11-19 オーナーが了承）。
+// 2026-12-27 オーナーの了承で 1 人 31 → 62 枚、全体 $3 → $4（20261227130000_auto_quota_raise）。tests/auto-post-limits.test.ts が DB の値と見比べる
 export const AUTO_PHOTO_LIMITS = {
-  userMonthlyImages: 31,
+  userMonthlyImages: 62,
   newUserMonthlyImages: 10,
-  globalMonthlyUsd: 3,
+  globalMonthlyUsd: 4,
   dailyAttempts: 20,
 } as const;
 

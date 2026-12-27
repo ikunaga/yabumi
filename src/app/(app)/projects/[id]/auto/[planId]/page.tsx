@@ -16,6 +16,7 @@ import { resolveXLinkTarget } from "@/lib/auto-post/x-link";
 import { autoEditHref } from "@/lib/auto-post/back";
 import { createClient } from "@/lib/supabase/server";
 import { X_LINK_NO_TARGET_PLAN, autoImageLabel, errorRunText, EXPIRED_TARGET_LABEL, kindSummary, RUN_REASON_TEXT, RUN_STATUS_LABELS, TARGET_MODE_LABELS } from "@/lib/auto-post/labels";
+import { quotaLimitedDetail } from "@/lib/auto-post/entry";
 import { getAutoPlan, getAutoPostHold, listAutoRuns, listUpcomingAutoRuns } from "@/lib/auto-post/queries";
 import type { AutoImage, AutoRun } from "@/lib/auto-post/types";
 import { formatsBackHref } from "@/lib/post-formats/back";
@@ -38,7 +39,7 @@ export default async function AutoPlanPage(props: PageProps<"/projects/[id]/auto
   const now = new Date();
   const [runs, upcoming, hold, seriesFormat, xLinkTarget] = await Promise.all([
     listAutoRuns(plan.id, 50),
-    listUpcomingAutoRuns(project.id, now, new Date(now.getTime() + 90 * DAY_MS)),
+    listUpcomingAutoRuns(project.id, now, new Date(now.getTime() + 90 * DAY_MS), { withLimited: true }),
     getAutoPostHold(),
     plan.kind === "series" && plan.materials.format_id ? loadSeriesFormatImage(project.id, plan.materials.format_id) : Promise.resolve(null),
     // X に付けるリンクの行き先（本人の行だけ。RLS）
@@ -48,7 +49,9 @@ export default async function AutoPlanPage(props: PageProps<"/projects/[id]/auto
   // 止まっている・止めている回し方の、まだ来ていない取り消した回（一覧には並べず、1 行にまとめる）
   const pausedFuture = plan.status === "active" ? [] : runs.filter((r) => r.status === "canceled" && r.reason === "plan_paused" && new Date(r.dueAt) > now && !r.postId);
   const shownRuns = runs.filter((r) => !pausedFuture.includes(r));
-  const next = upcoming.find((u) => u.planId === plan.id) ?? null;
+  // AI を使える量を使い切っている間は、「運用中」「次は」を出さない（概要の帯と同じ。entry.ts）
+  const limited = plan.status === "active" ? quotaLimitedDetail(upcoming, now) : null;
+  const next = limited ? null : (upcoming.find((u) => u.planId === plan.id && u.status !== "skipped") ?? null);
 
   const past = runs.filter((r) => new Date(r.dueAt) <= now || ["held", "skipped", "canceled"].includes(r.status));
   const sentRuns = past.filter((r) => r.postId && (results.get(r.postId) ?? []).some((t) => t.status === "published"));
@@ -74,11 +77,11 @@ export default async function AutoPlanPage(props: PageProps<"/projects/[id]/auto
           <div className="flex min-w-0 flex-col gap-1">
             <h1 className="flex flex-wrap items-center gap-x-3 text-[28px] leading-tight font-bold max-sm:text-[24px]">
               {plan.name}
-              <PlanStatusMark plan={plan} held={hold !== null} />
+              <PlanStatusMark plan={plan} held={hold !== null} limited={limited !== null} />
             </h1>
             {/* 止めている・止まったことは、上の状態の印で伝えているので、ここには出さない（2026-11-25） */}
             {plan.status === "active" && (
-              <p className="num text-[15px] text-faint">{hold ? "新しい投稿はつくられません" : next ? `次は ${formatShort(next.dueAt)}` : "次の投稿はまだありません"}</p>
+              <p className="num text-[15px] text-faint">{hold ? "新しい投稿はつくられません" : limited ? limited : next ? `次は ${formatShort(next.dueAt)}` : "次の投稿はまだありません"}</p>
             )}
           </div>
           <PlanControls projectId={project.id} planId={plan.id} status={plan.status} nextLabel={next && !hold ? formatShort(next.dueAt) : null} held={hold !== null} formatChanged={plan.stopReason === "format_changed"} />
@@ -245,7 +248,7 @@ function RunRow({ run, results, projectId }: { run: AutoRun; results: RunTargetR
   const published = results.filter((t) => t.status === "published");
   const failed = results.some((t) => t.status === "failed");
   const expired = results.filter((t) => t.expired);
-  const label = published.length ? "送信済み" : failed ? "送れなかった" : run.status === "canceled" && run.reason === "user_skipped" ? "飛ばした" : RUN_STATUS_LABELS[run.status];
+  const label = published.length ? "送信済み" : failed ? "送れなかった" : run.status === "canceled" && run.reason === "user_skipped" ? "飛ばした" : run.status === "skipped" && run.reason === "ai_limit" ? "つくれなかった" : RUN_STATUS_LABELS[run.status];
   const tone = published.length ? "success" : failed || run.status === "held" || run.status === "review" ? "signal" : "neutral";
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-3.5 max-sm:px-4">
@@ -312,6 +315,8 @@ function RunReason({ run, sent = false }: { run: AutoRun; sent?: boolean }) {
   if (!run.reason) return null;
   const detail = run.reasonDetail?.trim() || null;
   if (run.reason === "user_skipped" && detail) return <p className="text-[14px] text-muted">{detail}</p>;
+  // AI の枠で断られた回: 理由の文（いつまた使えるか）をそのまま出す（2026-12-27 本番: 畳んだ中にあって、開かないと見えなかった）
+  if (run.reason === "ai_limit" && detail) return <p className="text-[14px] text-muted">{detail.replace(/[。.]+$/, "")}。</p>;
   // 作れなかった回: 理由の文（例外の種類など）は運営者が原因を追うためのものなので出さず、利用者向けの続きの文を出す（2026-11-24）
   if (run.reason === "error")
     return (

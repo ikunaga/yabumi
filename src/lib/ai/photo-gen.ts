@@ -211,7 +211,8 @@ export function imageNotBilled(e: unknown): boolean {
 export type PhotoCandidate = { path: string; url: string; width: number; height: number };
 export type GenerateOutcome =
   | { ok: true; jobId: string; candidates: PhotoCandidate[]; remainingImages: number; partial: boolean }
-  | { ok: false; message: string; remainingImages?: number };
+  // limit: 枠で断ったときの理由（reserve_ai_images の status）。自動投稿は、これで回の理由を ai_limit にする
+  | { ok: false; message: string; remainingImages?: number; limit?: string; newUntil?: string };
 
 export async function runPhotoGeneration(
   user: Db,
@@ -264,7 +265,13 @@ async function generateCandidates(
   else await alertIfNearBudgetSafely(admin, "image", Number(r.global_month_usd ?? 0), PHOTO_LIMITS.globalMonthlyUsd, { scope: deps.scopeOwner });
   const remainingAfter = (used: number) => Math.max(0, r.user_monthly_limit - used);
   if (r.status !== "ok" || !r.job_id) {
-    return { ok: false, message: args.auto ? autoPhotoLimitMessage(r.status) : photoLimitMessage(r.status, { newUntil: r.new_until }), remainingImages: remainingAfter(r.user_month_images ?? 0) };
+    return {
+      ok: false,
+      message: args.auto ? autoPhotoLimitMessage(r.status) : photoLimitMessage(r.status, { newUntil: r.new_until }),
+      remainingImages: remainingAfter(r.user_month_images ?? 0),
+      limit: r.status,
+      ...(r.new_until ? { newUntil: r.new_until } : {}),
+    };
   }
   const jobId = r.job_id;
   const usedBefore = (r.user_month_images ?? count) - count;
@@ -404,14 +411,14 @@ export async function runAutoPhoto(
   admin: Db,
   deps: { generate: GenerateImage; model: string; scopeOwner?: string; asOf?: Date },
   args: { userId: string; projectId: string; scene: string; style: PhotoStyle; size: TemplateSizeKey },
-): Promise<{ ok: true; photo: AutoPhoto } | { ok: false; message: string }> {
+): Promise<{ ok: true; photo: AutoPhoto } | { ok: false; message: string; limit?: string; newUntil?: string }> {
   const scene = [...args.scene.replace(/\s+/g, " ").trim()].slice(0, MAX_SCENE_CHARS).join("");
   if (!scene) return { ok: false, message: "絵の説明がありません" };
   if (!PHOTO_STYLES.includes(args.style) || !(args.size in TEMPLATE_SIZES)) return { ok: false, message: "画像の設定が正しくありません" };
   const { data: notice } = await admin.from("ai_image_notices").select("owner_id").eq("owner_id", args.userId).maybeSingle();
   if (!notice) return { ok: false, message: "AI の画像の注意を読んでいません" };
   const r = await generateCandidates(admin, deps, { ...args, scene, count: 1, auto: true });
-  if (!r.ok) return { ok: false, message: r.message };
+  if (!r.ok) return { ok: false, message: r.message, ...(r.limit ? { limit: r.limit } : {}), ...(r.newUntil ? { newUntil: r.newUntil } : {}) };
   const c = r.candidates[0];
   return c ? { ok: true, photo: { path: c.path, width: c.width, height: c.height, jobId: r.jobId } } : { ok: false, message: "画像をつくれませんでした" };
 }

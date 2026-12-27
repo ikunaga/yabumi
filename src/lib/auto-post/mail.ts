@@ -6,6 +6,7 @@ import { SNS, SNS_KEYS, type SnsKey } from "@/lib/sns";
 import type { Database } from "@/lib/supabase/database.types";
 import { STOP_REASON_TEXT } from "./labels";
 import { EXPIRED_POST_SELECT, EXPIRED_SEND_WINDOW_MS, expiredWindow, isQuietHour, isSendableExpired, remindDecision, REMIND_LOOKAHEAD_MS, type ExpiredPostState } from "./remind";
+import { collectQuotaNotices, quotaPush } from "./quota";
 import type { AutoStopReason } from "./types";
 
 // 自動投稿の大事な知らせのメール（2026-11-23 オーナーの指示「メールでも送れるようにして」。PM が案を了承。docs/design/auto-post.md の 2.7）。
@@ -25,7 +26,8 @@ export function autoPostMailEnabled(env: NodeJS.ProcessEnv = process.env): boole
 }
 
 // auto_failed: 回を作れなかった（やり直しても駄目で飛ばした。2026-11-24 から）
-export type AutoMailKind = "auto_held" | "auto_review" | "auto_remind" | "auto_stop" | "auto_hold" | "auto_release" | "auto_failed" | "auto_expired";
+// auto_quota・auto_quota_low: 自動投稿の AI の枠を使い切った・残りわずか（quota.ts。プロジェクトごと・月ごと・枠の種類ごとに 1 回。2026-12-27）
+export type AutoMailKind = "auto_held" | "auto_review" | "auto_remind" | "auto_stop" | "auto_hold" | "auto_release" | "auto_failed" | "auto_expired" | "auto_quota" | "auto_quota_low";
 export type AutoNotice = {
   kind: AutoMailKind;
   ownerId: string;
@@ -81,6 +83,9 @@ export function noticeLine(n: AutoNotice): string {
       return `・「${n.planName}」${at} の ${to} の投稿は、送っていません。確認しないまま、送る時刻を過ぎました。${n.dueAt ? jstDateTime(new Date(n.dueAt.getTime() + EXPIRED_SEND_WINDOW_MS)) : ""} までなら、今すぐ送れます。`;
     case "auto_failed":
       return `・「${n.planName}」${at} の投稿は、作れませんでした。${to} には送っていません。次の投稿は、いつもどおり送ります。`;
+    case "auto_quota":
+    case "auto_quota_low":
+      return `・${n.reason ?? ""}`;
     case "auto_hold":
       return HOLD_MAIL.join("");
     case "auto_release":
@@ -93,6 +98,7 @@ const SECTIONS: { title: string; kinds: AutoMailKind[] }[] = [
   { title: "確認が要る投稿", kinds: ["auto_review", "auto_remind", "auto_expired"] },
   { title: "下書きに残した投稿", kinds: ["auto_held"] },
   { title: "作れなかった投稿", kinds: ["auto_failed"] },
+  { title: "AI を使える量", kinds: ["auto_quota", "auto_quota_low"] },
 ];
 
 export type MailContext = { appUrl: string; unsubscribeToken: string };
@@ -103,6 +109,7 @@ export function autoMailFooter(c: MailContext): string {
     "--",
     "yabumi から、自動投稿についてお知らせするメールです。",
     "確認が要るとき・下書きに残したとき・止まったときに送ります。",
+    "AI を使える量が少なくなったときにも届きます。",
     `メールの受け取り方を変える: ${c.appUrl}/settings/notifications`,
     `自動投稿のメールを止める: ${c.appUrl}/unsubscribe?t=${c.unsubscribeToken}&k=auto`,
     `送信者: yabumi・運営 ${LEGAL.operator ?? "yabumi の運営"}`,
@@ -119,6 +126,8 @@ export function autoUnsubscribeHeaders(c: MailContext): Record<string, string> {
 }
 
 const REVIEW_KINDS: AutoMailKind[] = ["auto_review", "auto_remind", "auto_expired"];
+// AI を使える量の知らせが、画像のことだけか（key は "2026-12:image"。件名で、文の AI まで止まったと誤解させない）
+const quotaOnlyImage = (notices: AutoNotice[], kind: AutoMailKind) => notices.filter((n) => n.kind === kind).every((n) => n.key.endsWith(":image"));
 
 // 1 人に 1 通の件名と本文（テストで中身を確かめる）。件名は、中の 1 番重い知らせで決める
 export function autoMail(notices: AutoNotice[], c: MailContext): { subject: string; text: string } {
@@ -132,6 +141,10 @@ export function autoMail(notices: AutoNotice[], c: MailContext): { subject: stri
           ? "yabumi: 自動投稿を送らずに下書きに残しました"
           : has("auto_failed")
             ? "yabumi: 自動投稿を 1 本、送れませんでした"
+          : has("auto_quota")
+            ? quotaOnlyImage(notices, "auto_quota") ? "yabumi: AI で画像をつくれる量を使い切りました" : "yabumi: 自動投稿で AI を使える量を使い切りました"
+          : has("auto_quota_low")
+            ? quotaOnlyImage(notices, "auto_quota_low") ? "yabumi: AI で画像をつくれる量が残りわずかです" : "yabumi: 自動投稿で AI を使える量が残りわずかです"
           : "yabumi: 自動投稿をまた使えるようになりました";
   const lines = ["自動投稿についてのお知らせです。"];
   // 運営者が止めた・解除した（プロジェクトに結びつかない）
@@ -271,6 +284,12 @@ export async function collectAutoNotices(admin: Db, now: Date, opts: Scope = {})
       reason: (STOP_REASON_TEXT[p.stop_reason] ?? "止まりました").replace(/。$/, ""),
       next: STOP_NEXT[p.stop_reason],
     });
+  }
+
+  // 自動投稿の AI の枠を使い切った・残りわずか（スマホの通知と同じ文）
+  for (const q of await collectQuotaNotices(admin, now, opts)) {
+    const m = quotaPush(q, now);
+    out.push({ kind: q.kind, ownerId: q.ownerId, projectId: q.projectId, projectName: q.projectName, key: q.key, planName: "", reason: `${m.title}。${m.body}。` });
   }
 
   // 運営者が止めた・解除した（理由は入れない。決まった文だけ）

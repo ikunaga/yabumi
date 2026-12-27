@@ -18,6 +18,7 @@ import { getFormat } from "@/lib/post-formats/store";
 import type { SnsKey } from "@/lib/sns";
 import type { Database } from "@/lib/supabase/database.types";
 import type { Material } from "./materials";
+import { quotaDetail } from "./quota";
 import type { AutoImageLook, AutoPlan } from "./types";
 
 // 自動の回の画像（docs/design/auto-sample-image.md の 2.。2026-11-19 オーナーが Q3・Q5・Q6 をおすすめで了承）。
@@ -32,7 +33,8 @@ export type AutoImageDeps = { generate: GenerateImage; model: string; callScene:
 // base・headline: 見出しを重ねたとき、重ねる前の写真（候補の置き場所）と見出しの設定。添えるとき、写真を「元の画像」として残し（4.68）、
 // 投稿の画面の「見出しを直す」で直せるようにする
 export type MadeImage = AutoPhoto & { alt: string; base?: { path: string; width: number; height: number }; headline?: HeadlineSettings };
-export type ImageOutcome = { ok: true; image: MadeImage } | { ok: false; detail: string };
+// quota: 枠で断られたときの理由の文（quotaDetail。画像の枠か、画像の場面を書く文の AI の枠）。engine が回の理由を ai_limit にする
+export type ImageOutcome = { ok: true; image: MadeImage } | { ok: false; detail: string; quota?: string };
 
 async function context(admin: Db, plan: AutoPlan & { ownerId: string }, sns: SnsKey[]): Promise<CheckContext | null> {
   const { data: project } = await admin.from("projects").select("name, target_audience, product_type").eq("id", plan.projectId).eq("owner_id", plan.ownerId).maybeSingle();
@@ -41,13 +43,14 @@ async function context(admin: Db, plan: AutoPlan & { ownerId: string }, sns: Sns
   return { projectName: project.name, plan: normalizePlan(planRow?.data, project.target_audience ?? ""), productType: productTypeOf(project.product_type), sns };
 }
 
-// Claude に場面を 1 つ書いてもらう（自動の投稿の AI の枠）
-async function writeScene(admin: Db, deps: AutoImageDeps, ownerId: string, request: ReturnType<typeof buildPhotoIdeasRequest>): Promise<string | null> {
+// Claude に場面を 1 つ書いてもらう（自動の投稿の AI の枠）。枠で断られたら { quota }（理由の文。2026-12-27 本番: 「画像の場面を書けませんでした」になっていた）
+async function writeScene(admin: Db, deps: AutoImageDeps, ownerId: string, request: ReturnType<typeof buildPhotoIdeasRequest>): Promise<string | null | { quota: string }> {
   const b = await withAiBudget(admin, { userId: ownerId, purpose: "auto_post_scene", call: "photo_ideas" }, request, deps.callScene);
   // 書けなかった理由を種類だけ残す（AI の枠・止まり方・案がない。中身は出さない。2026-11-23）
   if (!b.ok) {
-    console.error("[auto-post] 画像の場面を書けませんでした", { why: "ai_budget" });
-    return null;
+    console.error("[auto-post] 画像の場面を書けませんでした", { why: "ai_budget", status: b.status ?? null });
+    const quota = quotaDetail("text", b.status, deps.asOf ?? new Date());
+    return quota ? { quota } : null;
   }
   if (b.result.stopReason !== "end_turn") {
     console.error("[auto-post] 画像の場面を書けませんでした", { why: "stop_reason", stopReason: b.result.stopReason });
@@ -86,7 +89,7 @@ export async function makeAutoImage(
   const ctx = await context(admin, args.plan, args.sns);
   if (!ctx) return { ok: false, detail: "プロジェクトが見つかりません" };
 
-  let scene: string | null;
+  let scene: string | null | { quota: string };
   let style = img.style;
   let size = img.size;
   let headlineText = img.headline === "ai" ? cleanHeadline(args.headline) : "";
@@ -110,10 +113,14 @@ export async function makeAutoImage(
     if (!text) return { ok: false, detail: "画像の場面を書く本文がありません" };
     scene = await writeScene(admin, deps, args.plan.ownerId, buildPhotoIdeasRequest(ctx, text));
   }
+  if (scene && typeof scene === "object") return { ok: false, detail: "画像の場面を書けませんでした", quota: scene.quota };
   if (!scene) return { ok: false, detail: "画像の場面を書けませんでした" };
   const sizeKey: TemplateSizeKey = size === "auto" ? defaultSizeFor(args.sns).size : size;
   const r = await runAutoPhoto(admin, deps, { userId: args.plan.ownerId, projectId: args.plan.projectId, scene, style, size: sizeKey });
-  if (!r.ok) return { ok: false, detail: r.message };
+  if (!r.ok) {
+    const quota = quotaDetail("image", r.limit, deps.asOf ?? new Date(), r.newUntil);
+    return { ok: false, detail: r.message, ...(quota ? { quota } : {}) };
+  }
   const plain: MadeImage = { ...r.photo, alt: [...scene].slice(0, MAX_ALT_LENGTH).join("") };
   if (!headlineText) return { ok: true, image: plain };
   // 見出しを重ねる（サーバーで描く。④）。描けなかったときは、見出しなしの写真を添える（回は止めない）

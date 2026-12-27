@@ -153,6 +153,11 @@ const HELD_TAIL: Partial<Record<AutoRunReason, string>> = {
 };
 export function heldReasonText(reason: AutoRunReason | null | undefined, detail?: string | null): string {
   if (reason === "image_failed") return "この投稿に、画像を付けられませんでした。画像を追加してから、予約してください。画像なしでよければ、文を確認して予約してください。";
+  // 自動投稿で AI を使える量を使い切って、画像を付けられなかった（detail は quotaDetail の「今月の…を使える量を使い切りました。1/1 から、また自動投稿をつくれます」）
+  if (reason === "ai_limit") {
+    const d = detail?.trim() ? `${detail.trim().replace(/[。.]+$/, "")}。` : "今月、AI で画像をつくれる量を使い切りました。";
+    return `${d}この投稿は、画像なしの下書きに残っています。画像を付けるなら、「画像・動画」で追加してください。画像なしでよければ、「送る」で予約してください。`;
+  }
   const lead = reason ? HELD_LEAD[reason] : undefined;
   if (reason && lead) {
     const d = detail?.trim() ? `${[...detail.trim().replace(/[。.]+$/, "")].slice(0, 80).join("")}。` : "";

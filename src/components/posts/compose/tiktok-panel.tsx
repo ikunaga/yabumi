@@ -37,6 +37,8 @@ export function ComposeTikTok({ c }: { c: Composer }) {
   const title = titles.tiktok ?? "";
   const text = shownText("tiktok");
   const cover = images[0]?.previewUrl ?? null;
+  // 審査の前で選べない公開範囲（プルダウンに並べて押せなくする）
+  const locked = creator ? creator.allPrivacyOptions.filter((p) => !creator.privacyOptions.includes(p)) : [];
 
   return (
     <section aria-labelledby="tiktok-panel" className="flex flex-col gap-3 rounded-md border border-line px-4 py-3.5">
@@ -102,6 +104,11 @@ export function ComposeTikTok({ c }: { c: Composer }) {
               TikTok のアプリに下書きとして送り、アプリで仕上げる
             </label>
             {!direct && <p className="text-[12px] leading-[1.7] text-muted">送ると TikTok のアプリに通知が届きます。通知から開いて、公開範囲などを決めて投稿してください。未完了の下書きは 24 時間で 5 本までです。</p>}
+            {!creator.scheduledDirect && (
+              <p className="text-[12px] leading-[1.7] text-muted">
+                予約した投稿は、決めた日時に TikTok のアプリへ下書きで届きます。投稿するのは、アプリで仕上げてからです。予約するときは、2 つ目の送り方を選んでください。
+              </p>
+            )}
             <p className="text-[12px] leading-[1.7] text-muted">TikTok に送れるのは、1 日 15 本ほどまでです。ほかのアプリから投稿した分も数えます。</p>
           </fieldset>
 
@@ -115,12 +122,19 @@ export function ComposeTikTok({ c }: { c: Composer }) {
                   className="w-fit rounded-md border border-input bg-surface px-3 py-2 text-sm"
                 >
                   <option value="">選んでください</option>
-                  {creator.privacyOptions.map((p) => (
-                    <option key={p} value={p} disabled={p === "SELF_ONLY" && ch.commercial && ch.brandContent} title={p === "SELF_ONLY" && ch.commercial && ch.brandContent ? "Branded content visibility cannot be set to private." : undefined}>
+                  {creator.allPrivacyOptions.map((p) => (
+                    <option
+                      key={p}
+                      value={p}
+                      disabled={!creator.privacyOptions.includes(p) || (p === "SELF_ONLY" && ch.commercial && ch.brandContent)}
+                      title={p === "SELF_ONLY" && ch.commercial && ch.brandContent ? "Branded content visibility cannot be set to private." : undefined}
+                    >
                       {PRIVACY_LABEL[p as PrivacyLevel] ?? p}
                     </option>
                   ))}
                 </select>
+                {/* 審査の前は「自分だけ」しか選べない。ほかも並べて押せなくし、審査のあとに選べることを書く（2026-12-27 PM の了承。監査のデモで見せる） */}
+                {locked.length > 0 && <span className="text-[12px] text-muted">{locked.map((p) => `「${PRIVACY_LABEL[p as PrivacyLevel] ?? p}」`).join("と")}は、審査が終わると選べます。</span>}
               </label>
 
               <label className={`flex items-center gap-2 text-[14px] ${creator.commentDisabled ? "text-muted" : ""}`}>

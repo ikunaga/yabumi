@@ -30,9 +30,14 @@ export type TikTokSettings = {
 // UTF-16 で数える（TikTok の字数の数え方。絵文字は 2）
 export const utf16Length = (s: string) => s.length;
 
-// 審査の前（TIKTOK_AUDITED が false）は「自分だけ」しか選べない
+// creator_info の公開範囲のうち、yabumi が知っているもの（画面のプルダウンに並べる。審査の前も全部並べ、選べないものは押せなくする）
+export function privacyChoices(creator: Pick<CreatorInfo, "privacyLevelOptions">): PrivacyLevel[] {
+  return creator.privacyLevelOptions.filter((p): p is PrivacyLevel => (PRIVACY_LEVELS as readonly string[]).includes(p));
+}
+
+// 審査の前（TIKTOK_AUDITED が false）は「自分だけ」しか選べない（保存と送る直前の確かめもこれ）
 export function allowedPrivacy(creator: Pick<CreatorInfo, "privacyLevelOptions">, audited: boolean): PrivacyLevel[] {
-  const opts = creator.privacyLevelOptions.filter((p): p is PrivacyLevel => (PRIVACY_LEVELS as readonly string[]).includes(p));
+  const opts = privacyChoices(creator);
   return audited ? opts : opts.filter((p) => p === "SELF_ONLY");
 }
 

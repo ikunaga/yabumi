@@ -4,8 +4,8 @@ import type { Database } from "@/lib/supabase/database.types";
 import { adapters } from "@/lib/sns/adapters";
 import { loadAccount } from "@/lib/sns/publisher";
 import { CANNOT_POST_CODES, TikTokApiError, fetchCreatorInfo, type CreatorInfo } from "./api";
-import { tiktokAudited } from "./config";
-import { allowedPrivacy, failureOf, settingsProblem } from "./publish";
+import { scheduledDirectProblem, tiktokAudited, tiktokScheduledDirect } from "./config";
+import { allowedPrivacy, failureOf, privacyChoices, settingsProblem } from "./publish";
 import { consentHash } from "./send-check";
 import type { TikTokChoice } from "./choice";
 
@@ -43,16 +43,26 @@ export async function tiktokCreatorFor(admin: Admin, accountId: string) {
     username: r.creator.username,
     avatarUrl: r.creator.avatarUrl,
     privacyOptions: allowedPrivacy(r.creator, audited),
+    // プルダウンに並べる全部（privacyOptions にないものは押せない。審査の前でも、選べる範囲が変わることを見せる）
+    allPrivacyOptions: privacyChoices(r.creator),
     commentDisabled: r.creator.commentDisabled,
     canDirect: r.scopes.includes("video.publish"),
     canInbox: r.scopes.includes("video.upload"),
     audited,
+    scheduledDirect: tiktokScheduledDirect(),
   };
 }
 
 // 保存の前の確かめ。だめなら理由
-export async function checkTikTokChoice(admin: Admin, accountId: string, choice: TikTokChoice | undefined): Promise<CheckedTikTok | { error: string }> {
+export async function checkTikTokChoice(
+  admin: Admin,
+  accountId: string,
+  choice: TikTokChoice | undefined,
+  opts: { scheduled?: boolean } = {},
+): Promise<CheckedTikTok | { error: string }> {
   if (!choice) return { error: "TikTok の公開範囲などを選んで、同意してから送ってください" };
+  const off = scheduledDirectProblem(choice.mode, Boolean(opts.scheduled));
+  if (off) return { error: off };
   const r = await creatorOf(admin, accountId);
   if ("error" in r) return r;
   if (choice.mode === "DIRECT_POST") {

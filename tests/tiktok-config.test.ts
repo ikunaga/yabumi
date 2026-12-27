@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const { tiktokConnectableFor, tiktokTestUserIds } = await import("@/lib/sns/tiktok/config");
+const { scheduledDirectProblem, SCHEDULED_DIRECT_OFF, tiktokConnectableFor, tiktokScheduledDirect, tiktokTestUserIds } = await import("@/lib/sns/tiktok/config");
 
 const OWNER = "11111111-2222-4333-8444-555555555555";
 const OTHER = "99999999-2222-4333-8444-555555555555";
@@ -33,5 +33,21 @@ describe("TikTok の「つなぐ」を出す利用者", () => {
   it("テストの利用者の ID は、カンマで区切り、空白と大文字小文字を無視する", () => {
     expect(tiktokTestUserIds({ TIKTOK_TEST_USER_IDS: `${OWNER}, ,${OTHER.toUpperCase()}` })).toEqual([OWNER, OTHER]);
     expect(tiktokTestUserIds({})).toEqual([]);
+  });
+});
+
+describe("予約した TikTok を直接投稿で送るか（TIKTOK_SCHEDULED_DIRECT）", () => {
+  it("既定は送る。false のときだけ止める", () => {
+    expect(tiktokScheduledDirect({})).toBe(true);
+    expect(tiktokScheduledDirect({ TIKTOK_SCHEDULED_DIRECT: "true" })).toBe(true);
+    expect(tiktokScheduledDirect({ TIKTOK_SCHEDULED_DIRECT: "false" })).toBe(false);
+  });
+
+  it("止めているときは、予約の直接投稿だけを保存の前に断る（今すぐ送る・下書きは断らない）", () => {
+    const off = { TIKTOK_SCHEDULED_DIRECT: "false" };
+    expect(scheduledDirectProblem("DIRECT_POST", true, off)).toBe(SCHEDULED_DIRECT_OFF);
+    expect(scheduledDirectProblem("DIRECT_POST", false, off)).toBeNull();
+    expect(scheduledDirectProblem("MEDIA_UPLOAD", true, off)).toBeNull();
+    expect(scheduledDirectProblem("DIRECT_POST", true, {})).toBeNull();
   });
 });

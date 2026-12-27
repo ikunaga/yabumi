@@ -159,7 +159,7 @@ export async function savePost(input: SavePostInput): Promise<SavePostResult> {
         }
         // TikTok は、利用者が選んだ公開範囲などを、いまの creator_info で確かめる（docs/design/tiktok.md の 3. と 4.）。手で投稿するなら送らないので見ない
         if (t.sns === "tiktok" && !tiktokByHand) {
-          const r = await checkTikTokChoice(createAdminClient(), accounts.tiktok!, parsed.data.tiktok);
+          const r = await checkTikTokChoice(createAdminClient(), accounts.tiktok!, parsed.data.tiktok, { scheduled: intent === "schedule" });
           if ("error" in r) {
             fieldErrors.targets = `TikTok: ${r.error}`;
             break;

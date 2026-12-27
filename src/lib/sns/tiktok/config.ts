@@ -28,6 +28,20 @@ export function tiktokAudited(): boolean {
   return process.env.TIKTOK_AUDITED === "true";
 }
 
+// 予約した投稿を、直接投稿で送ってよいか（既定は送ってよい）。TikTok の監査で、同意と送る時刻が離れる直接投稿が認められなかったら、
+// Vercel の環境変数 TIKTOK_SCHEDULED_DIRECT=false にする。予約するときは、下書き（TikTok のアプリで仕上げる）だけを選べる（docs/design/tiktok.md の 4.）
+export function tiktokScheduledDirect(env: Record<string, string | undefined> = process.env): boolean {
+  return env.TIKTOK_SCHEDULED_DIRECT !== "false";
+}
+
+// 予約の直接投稿を止めているとき（TIKTOK_SCHEDULED_DIRECT=false）の理由
+export const SCHEDULED_DIRECT_OFF = "予約した TikTok の投稿は、アプリに下書きで届きます。「送り方」で、2 つ目の下書きとして送るほうを選んでください。";
+
+// 保存の前の確かめ: 予約で直接投稿を選んだのに、止めているなら理由
+export function scheduledDirectProblem(mode: string, scheduled: boolean, env: Record<string, string | undefined> = process.env): string | null {
+  return scheduled && mode === "DIRECT_POST" && !tiktokScheduledDirect(env) ? SCHEDULED_DIRECT_OFF : null;
+}
+
 // 審査の前に「つなぐ」を出す yabumi の利用者（ユーザー ID をカンマで区切る）。
 // サンドボックスの鍵は、TikTok に登録したテストのアカウントしか許可しない。ほかの人が押すと TikTok の画面でエラーになるので、
 // 審査が済むまでは、ここに入れた人にだけ「つなぐ」を出し、ほかの人には「まだ使えません」を出す（docs/design/tiktok.md の 9.）

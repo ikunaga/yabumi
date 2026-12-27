@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTikTokAdapter, type TikTokTarget } from "@/lib/sns/adapters/tiktok";
 import { SnsPublishError, type PublishImage } from "@/lib/sns/adapters/types";
 import { parseTikTokJson, type CreatorInfo } from "@/lib/sns/tiktok/api";
-import { allowedPrivacy, commercialLabel, consentDeclaration, failureOf, photoInitBody, settingsProblem, type TikTokSettings } from "@/lib/sns/tiktok/publish";
+import { allowedPrivacy, privacyChoices, commercialLabel, consentDeclaration, failureOf, photoInitBody, settingsProblem, type TikTokSettings } from "@/lib/sns/tiktok/publish";
 import { checkBeforeSend, consentHash } from "@/lib/sns/tiktok/send-check";
 
 const creator: CreatorInfo = {
@@ -34,6 +34,10 @@ describe("公開範囲と設定の決まり", () => {
     expect(allowedPrivacy({ privacyLevelOptions: [...creator.privacyLevelOptions, "UNKNOWN"] }, true)).toEqual(["PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "SELF_ONLY"]);
     expect(allowedPrivacy(creator, false)).toEqual(["SELF_ONLY"]);
     expect(allowedPrivacy({ privacyLevelOptions: ["PUBLIC_TO_EVERYONE"] }, false)).toEqual([]);
+  });
+
+  it("プルダウンには、審査の前も creator_info の公開範囲を全部並べる（選べないものは押せなくする）。知らない値は外す", () => {
+    expect(privacyChoices({ privacyLevelOptions: [...creator.privacyLevelOptions, "UNKNOWN"] })).toEqual(["PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "SELF_ONLY"]);
   });
 
   it("公開範囲は選ばないと送れない。宣伝の内容はどちらかを選ぶ。ブランドコンテンツは自分だけにできない", () => {

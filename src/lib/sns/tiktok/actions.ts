@@ -12,10 +12,12 @@ export type TikTokCreatorView = {
   username: string;
   avatarUrl: string | null;
   privacyOptions: string[];
+  allPrivacyOptions: string[];
   commentDisabled: boolean;
   canDirect: boolean;
   canInbox: boolean;
   audited: boolean;
+  scheduledDirect: boolean;
 };
 
 // 投稿の画面の TikTok の欄を開くたびに、つないだ TikTok のいまの状態を読む（docs/design/tiktok.md の 3. の 1）。

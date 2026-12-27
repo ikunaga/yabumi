@@ -1,7 +1,7 @@
 # TikTok の審査（監査）の準備
 
 - **作成日**: 2026-10-11
-- **いまの状態**: 審査に申請した（2026-12-05。Production が In review）。結果は開発者サイトの Review comments とメールに届く。通ったら Vercel の TikTok の鍵を Production の鍵に替え、TIKTOK_AUDITED を true にする（docs/design/tiktok.md の 15.）
+- **いまの状態**: アプリの審査に通った（2026-12-23 18:17 に Live in production。Review comments は空。2026-12-27 に PMO が確認）。通ったのは Login Kit・Content Posting API・Webhooks、スコープは user.info.basic・video.publish・video.upload。ただし Content Posting API の Direct Post の欄には、まだ「Apply」（監査の申し込み）が出ていて、監査が通るまで直接投稿は Direct Post のガイドラインの制限（自分だけ・非公開のアカウント・24 時間で 5 人まで）を受ける。次は、Vercel の TikTok の鍵を Production の鍵に替え（TIKTOK_AUDITED は監査が通るまで false のまま）、Direct Post の監査を申し込むかを決める（docs/design/tiktok.md の 15.）
 - 出典: [Content Posting API の始め方](https://developers.tiktok.com/doc/content-posting-api-get-started)、[コンテンツ共有のガイドライン](https://developers.tiktok.com/doc/content-sharing-guidelines)、[アプリ審査のガイドライン](https://developers.tiktok.com/doc/app-review-guidelines)、[スコープ](https://developers.tiktok.com/doc/tiktok-api-scopes)、[Login Kit（Web）](https://developers.tiktok.com/doc/login-kit-web)
 
 ## 監査の前と後

@@ -24,12 +24,15 @@ describe("Apple の Source Type", () => {
       ["2026-12-01", "a", "Redownload", "App Store search", "", "", "JP", "30"],
       ["2026-12-01", "a", "Auto-update", "Unavailable", "", "", "JP", "50"],
       ["2026-12-02", "a", "First-time Download", "App Store search", "", "", "JP", "7"],
+      ["2026-12-03", "a", "Auto-update", "Unavailable", "", "", "JP", "4"],
     ]);
     expect(summarizeSourceTypes(rows, header)).toEqual({
       readable: true,
       days: {
         "2026-12-01": { search: 15, browse: 5, link: 6, app: 5, unknown: 4 },
         "2026-12-02": { search: 7 },
+        // 更新だけの日は、読み終えて 0 件
+        "2026-12-03": {},
       },
     });
   });

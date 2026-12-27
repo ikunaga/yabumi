@@ -528,7 +528,7 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
                 help={
                   <HelpTip label="流入元の数え方">
                     <span className="block">はじめてのダウンロードを、来た道ごとに分けた数です。</span>
-                    <span className="mt-2 block">Apple は 5 人未満の数を出しません。ほかの数も、Apple が少しだけずらしています。Google Play は、ストアのページを開いて入れた人だけを数えます。ほかの端末にもう入れていた人も、数えません。そのため、内訳の合計は DL の全体と合わないことがあります。</span>
+                    <span className="mt-2 block">Google Play は、アプリのページを見てから入れた人だけを数えます。ページを見ずに入れた人は、数えません。ほかの端末にもう入れていた人も、数えません。App Store と Google Play で、数え方が少し違います。そのため、内訳の合計は DL の全体と合わないことがあります。</span>
                     <span className="mt-2 block">「リンク・SNS などのアプリ」には、短縮リンク以外から来た人も入ります。SNS のアプリの中で開いたリンクも、ここに入ります。数字は 2〜7 日遅れて届きます。</span>
                   </HelpTip>
                 }
@@ -576,7 +576,7 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
                   </HelpTip>
                 }
               >
-                <AppleDownloadsBox totals={apple} unreadable={daily.appleCampaignsUnreadable} requested={daily.appleReports} linkedSns={linkedSns} projectId={project.id} />
+                <AppleDownloadsBox totals={apple} arrived={daily.appleCampaigns.length > 0} unreadable={daily.appleCampaignsUnreadable} requested={daily.appleReports} linkedSns={linkedSns} projectId={project.id} />
               </Panel>
             )}
           </>
@@ -842,12 +842,15 @@ function PlayDownloadsBox({ totals, unreadable }: { totals: PlayUtmTotals; unrea
 // 短縮リンクがあるのに数のない SNS は 0 と書かず「5 未満」。数にはいつも「Apple が数えた（少ない数は省かれ、少しずれます）」と添える
 function AppleDownloadsBox({
   totals,
+  arrived,
   unreadable,
   requested,
   linkedSns,
   projectId,
 }: {
   totals: PlayUtmTotals;
+  // Apple の Detailed の回を 1 つでも読み終えたか（数が 0 の日も含む）
+  arrived: boolean;
   unreadable: boolean;
   requested: boolean;
   linkedSns: (SnsKey | null)[];
@@ -873,6 +876,23 @@ function AppleDownloadsBox({
   for (const s of linkedSns) if (!shown.has(s)) shown.set(s, null);
   if (shown.size === 0) {
     return <p className="text-sm text-muted">短縮リンクを付けて投稿すると、ここに Apple が数えた SNS ごとのダウンロードが並びます。</p>;
+  }
+  // どの SNS も数がないときは、空の棒を並べずに理由を出す（Apple は 5 人未満の値を省く。DL の少ないアプリでは全部が省かれる）
+  if (totals.total === 0) {
+    return (
+      <div className="flex flex-col gap-1">
+        {arrived ? (
+          <>
+            <p className="text-sm text-muted">この期間は、どの SNS も 5 人未満でした。</p>
+            <p className="text-sm text-muted">Apple は、5 人未満の数を出しません。</p>
+            <p className="text-sm text-muted">SNS をまとめた DL の数は、「DL の流入元」で見られます。</p>
+          </>
+        ) : (
+          <p className="text-sm text-muted">Apple が数えた DL は、まだ届いていません。届くまで数日かかります。</p>
+        )}
+        {unreadable && <p className="text-xs text-signal">一部の日のダウンロードのレポートを読めませんでした。その日の分は入っていません。</p>}
+      </div>
+    );
   }
   const max = Math.max(1, ...totals.bySns.map((r) => r.value));
   return (

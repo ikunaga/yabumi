@@ -318,6 +318,7 @@ export type Database = {
           project_id: string
           request_id: string
           sources_backfilled_before: string | null
+          standard_backfilled_before: string | null
           status: string
           updated_at: string
         }
@@ -331,6 +332,7 @@ export type Database = {
           project_id: string
           request_id: string
           sources_backfilled_before?: string | null
+          standard_backfilled_before?: string | null
           status?: string
           updated_at?: string
         }
@@ -344,6 +346,7 @@ export type Database = {
           project_id?: string
           request_id?: string
           sources_backfilled_before?: string | null
+          standard_backfilled_before?: string | null
           status?: string
           updated_at?: string
         }

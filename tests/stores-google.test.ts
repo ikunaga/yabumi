@@ -134,14 +134,18 @@ describe("App Store のストアのページの閲覧数", () => {
   it("Standard のレポートの、まだ読んでいない日ごとの回を古い順に。回のファイルから Page view と Impression を日ごとに合計", async () => {
     const replies = [
       json({ data: [{ id: "r-detailed", attributes: { name: "App Store Discovery and Engagement Detailed" } }, { id: "r-std", attributes: { name: "App Store Discovery and Engagement Standard" } }] }),
-      json({ data: [{ id: "i2", attributes: { processingDate: "2026-10-09" } }, { id: "i1", attributes: { processingDate: "2026-10-08" } }, { id: "i0", attributes: { processingDate: "2026-10-01" } }] }),
+      // 一覧はページに分かれて返る（次のページもたどる）
+      json({ data: [{ id: "i2", attributes: { processingDate: "2026-10-09" } }, { id: "i0", attributes: { processingDate: "2026-10-01" } }], links: { next: "https://api.appstoreconnect.apple.com/v1/analyticsReports/r-std/instances?cursor=Aw&limit=200" } }),
+      json({ data: [{ id: "i1", attributes: { processingDate: "2026-10-08" } }] }),
     ];
     const f = vi.fn<(...a: Call) => Promise<Response>>(async () => replies.shift()!);
-    expect(await listDailyInstances(asc, "req-1", "2026-10-05", f as unknown as typeof fetch)).toEqual([
+    expect(await listDailyInstances(asc, "req-1", "2026-10-05", f as unknown as typeof fetch, new Date("2026-10-10T03:00:00Z"))).toEqual([
       { id: "i1", processingDate: "2026-10-08" },
       { id: "i2", processingDate: "2026-10-09" },
     ]);
-    expect(String(f.mock.calls[1][0])).toContain("/v1/analyticsReports/r-std/instances");
+    // 読んでいない日（since の次の日から今日まで）の回だけを頼む
+    expect(String(f.mock.calls[1][0])).toContain("/v1/analyticsReports/r-std/instances?filter[granularity]=DAILY&filter[processingDate]=2026-10-06,2026-10-07,2026-10-08,2026-10-09,2026-10-10&");
+    expect(String(f.mock.calls[2][0])).toBe("https://api.appstoreconnect.apple.com/v1/analyticsReports/r-std/instances?cursor=Aw&limit=200");
 
     const tsv = ["Date\tApp Name\tEvent\tPage Type\tCounts\tUnique Counts", "2026-10-07\tk\tPage view\tProduct page\t30\t20", "2026-10-07\tk\tPage view\tProduct page\t5\t4", "2026-10-07\tk\tImpression\tSearch\t400\t300", "2026-10-06\tk\tTap\tSearch\t9\t9"].join("\n");
     const seg = [json({ data: [{ id: "s1", attributes: { url: "https://apple.example/seg1.gz" } }] }), new Response(gzipSync(Buffer.from(tsv)))];

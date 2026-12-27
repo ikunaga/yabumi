@@ -14,6 +14,7 @@ export async function GET(request: NextRequest) {
   const projectId = request.nextUrl.searchParams.get("project") ?? "";
   if (!isUuid(projectId)) return NextResponse.redirect(new URL("/projects", request.url));
   const back = new URL(projectSettingsHref(projectId), request.url);
+  back.searchParams.set("sns", "tiktok");
 
   if (!tiktokConfigured()) {
     back.searchParams.set("sns_error", "not_configured");

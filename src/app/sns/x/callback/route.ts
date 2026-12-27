@@ -34,9 +34,9 @@ export async function GET(request: NextRequest) {
   }
 
   const back = new URL(projectSettingsHref(saved.projectId), request.url);
+  back.searchParams.set("sns", "x");
   const code = params.get("code");
   if (!code) {
-    back.searchParams.set("sns", "x");
     back.searchParams.set("sns_error", params.get("error") === "access_denied" ? "denied" : "failed");
     return finish(back);
   }
@@ -75,7 +75,6 @@ export async function GET(request: NextRequest) {
     replaced = await linkAccountToProject(admin, { ownerId: userId, projectId: saved.projectId, accountId }, revokeDeps());
   } catch (e) {
     console.error("[x] 接続に失敗しました", e instanceof Error ? e.message : e);
-    back.searchParams.set("sns", "x");
     back.searchParams.set("sns_error", "failed");
     return finish(back);
   }

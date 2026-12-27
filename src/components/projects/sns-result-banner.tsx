@@ -1,7 +1,8 @@
 import { ErrorBanner, SuccessBanner } from "@/components/ui/feedback";
 
-// エラーのときは ?sns= でどの SNS かがわかる（ないときは、最初につないだ Threads として扱う）
-type BannerSns = "threads" | "x" | "instagram" | "facebook" | "youtube";
+// エラーのときは ?sns= でどの SNS かがわかる。受け口と connect の route は、どれも sns= を付ける（tests/sns-result-banner.test.ts が見張る）。
+// 古いリンクなどで ?sns= がないときだけ、最初につないだ Threads として扱う
+type BannerSns = "threads" | "x" | "instagram" | "facebook" | "youtube" | "tiktok";
 
 const ERRORS: Record<BannerSns, Record<string, string>> = {
   threads: {
@@ -33,6 +34,11 @@ const ERRORS: Record<BannerSns, Record<string, string>> = {
     no_channel: "この Google のアカウントには YouTube のチャンネルがありません。YouTube でチャンネルを作ってから、もう一度つないでください。",
     failed: "YouTube とつなげませんでした。もう一度つないでください。何度も続くときは、少し時間をおいてからつないでください。",
   },
+  tiktok: {
+    not_configured: "TikTok は、まだ yabumi とつなぐことができません。お使いのアカウントの問題ではありません。",
+    denied: "TikTok の画面でキャンセルされたため、つなぎませんでした。",
+    failed: "TikTok とつなげませんでした。もう一度つないでください。何度も続くときは、少し時間をおいてからつないでください。",
+  },
   x: {
     not_configured: "X は、まだ yabumi とつなぐことができません。お使いのアカウントの問題ではありません。",
     denied: "X の画面でキャンセルされたため、つなぎませんでした。",
@@ -44,7 +50,7 @@ const ERRORS: Record<BannerSns, Record<string, string>> = {
 const STATE_ERROR =
   "SNS とつなげませんでした。この一覧から宣伝するものを選び、「ホーム」の「つなぐ・外す」を押してください。「つなぐ」は 1 回だけ押し、10 分以内に SNS の画面で許可してください。途中で別のアプリに移ると、つなげないことがあります。";
 
-const CONNECTED: Record<string, string> = { threads: "Threads", x: "X", instagram: "Instagram", facebook: "Facebook ページ", youtube: "YouTube" };
+const CONNECTED: Record<string, string> = { threads: "Threads", x: "X", instagram: "Instagram", facebook: "Facebook ページ", youtube: "YouTube", tiktok: "TikTok" };
 
 // SNS をつないだ結果（OAuth の受け口から ?connected= / ?sns_error= 付きで戻る）
 // replaced: 同じ SNS の別のアカウントから付け替えたときの、外した古いアカウント（1 つのプロジェクトに SNS ごとに 1 つ。docs/architecture.md の 4.6）
@@ -61,7 +67,7 @@ export function SnsResultBanner({
   replaced?: string[];
   connectedName?: string | null;
 }) {
-  if (typeof connected === "string" && CONNECTED[connected]) {
+  if (typeof connected === "string" && Object.hasOwn(CONNECTED, connected)) {
     const label = CONNECTED[connected];
     if (replaced.length) {
       return (
@@ -74,7 +80,7 @@ export function SnsResultBanner({
   }
   if (typeof error !== "string") return null;
   if (error === "state") return <ErrorBanner>{STATE_ERROR}</ErrorBanner>;
-  const key: BannerSns = sns === "x" || sns === "instagram" || sns === "facebook" || sns === "youtube" ? sns : "threads";
-  const message = ERRORS[key][error];
+  const key: BannerSns = typeof sns === "string" && Object.hasOwn(ERRORS, sns) ? (sns as BannerSns) : "threads";
+  const message = Object.hasOwn(ERRORS[key], error) ? ERRORS[key][error] : undefined;
   return message ? <ErrorBanner>{message}</ErrorBanner> : null;
 }

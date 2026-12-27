@@ -34,6 +34,7 @@ export async function GET(request: NextRequest) {
   }
 
   const back = new URL(projectSettingsHref(saved.projectId), request.url);
+  back.searchParams.set("sns", "threads");
   const code = params.get("code");
   if (!code) {
     // 利用者が認可画面で「キャンセル」を押したときは error=access_denied で戻る

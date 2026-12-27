@@ -51,6 +51,41 @@ export async function ensureOngoingRequest(adminCred: AscCredential, appAppleId:
   return created.json.data.id;
 }
 
+// YYYY-MM-DD の日を n 日ずらす
+export function shiftDay(day: string, n: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+}
+
+// 日ごと（DAILY）の回の一覧。dates を渡すと、その processingDate の回だけを Apple に頼む（filter[processingDate]）。
+// 一覧はページに分かれて返るので、次のページ（links.next）もたどる（Apple の返す順に頼らない）
+const MAX_INSTANCE_PAGES = 10;
+async function listInstances(cred: AscCredential, reportId: string, dates: string[] | null, what: string, fetchImpl: Fetch, now: Date): Promise<{ id: string; processingDate: string }[]> {
+  const filter = dates ? `&filter[processingDate]=${dates.join(",")}` : "";
+  let path: string | null = `/v1/analyticsReports/${encodeURIComponent(reportId)}/instances?filter[granularity]=DAILY${filter}&limit=200`;
+  const out: { id: string; processingDate: string }[] = [];
+  for (let page = 0; path && page < MAX_INSTANCE_PAGES; page++) {
+    const res: { status: number; json: { data?: Resource[]; links?: { next?: string } } } = await asc(cred, path, {}, fetchImpl, now);
+    if (res.status >= 300) throw ascError(res.status, what);
+    for (const r of res.json.data ?? []) {
+      const processingDate = String(r.attributes?.processingDate ?? "");
+      if (/^\d{4}-\d{2}-\d{2}$/.test(processingDate)) out.push({ id: r.id, processingDate });
+    }
+    const next = res.json.links?.next;
+    path = next && next.startsWith(`${ASC_API}/`) ? next.slice(ASC_API.length) : null;
+  }
+  return out;
+}
+
+// from〜to（両端を含む）の日。filter[processingDate] に渡す（長くなりすぎるときは null にして、全部をたどる）
+function daysBetween(from: string, to: string, max = 62): string[] | null {
+  const out: string[] = [];
+  for (let d = from; d <= to; d = shiftDay(d, 1)) {
+    if (out.length >= max) return null;
+    out.push(d);
+  }
+  return out;
+}
+
 // ページの閲覧のレポート（App Store Discovery and Engagement の Standard）の日ごとの回のうち、processingDate が since より後のもの（古い順）
 export async function listDailyInstances(cred: AscCredential, requestId: string, since: string | null, fetchImpl: Fetch = fetch, now = new Date()): Promise<{ id: string; processingDate: string }[]> {
   const reports = await asc<{ data?: Resource[] }>(cred, `/v1/analyticsReportRequests/${encodeURIComponent(requestId)}/reports?filter[category]=APP_STORE_ENGAGEMENT`, {}, fetchImpl, now);
@@ -59,11 +94,10 @@ export async function listDailyInstances(cred: AscCredential, requestId: string,
   // Detailed は 5 未満を省いてノイズを足すので、Standard を使う
   const report = names.find((r) => /discovery and engagement/i.test(r.name) && /standard/i.test(r.name)) ?? names.find((r) => /discovery and engagement/i.test(r.name));
   if (!report) return []; // 依頼から 1〜2 日はまだない
-  const instances = await asc<{ data?: Resource[] }>(cred, `/v1/analyticsReports/${encodeURIComponent(report.id)}/instances?filter[granularity]=DAILY&limit=50`, {}, fetchImpl, now);
-  if (instances.status >= 300) throw ascError(instances.status, "ストアのページの閲覧数");
-  return (instances.json.data ?? [])
-    .map((r) => ({ id: r.id, processingDate: String(r.attributes?.processingDate ?? "") }))
-    .filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.processingDate) && (!since || r.processingDate > since))
+  const dates = since ? daysBetween(shiftDay(since, 1), now.toISOString().slice(0, 10)) : null;
+  if (dates && !dates.length) return [];
+  return (await listInstances(cred, report.id, dates, "ストアのページの閲覧数", fetchImpl, now))
+    .filter((r) => !since || r.processingDate > since)
     .sort((a, b) => a.processingDate.localeCompare(b.processingDate));
 }
 
@@ -124,9 +158,10 @@ export function summarizeCampaigns(rows: Record<string, string>[], header: strin
 }
 
 // ===== はじめてのダウンロードの流入元（Source Type）ごと（2026-12-16 オーナーの依頼） =====
-// 同じ Detailed の回の Source Type の列（https://developer.apple.com/documentation/analytics-reports/app-download の Glossary）。
+// App Store Downloads の Standard の回の Source Type の列（https://developer.apple.com/documentation/analytics-reports/app-download の Glossary）。
 // 値: App Store search・App Store browse・Web referrer・App referrer・App Clip・Unavailable・Institutional purchase。
-// Detailed なので 5 人未満は省かれ、乱数が入る（内訳の合計は全体と合わないことがある）。Source Info（参照元のアプリ・サイト）は預からない
+// Detailed は 5 人未満の値を省くので、DL の少ないアプリではどの日も行が残らない（2026-12-27 の ddy）。Standard は Source Type を持ち、
+// 省くことも乱数もない（https://developer.apple.com/documentation/analytics-reports/privacy）。Source Info（参照元のアプリ・サイト）は預からない
 const SOURCE_TYPE_KIND: [RegExp, SourceKind][] = [
   [/search/i, "search"],
   [/browse/i, "browse"],
@@ -134,7 +169,8 @@ const SOURCE_TYPE_KIND: [RegExp, SourceKind][] = [
   [/app ?referr|app ?clip/i, "app"],
 ];
 
-// 要る列（Date・Download Type・Source Type・Counts）がなければ readable: false（キャンペーンの数は別に読む）
+// 要る列（Date・Download Type・Source Type・Counts）がなければ readable: false。
+// 回に出てきた日（更新や再ダウンロードの行だけの日も）は、はじめてのダウンロードが 0 でも空の内訳にする（読み終えて 0 件の日）
 export function summarizeSourceTypes(rows: Record<string, string>[], header: string[]): { readable: boolean; days: Record<string, SourceCounts> } {
   const cols = header.map((h) => h.trim().toLowerCase());
   if (!["date", "download type", "source type", "counts"].every((n) => cols.includes(n))) return { readable: false, days: {} };
@@ -143,6 +179,7 @@ export function summarizeSourceTypes(rows: Record<string, string>[], header: str
   for (const r of rows) {
     const date = key(r, "date");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    days[date] ??= {};
     if (!/^first-time download$/i.test(key(r, "download type"))) continue;
     const n = Math.max(0, Math.round(Number(key(r, "counts")) || 0));
     if (n === 0) continue;
@@ -154,17 +191,20 @@ export function summarizeSourceTypes(rows: Record<string, string>[], header: str
   return { readable: true, days };
 }
 
-// App Store Downloads の Detailed の日ごとの回（processingDate が since 以降。新しい順に limit まで）。まだなければ []
-export async function listCampaignInstances(cred: AscCredential, requestId: string, since: string, limit: number, fetchImpl: Fetch = fetch, now = new Date()): Promise<{ id: string; processingDate: string }[]> {
+// App Store Downloads のレポート（Detailed と Standard）の ID。依頼から 1〜2 日はまだないので、ないほうは undefined
+export async function findDownloadReports(cred: AscCredential, requestId: string, fetchImpl: Fetch = fetch, now = new Date()): Promise<{ detailed?: string; standard?: string }> {
   const reports = await asc<{ data?: Resource[] }>(cred, `/v1/analyticsReportRequests/${encodeURIComponent(requestId)}/reports?filter[category]=APP_STORE_COMMERCE`, {}, fetchImpl, now);
-  if (reports.status >= 300) throw ascError(reports.status, "キャンペーンごとのダウンロード");
-  const report = (reports.json.data ?? []).map((r) => ({ id: r.id, name: String(r.attributes?.name ?? "") })).find((r) => /download/i.test(r.name) && /detailed/i.test(r.name));
-  if (!report) return [];
-  const instances = await asc<{ data?: Resource[] }>(cred, `/v1/analyticsReports/${encodeURIComponent(report.id)}/instances?filter[granularity]=DAILY&limit=50`, {}, fetchImpl, now);
-  if (instances.status >= 300) throw ascError(instances.status, "キャンペーンごとのダウンロード");
-  return (instances.json.data ?? [])
-    .map((r) => ({ id: r.id, processingDate: String(r.attributes?.processingDate ?? "") }))
-    .filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.processingDate) && r.processingDate >= since)
+  if (reports.status >= 300) throw ascError(reports.status, "ダウンロードのレポート");
+  const names = (reports.json.data ?? []).map((r) => ({ id: r.id, name: String(r.attributes?.name ?? "") })).filter((r) => /download/i.test(r.name));
+  return { detailed: names.find((r) => /detailed/i.test(r.name))?.id, standard: names.find((r) => /standard/i.test(r.name))?.id };
+}
+
+// ダウンロードのレポートの日ごとの回（processingDate が since から今日まで。新しい順に limit まで）
+export async function listDownloadInstances(cred: AscCredential, reportId: string, since: string, limit: number, fetchImpl: Fetch = fetch, now = new Date()): Promise<{ id: string; processingDate: string }[]> {
+  const dates = daysBetween(since, now.toISOString().slice(0, 10), 400) ?? [];
+  if (!dates.length) return [];
+  return (await listInstances(cred, reportId, dates, "ダウンロードのレポート", fetchImpl, now))
+    .filter((r) => r.processingDate >= since)
     .sort((a, b) => b.processingDate.localeCompare(a.processingDate))
     .slice(0, limit);
 }
@@ -172,14 +212,14 @@ export async function listCampaignInstances(cred: AscCredential, requestId: stri
 // 1 回分の TSV（いくつかの segment）を読む。見出しは最初の segment のもの
 export async function readInstanceTsv(cred: AscCredential, instanceId: string, fetchImpl: Fetch = fetch, now = new Date()): Promise<{ header: string[]; rows: Record<string, string>[] }> {
   const segments = await asc<{ data?: Resource[] }>(cred, `/v1/analyticsReportInstances/${encodeURIComponent(instanceId)}/segments`, {}, fetchImpl, now);
-  if (segments.status >= 300) throw ascError(segments.status, "キャンペーンごとのダウンロード");
+  if (segments.status >= 300) throw ascError(segments.status, "ダウンロードのレポート");
   let header: string[] = [];
   const rows: Record<string, string>[] = [];
   for (const seg of segments.json.data ?? []) {
     const url = String(seg.attributes?.url ?? "");
     if (!url.startsWith("https://")) continue;
     const res = await fetchImpl(url, { cache: "no-store", signal: AbortSignal.timeout(30_000) });
-    if (!res.ok) throw ascError(res.status, "キャンペーンごとのダウンロード");
+    if (!res.ok) throw ascError(res.status, "ダウンロードのレポート");
     const buf = Buffer.from(await res.arrayBuffer());
     const text = (buf[0] === 0x1f && buf[1] === 0x8b ? gunzipSync(buf) : buf).toString("utf8");
     const first = text.split(/\r?\n/).find((l) => l.trim());

@@ -78,7 +78,8 @@ export async function loadDailyNumbers(supabase: SupabaseClient<Database>, proje
     }),
     appleCampaigns: rows.flatMap((r) => {
       const v = r.source === "app_store_campaigns" ? (r.values as { by_source?: Record<string, number>; by_campaign?: Record<string, number>; unreadable?: boolean } | null) : null;
-      return v && !v.unreadable ? [{ day: r.day, by_source: v.by_source ?? {}, by_campaign: v.by_campaign ?? {}, other: 0 }] : [];
+      // 流入元（Standard）だけが届いた日は、キャンペーン（Detailed）が届いた日に数えない
+      return v && !v.unreadable && v.by_source ? [{ day: r.day, by_source: v.by_source, by_campaign: v.by_campaign ?? {}, other: 0 }] : [];
     }),
     downloadSources: rows.flatMap((r): DownloadSourceRow[] => {
       const v = r.values as { by_source_type?: unknown; traffic?: unknown } | null;

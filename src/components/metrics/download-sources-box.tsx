@@ -75,7 +75,6 @@ export function DownloadSourcesBox({
         </p>
         {all.total !== downloads && <p>数え方が違うので、合わないことがあります。</p>}
         {stores.length === 1 && <p>どちらも {STORE_LABEL[stores[0]]} の分だけです。</p>}
-        {stores.includes("app_store") && <p>App Store の分は、5 人未満だと 0 と出ます。</p>}
         {yabumiLinks > all.referral && <p>「うち yabumi の短縮リンク」のほうが多いのは、数え方が違うためです。</p>}
       </div>
       {missingStores.length > 0 && <p className="text-xs text-faint">{missingStores.map((s) => STORE_LABEL[s]).join(" と ")} の内訳は、まだ届いていません。</p>}

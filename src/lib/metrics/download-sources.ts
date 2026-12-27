@@ -1,5 +1,5 @@
 // ダウンロードの流入元の内訳（どこから来たか。2026-12-16 オーナーの依頼）。
-// 取り込みは src/lib/stores/app-store-analytics.ts の summarizeSourceTypes（App Store Downloads の Detailed の Source Type）と
+// 取り込みは src/lib/stores/app-store-analytics.ts の summarizeSourceTypes（App Store Downloads の Standard の Source Type）と
 // src/lib/stores/google.ts の summarizePlayTraffic（Google Play の traffic_source の Traffic source）。ここは期間で足すだけ（DB を触らない）
 
 // 置き場所の名前（store_daily の values の by_source_type・traffic）。
@@ -26,7 +26,7 @@ function emptyTotals(): SourceTotals {
   return { search: 0, browse: 0, referral: 0, unknown: 0, total: 0 };
 }
 
-// 値は 0 より下にしない（Apple の乱数で小さくなっても）。数でないものは 0
+// 値は 0 より下にしない（前に Detailed から読んだ分は Apple の乱数で小さくなることがあった）。数でないものは 0
 function count(v: unknown): number {
   const n = Math.round(Number(v));
   return Number.isFinite(n) && n > 0 ? n : 0;

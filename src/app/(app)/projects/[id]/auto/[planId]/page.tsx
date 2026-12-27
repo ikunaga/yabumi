@@ -312,6 +312,8 @@ function RunReason({ run, sent = false }: { run: AutoRun; sent?: boolean }) {
   if (!run.reason) return null;
   const detail = run.reasonDetail?.trim() || null;
   if (run.reason === "user_skipped" && detail) return <p className="text-[14px] text-muted">{detail}</p>;
+  // AI の枠で断られた回: 理由の文（いつまた使えるか）をそのまま出す（2026-12-27 本番: 畳んだ中にあって、開かないと見えなかった）
+  if (run.reason === "ai_limit" && detail) return <p className="text-[14px] text-muted">{detail.replace(/[。.]+$/, "")}。</p>;
   // 作れなかった回: 理由の文（例外の種類など）は運営者が原因を追うためのものなので出さず、利用者向けの続きの文を出す（2026-11-24）
   if (run.reason === "error")
     return (

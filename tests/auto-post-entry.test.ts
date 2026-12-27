@@ -67,7 +67,7 @@ describe("概要の帯", () => {
       NOW,
     );
     // 下書きに回した回は、投稿がまだ下書きのときだけ要確認に出す（postStatus がないので、ここでは出さない）
-    expect(band).toEqual({ active: 2, paused: 1, next: { label: "明日 09:00", sns: ["x", "threads"] }, review: 2, stopped: [], heldRuns: [] });
+    expect(band).toEqual({ active: 2, paused: 1, next: { label: "明日 09:00", sns: ["x", "threads"] }, review: 2, stopped: [], heldRuns: [], quota: null });
   });
 
   it("送る時刻の前に下書きに回った回は、時刻と理由つきで要確認に出す。予約し直した・過ぎた・止めた回し方の回は出さない（2026-11-23）", () => {
@@ -89,6 +89,24 @@ describe("概要の帯", () => {
       { label: "今日 21:00", postId: "post-h", planId: "plan-a", reason: "この投稿に、画像を付けられませんでした。画像を追加してから、予約してください。画像なしでよければ、文を確認して予約してください。" },
       { label: "明日 21:00", postId: "post-m", planId: "plan-a", reason: "事実と違うかもしれない言葉があります。創業 100 年は材料にありません。正しいか確認してから、予約してください。" },
     ]);
+  });
+
+  it("AI の枠で飛ばした回（送る時刻の前）があれば、いちばん近い回の理由（いつまた使えるか）を要確認に出す。止めた回し方・過ぎた回は出さない（2026-12-27）", () => {
+    const detail = "今月の自動投稿で AI を使える量を使い切りました。12/1 から、また自動投稿をつくれます";
+    const band = overviewAutoBand(
+      [plan({}), plan({ id: "plan-c", status: "paused" })],
+      [
+        run({ dueAt: "2026-11-17T12:00:00Z", status: "skipped", reason: "ai_limit", reasonDetail: "あとの回" }),
+        run({ dueAt: "2026-11-16T12:00:00Z", status: "skipped", reason: "ai_limit", reasonDetail: detail }),
+        run({ dueAt: "2026-11-16T02:00:00Z", status: "skipped", reason: "ai_limit", reasonDetail: "過ぎた回" }),
+        run({ planId: "plan-c", dueAt: "2026-11-16T05:00:00Z", status: "skipped", reason: "ai_limit", reasonDetail: "止めた回し方" }),
+        run({ dueAt: "2026-11-16T10:00:00Z", status: "skipped", reason: "disconnected", reasonDetail: "ほかの理由" }),
+      ],
+      0,
+      NOW,
+    );
+    expect(band?.quota).toBe(detail);
+    expect(overviewAutoBand([plan({})], [run({ dueAt: "2026-11-17T12:00:00Z" })], 0, NOW)?.quota).toBeNull();
   });
 
   it("今日の回は「今日 18:00」、それより先は日付", () => {

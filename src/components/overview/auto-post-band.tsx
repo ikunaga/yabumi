@@ -61,6 +61,15 @@ export function AutoPostBand({ projectId, band }: { projectId: string; band: Ove
           ))}
         </ul>
       )}
+      {/* AI の枠を使い切って、自動投稿をつくらずに飛ばしている（いつまた使えるかを出す） */}
+      {band.quota && !band.held && (
+        <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+          <b className="text-signal">● 要確認</b>
+          <span>
+            {band.quota.replace(/[。.]+$/, "")}。それまでは、自動投稿をつくりません。
+          </span>
+        </p>
+      )}
       {band.stopped.length > 0 && (
         <ul className="flex flex-col gap-1 text-sm">
           {band.stopped.map((p) => (

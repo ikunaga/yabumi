@@ -62,11 +62,13 @@ export const AI_MAX_RESERVATION_USD = 1;
 export const AI_GLOBAL_MONTHLY_USD = 10;
 // 自動の投稿の月の上限（ai_budget_check の c_auto_global_monthly_usd・c_auto_user_monthly_usd・c_auto_new_user_monthly_usd と同じ値。docs/design/auto-post.md の A4）。
 // 2026-12-27 オーナーの了承で 1 人 $4.9 → $9、全体 $5 → $10。登録して 7 日までの 1 人の枠は $4.9 の 3 分の 1 のまま（20261227130000_auto_quota_raise）。
-// tests/auto-post-limits.test.ts が DB の値と見比べる
+// tests/auto-post-limits.test.ts が DB の値と見比べる。1 人の枠は、残りが少ないことを知らせる（src/lib/auto-post/quota.ts）のにも使う
 export const AI_AUTO_GLOBAL_MONTHLY_USD = 10;
 export const AI_AUTO_USER_MONTHLY_USD = 9;
 export const AI_AUTO_NEW_USER_MONTHLY_USD = 4.9 / 3;
-const AUTO_PURPOSES = ["auto_post", "auto_post_check", "auto_post_sample", "auto_post_scene"];
+// 自動の投稿の枠で数える用途（ai_budget_check の v_auto と同じ）
+export const AUTO_AI_PURPOSES = ["auto_post", "auto_post_check", "auto_post_sample", "auto_post_scene"] as const;
+const AUTO_PURPOSES: readonly string[] = AUTO_AI_PURPOSES;
 
 // count_tokens で数えたトークン数に掛けるゆとり。数えるのは呼ぶモデル（Opus 5.5）のトークン数だが、安全のための判定で別のモデルに回ったとき
 // （fallbacks）は、トークンの切り方が違って数が増えうる（モデルの世代でおよそ 1.35 倍まで違う）ため
@@ -119,9 +121,11 @@ export async function estimateRequestUsd<Req>(call: AiCall, request: Req, countT
 export const TOO_LARGE_MESSAGE = "AI に送る内容が長すぎます。会話が長くなったときは、新しい会話を始めてください。";
 
 export type ModelLike = { model: string; usage: TokenUsage };
-export type BudgetDenied = { ok: false; message: string };
+// status: 断った理由の種類（reserve_ai_usage の返す名前。大きすぎて断ったときは無い）。自動投稿は、枠で断られた回の理由と戻る日の文に使う
+export type BudgetDenied = { ok: false; message: string; status?: AiLimitStatus };
 
-type ReserveStatus = "ok" | "global_limit" | "new_global_limit" | "user_limit" | "new_user_limit" | "daily_limit" | "voice_memo_limit" | "post_format_limit" | "post_format_round_limit" | "auto_post_hold" | "auto_sample_limit" | "help_chat_limit";
+export type ReserveStatus = "ok" | "global_limit" | "new_global_limit" | "user_limit" | "new_user_limit" | "daily_limit" | "voice_memo_limit" | "post_format_limit" | "post_format_round_limit" | "auto_post_hold" | "auto_sample_limit" | "help_chat_limit";
+export type AiLimitStatus = Exclude<ReserveStatus, "ok">;
 
 // 「11/10」（日本時間の月/日）
 function monthDay(ymd: string): string {
@@ -246,7 +250,7 @@ export async function reserveAi<Req>(admin: Db, opts: BudgetOpts & { request: Re
   // 自動の投稿は別の枠なので、その枠の 80% で別に知らせる（reserve_ai_usage が返す合計も、その枠のもの）
   const auto = AUTO_PURPOSES.includes(opts.purpose);
   await alertIfNearBudgetSafely(admin, auto ? "ai_auto" : "ai", Number(row.global_month_usd ?? 0), auto ? AI_AUTO_GLOBAL_MONTHLY_USD : AI_GLOBAL_MONTHLY_USD, { now: opts.now ?? new Date() });
-  if (row.status !== "ok" || !row.usage_id) return { ok: false, message: limitMessage(row.status as Exclude<ReserveStatus, "ok">, row.new_until) };
+  if (row.status !== "ok" || !row.usage_id) return { ok: false, message: limitMessage(row.status as AiLimitStatus, row.new_until), status: row.status as AiLimitStatus };
   const id = row.usage_id;
   const cancel = async () => {
     const { error: e } = await admin.from("ai_usage").delete().eq("id", id).eq("status", "reserved");
@@ -306,7 +310,15 @@ export async function withAiBudget<Req, T extends ModelLike>(
 }
 
 // 上限で断られた（budgeted の呼び出しで投げる）
-export class AiBudgetDenied extends Error {}
+export class AiBudgetDenied extends Error {
+  // 断った理由の種類（BudgetDenied の status）
+  constructor(
+    message: string,
+    readonly status?: AiLimitStatus,
+  ) {
+    super(message);
+  }
+}
 
 // 呼び出しの関数を、1 回ごとに予約して呼ぶものに包む（縮める呼び出しなど、失敗しても続ける 2 回目の呼び出しに使う。断られたら AiBudgetDenied を投げる）
 // usageIds を渡すと、記録の id を足していく（会話をあとで作るときに linkAiUsage で結びつける）
@@ -318,7 +330,7 @@ export function budgeted<Req, T extends ModelLike>(
 ): (req: Req) => Promise<T> {
   return async (req) => {
     const r = await withAiBudget(admin, opts, req, call);
-    if (!r.ok) throw new AiBudgetDenied(r.message);
+    if (!r.ok) throw new AiBudgetDenied(r.message, r.status);
     usageIds?.push(r.usageId);
     return r.result;
   };

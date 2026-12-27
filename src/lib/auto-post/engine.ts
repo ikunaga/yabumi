@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildAiCheckRequest, dedupeTexts, normalizeAiCheck, type CallCheck, type CheckText } from "@/lib/ai/ai-check";
-import { budgeted, limitMessage, withAiBudget } from "@/lib/ai/budget";
+import { AiBudgetDenied, budgeted, limitMessage, withAiBudget, type AiLimitStatus } from "@/lib/ai/budget";
 import { productTypeOf } from "@/lib/ai/product-guide";
 import { ideaContextText } from "@/lib/ai/post-ideas";
 import { overLimit, shortenOverDrafts, type CallShorten } from "@/lib/ai/shorten";
@@ -29,6 +29,7 @@ import { settleStaleReservations } from "@/lib/ai/budget";
 import { notifyOperatorWithin, type OperatorNotifyDeps } from "@/lib/notify/operator";
 import { heldUserIds, HOLD_PUSH, isAutoPostHeld, RELEASE_PUSH } from "./holds";
 import { attachImage, makeAutoImage, type AutoImageDeps, type MadeImage } from "./image";
+import { collectQuotaNotices, quotaDetail, quotaPush } from "./quota";
 import { callPhotoIdeas } from "@/lib/ai/anthropic";
 import { generateWithGemini, photoConfigured, type GenerateImage } from "@/lib/ai/gemini-image";
 import { photoModel } from "@/lib/ai/photo";
@@ -246,7 +247,8 @@ async function loadContext(admin: Db, projectId: string, ownerId: string, sns: S
 // xLink: X の本文の最後に付けたリンク（placeDraft が投稿ごとの短縮リンクを作る。x-link.ts）
 export type Draft =
   | { ok: true; texts: Texts; tags: Partial<Record<SnsKey, string[]>>; material: Material; ref: Record<string, unknown>; hold: Issue | null; image?: MadeImage; headline?: string; xLink?: XLinkTarget }
-  | { ok: false; reason: AutoRunReason; detail: string; ref?: Record<string, unknown> };
+  // limit: 枠で断られたときの理由（reason が ai_limit のとき。processRun が理由の文を quotaDetail にする）
+  | { ok: false; reason: AutoRunReason; detail: string; ref?: Record<string, unknown>; limit?: AiLimitStatus };
 
 // 画像を選んだ回し方なら、文のあとに画像を 1 枚つくる（確かめで引っかかった回もつくる。2026-11-23 から）。
 // つくれなければ、その回は下書きに回す（画像が前提の文が、画像なしで出ないように。Q5 の i）
@@ -259,15 +261,17 @@ async function withImage(admin: Db, deps: EngineDeps, plan: AutoPlan & { ownerId
   // 画像をつくれなかった理由をあとで追えるように残す（理由は yabumi の決まった文だけ。鍵・本文・絵の説明は出さない。2026-11-23）
   if (!r.ok) console.error("[auto-post] 自動投稿の画像をつくれませんでした", { planId: plan.id, detail: r.detail });
   if (r.ok) return { ...draft, image: r.image };
-  return { ...draft, hold: withImageFailure(draft.hold, r.detail) };
+  return { ...draft, hold: withImageFailure(draft.hold, r.detail, r.quota) };
 }
 
 // 画像を付けられなかったことを、下書きに回す理由にする。ほかの理由（確認で止めた）がもうあれば、その理由を先にして、
-// 画像のことは理由の文の続きに足す（理由は 1 つしか持てない。中身の確認のほうが、利用者がまず見ること）
-export function withImageFailure(hold: Issue | null, detail: string): Issue {
-  if (!hold) return { kind: "image_failed", detail };
+// 画像のことは理由の文の続きに足す（理由は 1 つしか持てない。中身の確認のほうが、利用者がまず見ること）。
+// quota: 枠で断られたときの理由の文（quotaDetail）。そのときは理由を ai_limit にし、いつまた使えるかを書く
+// （2026-12-27 本番: 画像の枠を使い切った回が image_failed になり、枠のことも戻る日も出なかった）
+export function withImageFailure(hold: Issue | null, detail: string, quota?: string): Issue {
+  if (!hold) return quota ? { kind: "ai_limit", detail: quota } : { kind: "image_failed", detail };
   const base = hold.detail.trim().replace(/[。.]+$/, "");
-  return { ...hold, detail: `${base ? `${base}。` : ""}${IMAGE_ALSO_FAILED}`.slice(0, 200) };
+  return { ...hold, detail: `${base ? `${base}。` : ""}${IMAGE_ALSO_FAILED}${quota ? `。${quota}` : ""}`.slice(0, 200) };
 }
 export const IMAGE_ALSO_FAILED = "画像も付けられませんでした";
 
@@ -335,7 +339,7 @@ export async function draftRun(
     if (!out.ok)
       return out.reason === "cannot_write"
         ? { ok: false, reason: "cannot_write", detail: out.detail, ref }
-        : { ok: false, reason: out.reason === "ai_limit" ? "ai_limit" : "error", detail: out.detail };
+        : { ok: false, reason: out.reason === "ai_limit" ? "ai_limit" : "error", detail: out.detail, ...(out.reason === "ai_limit" && out.limit ? { limit: out.limit } : {}) };
     texts = out.texts;
     // X の本文に AI が書いた URL は外す（付けるリンクは最後に yabumi が付ける。付けない設定なら入れない）
     if (texts.x) texts.x = stripUrls(texts.x);
@@ -384,7 +388,7 @@ export async function draftRun(
     );
     const b = await withAiBudget(admin, { userId: args.plan.ownerId, purpose: "auto_post_check", call: "ai_check" }, request, deps.callCheck);
     // 確かめられないものは送らない
-    if (!b.ok) return { ok: false, reason: "ai_limit", detail: b.message };
+    if (!b.ok) return { ok: false, reason: "ai_limit", detail: b.message, ...(b.status ? { limit: b.status } : {}) };
     const checked = b.result.stopReason === "end_turn" ? normalizeAiCheck(b.result.output, checkTexts) : null;
     const ignored = checked && fixedParts.length ? checked.findings.filter((f) => inFixedParts(f.quote, fixedParts)).length : 0;
     if (ignored) ref.fixed_text_findings = ignored;
@@ -494,7 +498,9 @@ async function processRun(admin: Db, deps: EngineDeps, run: ClaimedRun, now: Dat
     return "canceled";
   }
   if (!draft.ok) {
-    await finish(admin, run.id, { status: "skipped", reason: draft.reason, detail: draft.detail, ref: draft.ref });
+    // 枠で断られた: いつまた使えるかを書く（前は「今月の AI の利用が上限に達しました。…」の、自動投稿とは別の枠の文だった）
+    const detail = draft.reason === "ai_limit" ? (quotaDetail("text", draft.limit, now) ?? draft.detail) : draft.detail;
+    await finish(admin, run.id, { status: "skipped", reason: draft.reason, detail, ref: draft.ref });
     return "skipped";
   }
   return placeDraft(admin, plan, { id: run.id, due }, await withImage(admin, deps, plan, draft, sns), sns, accounts, now);
@@ -609,6 +615,17 @@ const RETRY_BEFORE_DUE_MS = 30 * 60_000;
 const RETRY_AFTER_MS = 5 * 60_000;
 export { TIMEOUT_DETAIL, settleStaleReservations };
 
+// 枠で断られた回を片付ける。運営者が止めているときは、止めた回にする（ほかの道と同じ）
+async function finishDenied(admin: Db, run: ClaimedRun, e: AiBudgetDenied, now: Date): Promise<AutoRunStatus> {
+  await removeLeftoverPost(admin, run.id).catch(() => undefined);
+  if (e.status === "auto_post_hold") {
+    await finish(admin, run.id, { status: "canceled", reason: "operator_hold" });
+    return "canceled";
+  }
+  await finish(admin, run.id, { status: "skipped", reason: "ai_limit", detail: quotaDetail("text", e.status, now) ?? e.message });
+  return "skipped";
+}
+
 // 回を作れなかった（やり直しても駄目だった）: 飛ばした回にして理由を残し、利用者（スマホの通知。メールはジョブのまとめで送る）と運営者に知らせる。
 // 前は理由を残さず、知らせもしなかった（2026-11-24 本番。黙って飛ばした）
 async function failRun(admin: Db, deps: EngineDeps, run: ClaimedRun, detail: string) {
@@ -670,6 +687,13 @@ export async function makeDueRuns(admin: Db, deps: EngineDeps, now: Date, opts: 
       // シリーズの案の作り直しは、関数の打ち切り（deadline の 100 秒後）より、確かめと画像の時間（45 秒）ぶん前までにする
       status = await processRun(admin, opts.deadline !== undefined ? { ...deps, seriesUntil: opts.deadline + JOB_HARD_STOP_AFTER_DEADLINE_MS - AFTER_SERIES_RESERVE_MS } : deps, run, now);
     } catch (e) {
+      // 枠で断られた（シリーズの案・縮めるなど、予約つきの呼び出しが投げる）: やり直さずに、理由を ai_limit にして飛ばす
+      // （2026-12-27 本番: シリーズの案が枠で断られ、「作れなかった回」として 3 回やり直したうえ、理由が error になった）
+      if (e instanceof AiBudgetDenied) {
+        status = await finishDenied(admin, run, e, now);
+        made[status] = (made[status] ?? 0) + 1;
+        continue;
+      }
       console.error("[auto-post] 回を作れませんでした", run.id, e instanceof Error ? e.message : e);
       // 理由の種類と短い文を残す（Vercel のログは 1 時間で消えるので、あとで追えるように。2026-11-24 本番）
       const detail = errorDetail(e);
@@ -712,7 +736,8 @@ async function runOutcomes(admin: Db, planId: string, now: Date, resumedAt?: str
   return data.map((r) => {
     if (r.status === "skipped") return r.reason === "no_material" ? "no_material" : r.reason === "disconnected" ? "disconnected" : "neutral";
     // 画像をつくれなかった回は、続けての失敗に数えない（画像の AI の障害で回し方が止まらないように）
-    if (r.status === "held" && r.reason === "image_failed") return "neutral";
+    // 枠で画像を付けられなかった回（ai_limit）も同じ（来月 1 日まで続くので、数えると回し方が止まる）
+    if (r.status === "held" && (r.reason === "image_failed" || r.reason === "ai_limit")) return "neutral";
     // 送る時刻の前は、まだわからない（下書きに回した回も、利用者が確認して送るかもしれない）
     if (new Date(r.due_at).getTime() > now.getTime() - SETTLE_AFTER_MS) return "pending";
     const ts = ((r.posts as { post_targets: { status: string }[] } | null)?.post_targets ?? []).map((t) => t.status);
@@ -1007,6 +1032,50 @@ export async function notifyHolds(admin: Db, deps: EngineDeps, now: Date, opts: 
   return held.length + released.filter((h) => h.hold_notified_at).length;
 }
 
+// 自動投稿の AI の枠を使い切った・残りわずかを、スマホの通知で月に 1 回知らせる（quota.ts。メールは mail.ts のまとめで送る）。
+// 二重に送らないよう notification_log（channel = push）に先に書き、届かなければ消して次のジョブでまた送る。夜中は鳴らさない。
+// 使い切ったときは、運営者にも知らせる（同じ人・同じ月・同じ枠で 1 回。回の id と理由の種類だけ）
+export async function notifyQuota(admin: Db, deps: EngineDeps, now: Date, opts: EngineOpts = {}): Promise<number> {
+  const notices = await collectQuotaNotices(admin, now, opts);
+  let n = 0;
+  for (const q of notices) {
+    if (q.kind === "auto_quota") {
+      await notifyOperatorWithin(
+        admin,
+        `auto_quota:${q.ownerId}:${q.key}`,
+        "40 days",
+        {
+          // ui-wording-ignore: 運営者あてのメール（利用者には見えない）
+          subject: "自動投稿の AI の枠を使い切った利用者がいます",
+          text: [
+            `auto_runs.id: ${q.runId ?? "-"}`,
+            `auto_plans.id: ${q.planId ?? "-"}`,
+            // ui-wording-ignore: 運営者あてのメール
+            `理由: ai_limit（${q.scope === "image" ? "画像の枠" : "文の AI の枠"}）`,
+            q.detail ?? "",
+            // ui-wording-ignore: 運営者あてのメール
+            "枠の値は src/lib/auto-post/quota.ts の先頭のコメントを見てください。",
+          ].join("\n"),
+        },
+        deps.operator,
+      ).catch((e) => console.error("[auto-post] 運営者に知らせられませんでした", e instanceof Error ? e.message : e));
+    }
+    if (isQuietHour(now)) continue;
+    const { data: claimed } = await admin
+      .from("notification_log")
+      .upsert({ user_id: q.ownerId, project_id: q.projectId, kind: q.kind, period_key: q.key, channel: "push" }, { onConflict: "user_id,project_id,kind,period_key,channel", ignoreDuplicates: true })
+      .select("id");
+    if (!claimed?.length) continue;
+    const outcome = await notify(admin, deps, q.ownerId, { ...quotaPush(q, now), url: `/projects/${q.projectId}/auto`, tag: `${q.kind}:${q.projectId}:${q.key}` });
+    if (outcome === "none" || outcome === "error") {
+      await admin.from("notification_log").delete().eq("id", claimed[0].id);
+      continue;
+    }
+    if (outcome === "sent") n++;
+  }
+  return n;
+}
+
 // 本物の呼び出しをつないだ deps（ジョブと見本）。AI が使えなければ null
 export function engineDeps(admin: Db): EngineDeps | null {
   const generator = autoPostGenerator(admin);
@@ -1267,6 +1336,8 @@ export async function runAutoPostJob(admin: Db, deps: EngineDeps, opts: EngineOp
   // 止めた知らせが届かなかった回し方に、もう一度知らせる
   await notifyStops(admin, deps, now, opts).catch((e) => console.error("[auto-post] 止めた知らせを送り直せませんでした", e instanceof Error ? e.message : e));
   const notified = await notifyMade(admin, deps, now, opts);
+  // AI の枠を使い切った・残りわずか（月に 1 回）。失敗してもジョブは止めない
+  await notifyQuota(admin, deps, now, opts).catch((e) => console.error("[auto-post] AI の枠の知らせを送れませんでした", e instanceof Error ? e.message : e));
   const reminded = await remindApprovals(admin, deps, now, opts);
   await notifyExpired(admin, deps, now, opts).catch((e) => console.error("[auto-post] 送れなかった知らせを送れませんでした", e instanceof Error ? e.message : e));
   const holdNotices = await notifyHolds(admin, deps, now, opts);

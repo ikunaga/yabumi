@@ -15,6 +15,8 @@ export type OverviewAutoBand = {
   held?: boolean; // 運営者が、利用者ごとに自動投稿を止めている（要確認。概要が auto_post_holds から足す）
   // 送る時刻の前に、下書きに回った回（要確認。「今日 21:00 の自動投稿は、下書きで止まっています」→ その投稿。2026-11-23 オーナーの了承）
   heldRuns: { label: string; postId: string | null; planId: string; reason: string }[];
+  // AI の枠を使い切って、自動投稿をつくらずに飛ばした回がある（要確認。理由の文に、いつまた使えるかが入っている。2026-12-27 本番の ddy）
+  quota?: string | null;
 };
 
 // 帯に出す次の回は、14 日先まで（listUpcomingAutoRuns に渡す範囲）
@@ -49,6 +51,11 @@ export function overviewAutoBand(plans: AutoPlan[], upcoming: UpcomingAutoRun[],
     heldRuns: upcoming
       .filter((r) => activeIds.has(r.planId) && new Date(r.dueAt) > now && r.status === "held" && r.postStatus === "draft")
       .map((r) => ({ label: nextRunLabel(r.dueAt, now), postId: r.postId, planId: r.planId, reason: heldReasonText(r.reason, r.reasonDetail) })),
+    // 送る時刻の前の回で、枠で飛ばしたもの（いちばん近い回の理由の文）
+    quota:
+      upcoming
+        .filter((r) => activeIds.has(r.planId) && new Date(r.dueAt) > now && r.status === "skipped" && r.reason === "ai_limit")
+        .sort((a, b) => a.dueAt.localeCompare(b.dueAt))[0]?.reasonDetail ?? null,
     stopped: plans
       .filter((p) => p.status === "stopped")
       .map((p) => ({ id: p.id, name: p.name, reason: p.stopReason ? STOP_REASON_TEXT[p.stopReason] : "止まりました" })),

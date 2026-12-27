@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { callAutoPost } from "@/lib/ai/anthropic";
-import { withAiBudget } from "@/lib/ai/budget";
+import { withAiBudget, type AiLimitStatus } from "@/lib/ai/budget";
 import { isSnsKey, type SnsKey } from "@/lib/sns";
 import type { Database } from "@/lib/supabase/database.types";
 import { autoPostDraftSchema } from "./ai-schema";
@@ -47,7 +47,8 @@ export type GenerateInput = {
 
 export type GenerateOutput =
   | { ok: true; texts: Partial<Record<SnsKey, string>>; pillar?: string; concern?: string; headline?: string; issues?: { kind: AutoRunReason; detail: string }[] }
-  | { ok: false; reason: "cannot_write" | "ai_limit" | "error"; detail: string };
+  // limit: 枠で断られたときの理由（reserve_ai_usage の status。engine が回の理由の文を quotaDetail にする）
+  | { ok: false; reason: "cannot_write" | "ai_limit" | "error"; detail: string; limit?: AiLimitStatus };
 
 export type AutoPostGenerator = (input: GenerateInput) => Promise<GenerateOutput>;
 
@@ -84,7 +85,7 @@ export function realGenerator(admin: Db, call = callAutoPost): AutoPostGenerator
     const request = buildAutoPostRequest({ context: input.context, material: input.material, instructions: input.instructions, recentBodies: input.recentBodies, fixedTags: input.fixedTags, headline: input.headline, dueAt: input.dueAt });
     try {
       const b = await withAiBudget(admin, { userId: input.ownerId, purpose: input.purpose ?? "auto_post", call: "auto_post" }, request, call);
-      if (!b.ok) return { ok: false, reason: "ai_limit", detail: b.message };
+      if (!b.ok) return { ok: false, reason: "ai_limit", detail: b.message, ...(b.status ? { limit: b.status } : {}) };
       const r = b.result;
       if (r.stopReason === "refusal") return { ok: false, reason: "cannot_write", detail: "AI がこの材料では書けませんでした" };
       const parsed = r.stopReason === "end_turn" ? autoPostDraftSchema.safeParse(r.output) : null;

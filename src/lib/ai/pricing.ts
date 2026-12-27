@@ -6,6 +6,8 @@ const PRICES: Record<string, Price> = {
   "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2 },
   "claude-opus-5": { input: 5, output: 25, cacheRead: 0.5 },
   "claude-opus-4-8": { input: 5, output: 25, cacheRead: 0.5 },
+  // 自動投稿の送る前の確かめ（auto_post_check）だけが使う（2026-12-27 オーナーの了承。claude-api スキルの models.md: $2 / $10、キャッシュの読み $0.10）
+  "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.1 },
   // 使い方のヘルプ（src/lib/help/）だけが使う。入力が 10 万トークンをこえる呼び出しは、下の LONG_PROMPT_PRICES の単価になる（2026-12-06 claude-api スキルの料金表）
   "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheRead: 0.01 },
 };

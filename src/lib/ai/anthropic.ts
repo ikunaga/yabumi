@@ -73,11 +73,11 @@ function anthropic() {
 // 送る前に入力のトークン数を数える（count_tokens。無料。予約の見込みに使う。budget.ts）。返事の形（スキーマ）と思考の設定も同じものを渡す。
 // 429 は呼び出しと同じく 2 回までやり直す（guardUnavailable）
 type Wire = Pick<Anthropic.Beta.Messages.MessageCountTokensParams, "system" | "messages">;
-function tokenCounter(schema: z.ZodType, effort: "low" | "medium"): CountTokens<Wire> {
+function tokenCounter(schema: z.ZodType, effort: "low" | "medium", model: string = PLAN_COACH_MODEL): CountTokens<Wire> {
   return async ({ system, messages }) => {
     const c = anthropicClient();
     const r = await guardUnavailable(() =>
-      c.beta.messages.countTokens({ model: PLAN_COACH_MODEL, thinking: { type: "adaptive" }, output_config: { effort, format: betaZodOutputFormat(schema) }, system, messages }),
+      c.beta.messages.countTokens({ model, thinking: { type: "adaptive" }, output_config: { effort, format: betaZodOutputFormat(schema) }, system, messages }),
     );
     return r.input_tokens;
   };
@@ -137,11 +137,11 @@ export const callConsult: CallModel = countable<CallModel>(async ({ system, mess
   };
 }, tokenCounter(consultTurnSchema, "medium"));
 
-// 構造化出力で 1 回呼ぶ。effort は用途ごとに決める
-function structuredCaller<T extends z.ZodType>(schema: T, maxTokens: number, effort: "low" | "medium" = "low"): CallDescriber {
+// 構造化出力で 1 回呼ぶ。effort は用途ごとに決める。model は、ふだんは Opus 5.5（PLAN_COACH_MODEL）
+function structuredCaller<T extends z.ZodType>(schema: T, maxTokens: number, effort: "low" | "medium" = "low", model: string = PLAN_COACH_MODEL): CallDescriber {
   return countable<CallDescriber>(async ({ system, messages }) => {
     const res = await anthropic().beta.messages.parse({
-      model: PLAN_COACH_MODEL,
+      model,
       max_tokens: maxTokens,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
@@ -162,7 +162,7 @@ function structuredCaller<T extends z.ZodType>(schema: T, maxTokens: number, eff
         outputTokens: u.output_tokens ?? 0,
       },
     };
-  }, tokenCounter(schema, effort));
+  }, tokenCounter(schema, effort, model));
 }
 
 // アプリの紹介文の下書き（① 読むファイルを選ぶ、② ③ 紹介文を書く）。要約に近い作業なので effort は low にして費用を抑える
@@ -172,6 +172,11 @@ export const callAppDescriber: CallDescriber = structuredCaller(appDescriptionSc
 export const callPostIdeas: CallIdeas = structuredCaller(postIdeasSchema, AI_MAX_TOKENS.post_ideas, "medium");
 // AI っぽさチェック（docs/architecture.md の 4.20）。文面を読んで指摘するだけの軽い作業なので effort は low
 export const callAiCheck: CallCheck = structuredCaller(aiCheckSchema, AI_MAX_TOKENS.ai_check, "low");
+// 自動投稿の送る前の確かめ（auto_post_check）。プロンプトと返事の形は手動の AI っぽさチェックと同じで、モデルだけ Sonnet 5.5 にする。
+// 合成の 24 本で比べ、下書きに残すかの判断が Opus 5.5 と 48 回とも同じで、1 回の額が約半分（$0.035 → $0.017）だった（2026-12-27 オーナーの了承。evals/auto-check-models.eval.ts）。
+// 手動のチェックは Opus 5.5 のまま。安全のための判定で断られたときは、ほかと同じく fallbacks: "default" で回す（予約の見込みは表のいちばん高い単価のまま）
+export const AUTO_CHECK_MODEL = "claude-sonnet-5-5";
+export const callAutoCheck: CallCheck = structuredCaller(aiCheckSchema, AI_MAX_TOKENS.ai_check, "low", AUTO_CHECK_MODEL);
 // 画像の文字の案（docs/architecture.md の 4.25）。投稿から短い文字を拾う軽い作業なので effort は low
 export const callImageBrief: CallBrief = structuredCaller(imageBriefSchema, AI_MAX_TOKENS.image_brief, "low");
 // AI で写真・絵をつくるときの、場面の説明の案（docs/architecture.md の 4.25 の ②）。本文から場面を 2〜3 考える軽い作業なので effort は low

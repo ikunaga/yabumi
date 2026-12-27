@@ -13,7 +13,7 @@ import { SeriesRoundFailed } from "./series-round";
 import { splitTagsByText, withHashtags } from "@/lib/sns/hashtags";
 import type { Database } from "@/lib/supabase/database.types";
 import { autoPostGenerator, fakeAiMode, type AutoPostGenerator } from "./ai";
-import { callAiCheck, callShortenDrafts } from "@/lib/ai/anthropic";
+import { callAutoCheck, callShortenDrafts } from "@/lib/ai/anthropic";
 import { EXPIRED_MESSAGE, EXPIRED_POST_SELECT, EXPIRED_SEND_WINDOW_MS, expiredWindow, isQuietHour, isSendableExpired, isStaleExpiredNotice, remindDecision, REMIND_LOOKAHEAD_MS, type ExpiredPostState } from "./remind";
 import { applyAiCheck, formatFixedParts, inFixedParts, isCautionFinding, isHardFinding, plainIssues, tagReserve, type Issue, type Texts } from "./checks";
 export { tagReserve } from "./checks";
@@ -1019,7 +1019,7 @@ export function engineDeps(admin: Db): EngineDeps | null {
       ? { generate: generateWithGemini, model: photoModel(), callScene: callPhotoIdeas }
       : undefined;
   // 偽の AI のときは、本物の AI（Anthropic）を呼ぶものを残さない: 縮める AI は使わず、シリーズの空欄は偽の言葉で埋める（2026-11-21 PM の指摘）
-  return { generator, callCheck: fake ? fakeCheck : callAiCheck, callShorten: fake ? undefined : callShortenDrafts, image, ...(fake ? { fakeSeries: true } : {}) };
+  return { generator, callCheck: fake ? fakeCheck : callAutoCheck, callShorten: fake ? undefined : callShortenDrafts, image, ...(fake ? { fakeSeries: true } : {}) };
 }
 
 // 偽の AI のときの画像（灰色の 800×1000 の 1 枚。見出しを重ねたのが見えるように）と場面。画面の確かめで、本物の AI を使わずに画像つきの回を見るため（Vercel の上では使わない。fakeAiMode）

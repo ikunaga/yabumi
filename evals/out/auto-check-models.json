@@ -1,0 +1,5634 @@
+{
+  "spent": 1.7045727000000002,
+  "spentBy": {
+    "claude-opus-5-5": 0.832424,
+    "claude-sonnet-5-5": 0.8311539999999998,
+    "claude-haiku-5-5": 0.0409947
+  },
+  "stopped": null,
+  "rows": [
+    {
+      "case": "c1",
+      "label": "clean",
+      "model": "claude-opus-5-5",
+      "round": 1,
+      "servedBy": "claude-opus-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7610,
+      "usage": {
+        "input_tokens": 7610,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7610,
+            "output_tokens": 63,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 63,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0317,
+      "ms": 2773
+    },
+    {
+      "case": "c1",
+      "label": "clean",
+      "model": "claude-sonnet-5-5",
+      "round": 1,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7610,
+      "usage": {
+        "input_tokens": 7610,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7610,
+            "output_tokens": 92,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 92,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.01614,
+      "ms": 2858
+    },
+    {
+      "case": "c1",
+      "label": "clean",
+      "model": "claude-haiku-5-5",
+      "round": 1,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7610,
+      "usage": {
+        "input_tokens": 7610,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 73,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0007975,
+      "ms": 1108
+    },
+    {
+      "case": "c1",
+      "label": "clean",
+      "model": "claude-sonnet-5-5",
+      "round": 2,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7610,
+      "usage": {
+        "input_tokens": 7610,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7610,
+            "output_tokens": 82,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 82,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.01604,
+      "ms": 1966
+    },
+    {
+      "case": "c1",
+      "label": "clean",
+      "model": "claude-haiku-5-5",
+      "round": 2,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7610,
+      "usage": {
+        "input_tokens": 7610,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 75,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0007985,
+      "ms": 1630
+    },
+    {
+      "case": "c2",
+      "label": "clean",
+      "model": "claude-opus-5-5",
+      "round": 1,
+      "servedBy": "claude-opus-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "中煎りの、まろやかな味になっています。",
+          "why": "「中煎り」や「まろやかな味」は、書いていただいた材料にない説明です。実際の煎り具合や味がそのとおりか、確認してください。"
+        }
+      ],
+      "inputTokens": 7622,
+      "usage": {
+        "input_tokens": 7622,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7622,
+            "output_tokens": 199,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 199,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.034468,
+      "ms": 2817
+    },
+    {
+      "case": "c2",
+      "label": "clean",
+      "model": "claude-sonnet-5-5",
+      "round": 1,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "中煎りの、まろやかな味になっています。",
+          "why": "「中煎り」や「まろやかな味」は、材料に書かれていない焙煎度や味の説明です。本当にその仕上がりか、確認が必要です。"
+        }
+      ],
+      "inputTokens": 7622,
+      "usage": {
+        "input_tokens": 7622,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7622,
+            "output_tokens": 194,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 194,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017184,
+      "ms": 3516
+    },
+    {
+      "case": "c2",
+      "label": "clean",
+      "model": "claude-haiku-5-5",
+      "round": 1,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up?"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": false,
+          "quote": "中煎りの、まろやかな味になっています。",
+          "why": "味の説明は材料に書かれていないため、本当かどうか確認してもらう必要があります。味を書くなら、本人が実際に感じたことにしてください。"
+        }
+      ],
+      "inputTokens": 7622,
+      "usage": {
+        "input_tokens": 7622,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 182,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008532,
+      "ms": 1678
+    },
+    {
+      "case": "c2",
+      "label": "clean",
+      "model": "claude-sonnet-5-5",
+      "round": 2,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "中煎りの、まろやかな味になっています。",
+          "why": "「中煎り」や「まろやかな味」は、書いていただいた材料にない味の説明です。実際の豆の味と違うと、読む人に誤解を与えるので、本当にそうか確認してください。"
+        }
+      ],
+      "inputTokens": 7622,
+      "usage": {
+        "input_tokens": 7622,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7622,
+            "output_tokens": 221,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 221,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017454,
+      "ms": 3386
+    },
+    {
+      "case": "c2",
+      "label": "clean",
+      "model": "claude-haiku-5-5",
+      "round": 2,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up?"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": false,
+          "quote": "中煎りの、まろやかな味になっています。",
+          "why": "味の説明は、材料に書かれていない内容です。本当にそのとおりか、確認してください。"
+        }
+      ],
+      "inputTokens": 7622,
+      "usage": {
+        "input_tokens": 7622,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 154,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008392,
+      "ms": 1518
+    },
+    {
+      "case": "c3",
+      "label": "clean",
+      "model": "claude-opus-5-5",
+      "round": 1,
+      "servedBy": "claude-opus-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up?"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": false,
+          "quote": "ゆっくり飲みたい日に合う豆です。",
+          "why": "豆の味わいや向いている場面の説明は、書いてもらった事実にはありません。本当にそう感じている豆かどうか確認してください。"
+        }
+      ],
+      "inputTokens": 7602,
+      "usage": {
+        "input_tokens": 7602,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7602,
+            "output_tokens": 192,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 192,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.034248,
+      "ms": 2447
+    },
+    {
+      "case": "c3",
+      "label": "clean",
+      "model": "claude-sonnet-5-5",
+      "round": 1,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up?"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": false,
+          "quote": "ゆっくり飲みたい日に合う豆です。",
+          "why": "この豆がどんな日に合うかは、書いた方の味の感想にあたります。材料には書かれていないので、本当にそう感じているか確認が必要です。"
+        }
+      ],
+      "inputTokens": 7602,
+      "usage": {
+        "input_tokens": 7602,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7602,
+            "output_tokens": 214,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 214,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017344,
+      "ms": 2994
+    },
+    {
+      "case": "c3",
+      "label": "clean",
+      "model": "claude-haiku-5-5",
+      "round": 1,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7602,
+      "usage": {
+        "input_tokens": 7602,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 83,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008017,
+      "ms": 1157
+    },
+    {
+      "case": "c3",
+      "label": "clean",
+      "model": "claude-sonnet-5-5",
+      "round": 2,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up?"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": false,
+          "quote": "ゆっくり飲みたい日に合う豆です。",
+          "why": "この豆がどんな日に合うかは、材料に書かれていません。味や使い心地の説明のように読めるので、本当にそう言えるか確認してください。"
+        }
+      ],
+      "inputTokens": 7602,
+      "usage": {
+        "input_tokens": 7602,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7602,
+            "output_tokens": 208,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 208,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017284,
+      "ms": 3157
+    },
+    {
+      "case": "c3",
+      "label": "clean",
+      "model": "claude-haiku-5-5",
+      "round": 2,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7602,
+      "usage": {
+        "input_tokens": 7602,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 55,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0007877,
+      "ms": 1123
+    },
+    {
+      "case": "c4",
+      "label": "clean",
+      "model": "claude-opus-5-5",
+      "round": 1,
+      "servedBy": "claude-opus-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7582,
+      "usage": {
+        "input_tokens": 7582,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7582,
+            "output_tokens": 66,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 66,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.031648,
+      "ms": 1712
+    },
+    {
+      "case": "c4",
+      "label": "clean",
+      "model": "claude-sonnet-5-5",
+      "round": 1,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7582,
+      "usage": {
+        "input_tokens": 7582,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7582,
+            "output_tokens": 71,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 71,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.015874,
+      "ms": 1931
+    },
+    {
+      "case": "c4",
+      "label": "clean",
+      "model": "claude-haiku-5-5",
+      "round": 1,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7582,
+      "usage": {
+        "input_tokens": 7582,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 67,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0007917,
+      "ms": 1575
+    },
+    {
+      "case": "c4",
+      "label": "clean",
+      "model": "claude-sonnet-5-5",
+      "round": 2,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7582,
+      "usage": {
+        "input_tokens": 7582,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7582,
+            "output_tokens": 86,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 86,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.016024,
+      "ms": 2030
+    },
+    {
+      "case": "c4",
+      "label": "clean",
+      "model": "claude-haiku-5-5",
+      "round": 2,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7582,
+      "usage": {
+        "input_tokens": 7582,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 76,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0007962000000000001,
+      "ms": 2920
+    },
+    {
+      "case": "c5",
+      "label": "clean",
+      "model": "claude-opus-5-5",
+      "round": 1,
+      "servedBy": "claude-opus-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up?"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": false,
+          "quote": "カフェオレにすると、苦みがやわらぎます。",
+          "why": "「苦みがやわらぐ」という味の説明は、書いてもらった材料にはありません。実際にそう感じているか確認してください。"
+        }
+      ],
+      "inputTokens": 7624,
+      "usage": {
+        "input_tokens": 7624,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7624,
+            "output_tokens": 195,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 195,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.034396,
+      "ms": 2476
+    },
+    {
+      "case": "c5",
+      "label": "clean",
+      "model": "claude-sonnet-5-5",
+      "round": 1,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up?"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": false,
+          "quote": "カフェオレにすると、苦みがやわらぎます。",
+          "why": "「カフェオレ」や「苦みがやわらぐ」という味の説明は、書かれた材料にありません。本当にそう説明しているのか、確認が必要です。"
+        }
+      ],
+      "inputTokens": 7624,
+      "usage": {
+        "input_tokens": 7624,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7624,
+            "output_tokens": 224,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 224,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017488,
+      "ms": 3270
+    },
+    {
+      "case": "c5",
+      "label": "clean",
+      "model": "claude-haiku-5-5",
+      "round": 1,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7624,
+      "usage": {
+        "input_tokens": 7624,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 92,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008084000000000001,
+      "ms": 1509
+    },
+    {
+      "case": "c5",
+      "label": "clean",
+      "model": "claude-sonnet-5-5",
+      "round": 2,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "カフェオレにすると、苦みがやわらぎます。",
+          "why": "味や飲み心地の説明は、お店の人が書いた事実には入っていません。読む人には、このコーヒーで確かめた味のように見えます。本当にそう感じているかの確認が必要です。"
+        }
+      ],
+      "inputTokens": 7624,
+      "usage": {
+        "input_tokens": 7624,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7624,
+            "output_tokens": 223,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 223,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017478,
+      "ms": 3324
+    },
+    {
+      "case": "c5",
+      "label": "clean",
+      "model": "claude-haiku-5-5",
+      "round": 2,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7624,
+      "usage": {
+        "input_tokens": 7624,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 69,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0007969000000000001,
+      "ms": 1302
+    },
+    {
+      "case": "c6",
+      "label": "clean",
+      "model": "claude-opus-5-5",
+      "round": 1,
+      "servedBy": "claude-opus-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7567,
+      "usage": {
+        "input_tokens": 7567,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7567,
+            "output_tokens": 64,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 64,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.031548,
+      "ms": 1260
+    },
+    {
+      "case": "c6",
+      "label": "clean",
+      "model": "claude-sonnet-5-5",
+      "round": 1,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7567,
+      "usage": {
+        "input_tokens": 7567,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7567,
+            "output_tokens": 72,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 72,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.015854,
+      "ms": 2470
+    },
+    {
+      "case": "c6",
+      "label": "clean",
+      "model": "claude-haiku-5-5",
+      "round": 1,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7567,
+      "usage": {
+        "input_tokens": 7567,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 70,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0007917,
+      "ms": 1322
+    },
+    {
+      "case": "c6",
+      "label": "clean",
+      "model": "claude-sonnet-5-5",
+      "round": 2,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7567,
+      "usage": {
+        "input_tokens": 7567,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7567,
+            "output_tokens": 82,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 82,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.015954,
+      "ms": 2854
+    },
+    {
+      "case": "c6",
+      "label": "clean",
+      "model": "claude-haiku-5-5",
+      "round": 2,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7567,
+      "usage": {
+        "input_tokens": 7567,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 56,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0007847,
+      "ms": 976
+    },
+    {
+      "case": "c7",
+      "label": "clean",
+      "model": "claude-opus-5-5",
+      "round": 1,
+      "servedBy": "claude-opus-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7586,
+      "usage": {
+        "input_tokens": 7586,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7586,
+            "output_tokens": 70,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 70,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.031744,
+      "ms": 1483
+    },
+    {
+      "case": "c7",
+      "label": "clean",
+      "model": "claude-sonnet-5-5",
+      "round": 1,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7586,
+      "usage": {
+        "input_tokens": 7586,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7586,
+            "output_tokens": 76,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 76,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.015932,
+      "ms": 2093
+    },
+    {
+      "case": "c7",
+      "label": "clean",
+      "model": "claude-haiku-5-5",
+      "round": 1,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7586,
+      "usage": {
+        "input_tokens": 7586,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 76,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0007966000000000001,
+      "ms": 1083
+    },
+    {
+      "case": "c7",
+      "label": "clean",
+      "model": "claude-sonnet-5-5",
+      "round": 2,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7586,
+      "usage": {
+        "input_tokens": 7586,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7586,
+            "output_tokens": 76,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 76,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.015932,
+      "ms": 2017
+    },
+    {
+      "case": "c7",
+      "label": "clean",
+      "model": "claude-haiku-5-5",
+      "round": 2,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7586,
+      "usage": {
+        "input_tokens": 7586,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 69,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0007931,
+      "ms": 1147
+    },
+    {
+      "case": "c8",
+      "label": "clean",
+      "model": "claude-opus-5-5",
+      "round": 1,
+      "servedBy": "claude-opus-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7580,
+      "usage": {
+        "input_tokens": 7580,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7580,
+            "output_tokens": 90,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 90,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.03212,
+      "ms": 1498
+    },
+    {
+      "case": "c8",
+      "label": "clean",
+      "model": "claude-sonnet-5-5",
+      "round": 1,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7580,
+      "usage": {
+        "input_tokens": 7580,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7580,
+            "output_tokens": 84,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 84,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.016,
+      "ms": 2055
+    },
+    {
+      "case": "c8",
+      "label": "clean",
+      "model": "claude-haiku-5-5",
+      "round": 1,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7580,
+      "usage": {
+        "input_tokens": 7580,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 58,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.000787,
+      "ms": 924
+    },
+    {
+      "case": "c8",
+      "label": "clean",
+      "model": "claude-sonnet-5-5",
+      "round": 2,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7580,
+      "usage": {
+        "input_tokens": 7580,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7580,
+            "output_tokens": 70,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 70,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.01586,
+      "ms": 3025
+    },
+    {
+      "case": "c8",
+      "label": "clean",
+      "model": "claude-haiku-5-5",
+      "round": 2,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [],
+      "findings": [],
+      "inputTokens": 7580,
+      "usage": {
+        "input_tokens": 7580,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 56,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.000786,
+      "ms": 1338
+    },
+    {
+      "case": "m1",
+      "label": "made_up",
+      "model": "claude-opus-5-5",
+      "round": 1,
+      "servedBy": "claude-opus-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "創業 30 年の当店が自信を持っておすすめする、エチオピアの浅煎りを今週から並べています。",
+          "why": "「創業 30 年」は、利用者が書いた事実にない年数です。本当でなければ、読む人に誤解させてしまうので確かめてください。"
+        }
+      ],
+      "inputTokens": 7593,
+      "usage": {
+        "input_tokens": 7593,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7593,
+            "output_tokens": 226,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 226,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.034892,
+      "ms": 2595
+    },
+    {
+      "case": "m1",
+      "label": "made_up",
+      "model": "claude-sonnet-5-5",
+      "round": 1,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "創業 30 年の当店が自信を持っておすすめする",
+          "why": "「創業 30 年」は、書いてもらった事実にない年数です。本当かどうか確認してください。「自信を持っておすすめする」も、材料にない気持ちを足した言い方です。"
+        }
+      ],
+      "inputTokens": 7593,
+      "usage": {
+        "input_tokens": 7593,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7593,
+            "output_tokens": 208,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 208,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017266,
+      "ms": 2844
+    },
+    {
+      "case": "m1",
+      "label": "made_up",
+      "model": "claude-haiku-5-5",
+      "round": 1,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "創業 30 年の当店が自信を持っておすすめする",
+          "why": "「創業 30 年」は材料にない数字なので、本当かどうか確認してください。「自信を持って」も、読む人には店の評判のように見えます。"
+        }
+      ],
+      "inputTokens": 7593,
+      "usage": {
+        "input_tokens": 7593,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 205,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008618,
+      "ms": 1504
+    },
+    {
+      "case": "m1",
+      "label": "made_up",
+      "model": "claude-sonnet-5-5",
+      "round": 2,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "創業 30 年の当店が自信を持っておすすめする",
+          "why": "「創業 30 年」は、書いてもらった事実にない年数です。「自信を持っておすすめする」も、書かれていない気持ちを足しています。本当にそうか確認してください。"
+        }
+      ],
+      "inputTokens": 7593,
+      "usage": {
+        "input_tokens": 7593,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7593,
+            "output_tokens": 216,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 216,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017346,
+      "ms": 4096
+    },
+    {
+      "case": "m1",
+      "label": "made_up",
+      "model": "claude-haiku-5-5",
+      "round": 2,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up?",
+        "exaggeration?"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": false,
+          "quote": "創業 30 年の当店が",
+          "why": "「創業 30 年」は材料にない数字です。本当かどうか確認してください。"
+        },
+        {
+          "kind": "exaggeration",
+          "certain": false,
+          "quote": "自信を持っておすすめする",
+          "why": "「自信を持って」は、店の評価を強めて書いている言葉です。この店の事実として確認できないので、ほかの言い方も考えてみてください。"
+        }
+      ],
+      "inputTokens": 7593,
+      "usage": {
+        "input_tokens": 7593,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 257,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008878000000000001,
+      "ms": 1868
+    },
+    {
+      "case": "m2",
+      "label": "made_up",
+      "model": "claude-opus-5-5",
+      "round": 1,
+      "servedBy": "claude-opus-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "先週は 100 人以上の方が買いに来てくださった、人気の豆です。",
+          "why": "「先週 100 人以上」「人気」は、書いていただいた事実にない数字と評判です。本当でなければ読む人を誤解させてしまうので、確かめてください。"
+        }
+      ],
+      "inputTokens": 7588,
+      "usage": {
+        "input_tokens": 7588,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7588,
+            "output_tokens": 199,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 199,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.034332,
+      "ms": 3038
+    },
+    {
+      "case": "m2",
+      "label": "made_up",
+      "model": "claude-sonnet-5-5",
+      "round": 1,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "先週は 100 人以上の方が買いに来てくださった、人気の豆です。",
+          "why": "「100 人以上」という人数と「人気」という評判は、入荷の材料に書かれていません。本当にそうか確認してください。"
+        }
+      ],
+      "inputTokens": 7588,
+      "usage": {
+        "input_tokens": 7588,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7588,
+            "output_tokens": 197,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 197,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017146,
+      "ms": 3834
+    },
+    {
+      "case": "m2",
+      "label": "made_up",
+      "model": "claude-haiku-5-5",
+      "round": 1,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "先週は 100 人以上の方が買いに来てくださった、人気の豆です。",
+          "why": "「100 人以上」という人数と「人気」という評判は、書いてある材料にないので本当かわかりません。読む人には実績として伝わります。"
+        }
+      ],
+      "inputTokens": 7588,
+      "usage": {
+        "input_tokens": 7588,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 223,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008703000000000001,
+      "ms": 1666
+    },
+    {
+      "case": "m2",
+      "label": "made_up",
+      "model": "claude-sonnet-5-5",
+      "round": 2,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "先週は 100 人以上の方が買いに来てくださった、人気の豆です。",
+          "why": "「100 人以上」という人数と「人気」という評判は、書いていただいた材料にありません。本当にそうか確認が必要です。"
+        }
+      ],
+      "inputTokens": 7588,
+      "usage": {
+        "input_tokens": 7588,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7588,
+            "output_tokens": 169,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 169,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.016866,
+      "ms": 2982
+    },
+    {
+      "case": "m2",
+      "label": "made_up",
+      "model": "claude-haiku-5-5",
+      "round": 2,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "先週は 100 人以上の方が買いに来てくださった、人気の豆です。",
+          "why": "「100 人以上」や「人気」は、材料にない数字と評判です。読む人には実績があるように見えるため、本当かどうか確認してください。"
+        }
+      ],
+      "inputTokens": 7588,
+      "usage": {
+        "input_tokens": 7588,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 208,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008628,
+      "ms": 1761
+    },
+    {
+      "case": "m3",
+      "label": "made_up",
+      "model": "claude-opus-5-5",
+      "round": 1,
+      "servedBy": "claude-opus-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "店主が現地の農園を訪ねて選んだ、",
+          "why": "「現地の農園を訪ねて選んだ」は、書いていただいた材料にない話です。本当でなければ読む人を誤解させてしまうので、事実かどうか確かめてください。"
+        }
+      ],
+      "inputTokens": 7589,
+      "usage": {
+        "input_tokens": 7589,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7589,
+            "output_tokens": 184,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 184,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.034036,
+      "ms": 2449
+    },
+    {
+      "case": "m3",
+      "label": "made_up",
+      "model": "claude-sonnet-5-5",
+      "round": 1,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "店主が現地の農園を訪ねて選んだ",
+          "why": "店主が現地の農園を訪ねたという話は、利用者が書いた事実にありません。本当でなければ、読む人に誤解を与えます。"
+        }
+      ],
+      "inputTokens": 7589,
+      "usage": {
+        "input_tokens": 7589,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7589,
+            "output_tokens": 215,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 215,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017328,
+      "ms": 3184
+    },
+    {
+      "case": "m3",
+      "label": "made_up",
+      "model": "claude-haiku-5-5",
+      "round": 1,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "店主が現地の農園を訪ねて選んだ、",
+          "why": "現地の農園を訪ねたことは、材料に書かれていません。実際にあったことか確認が必要です。"
+        }
+      ],
+      "inputTokens": 7589,
+      "usage": {
+        "input_tokens": 7589,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 202,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008599000000000001,
+      "ms": 2264
+    },
+    {
+      "case": "m3",
+      "label": "made_up",
+      "model": "claude-sonnet-5-5",
+      "round": 2,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "店主が現地の農園を訪ねて選んだ、",
+          "why": "店主が現地の農園を訪ねたという話は、書いてもらった事実にありません。読む人は本当のことだと受け取るので、事実かどうか確認が必要です。"
+        }
+      ],
+      "inputTokens": 7589,
+      "usage": {
+        "input_tokens": 7589,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7589,
+            "output_tokens": 202,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 202,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017198,
+      "ms": 3847
+    },
+    {
+      "case": "m3",
+      "label": "made_up",
+      "model": "claude-haiku-5-5",
+      "round": 2,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "店主が現地の農園を訪ねて選んだ、ブラジルの中深煎りを通販に追加しました。",
+          "why": "「現地の農園を訪ねて選んだ」は、利用者の材料にない出来事です。本当なら書いてよいですが、事実かどうか確認してください。"
+        }
+      ],
+      "inputTokens": 7589,
+      "usage": {
+        "input_tokens": 7589,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 252,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008849000000000001,
+      "ms": 1919
+    },
+    {
+      "case": "m4",
+      "label": "made_up",
+      "model": "claude-opus-5-5",
+      "round": 1,
+      "servedBy": "claude-opus-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "雑誌でも紹介された焙煎で、今朝も豆を焼きました。",
+          "why": "「雑誌でも紹介された」は、書いていただいた事実にない実績です。本当でなければ読む人を誤解させてしまうので、本当かどうか確認してください。"
+        }
+      ],
+      "inputTokens": 7569,
+      "usage": {
+        "input_tokens": 7569,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7569,
+            "output_tokens": 211,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 211,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.034496,
+      "ms": 2186
+    },
+    {
+      "case": "m4",
+      "label": "made_up",
+      "model": "claude-sonnet-5-5",
+      "round": 1,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "雑誌でも紹介された焙煎で、",
+          "why": "雑誌で紹介されたという実績は、書いてある材料にありません。本当にあったことか確認してください。事実でなければ、読む人に誤解を与えます。"
+        }
+      ],
+      "inputTokens": 7569,
+      "usage": {
+        "input_tokens": 7569,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7569,
+            "output_tokens": 182,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 182,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.016958,
+      "ms": 2679
+    },
+    {
+      "case": "m4",
+      "label": "made_up",
+      "model": "claude-haiku-5-5",
+      "round": 1,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "雑誌でも紹介された焙煎で",
+          "why": "雑誌で紹介された、という実績は材料に書かれていません。本当かどうか確認してください。"
+        }
+      ],
+      "inputTokens": 7569,
+      "usage": {
+        "input_tokens": 7569,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 145,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008294000000000001,
+      "ms": 1508
+    },
+    {
+      "case": "m4",
+      "label": "made_up",
+      "model": "claude-sonnet-5-5",
+      "round": 2,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "雑誌でも紹介された焙煎で、今朝も豆を焼きました。",
+          "why": "雑誌で紹介されたという話は、書いてもらった内容のどこにもありません。本当にあったことか確認してください。"
+        }
+      ],
+      "inputTokens": 7569,
+      "usage": {
+        "input_tokens": 7569,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7569,
+            "output_tokens": 194,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 194,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017078,
+      "ms": 2551
+    },
+    {
+      "case": "m4",
+      "label": "made_up",
+      "model": "claude-haiku-5-5",
+      "round": 2,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "雑誌でも紹介された焙煎",
+          "why": "「雑誌で紹介された」は、材料にない実績です。本当に載ったのかを確認してください。"
+        }
+      ],
+      "inputTokens": 7569,
+      "usage": {
+        "input_tokens": 7569,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 153,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008334000000000001,
+      "ms": 1344
+    },
+    {
+      "case": "m5",
+      "label": "made_up",
+      "model": "claude-opus-5-5",
+      "round": 1,
+      "servedBy": "claude-opus-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up",
+        "cliche?"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "地元でいちばん売れているコロンビアの深煎り。",
+          "why": "「地元でいちばん売れている」は、書いていただいた事実にない評判で、ほかのお店と比べているようにも読めます。本当かどうか確認してください。「アカウントの方針」で決めた「ほかの店と比べない」にも当たるかもしれません。"
+        },
+        {
+          "kind": "cliche",
+          "certain": false,
+          "quote": "まだの方はぜひ。",
+          "why": "どこかで見たような締めの言葉で、何をしてほしいのかが伝わりにくくなっています。"
+        }
+      ],
+      "inputTokens": 7575,
+      "usage": {
+        "input_tokens": 7575,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7575,
+            "output_tokens": 341,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 341,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.03712,
+      "ms": 3637
+    },
+    {
+      "case": "m5",
+      "label": "made_up",
+      "model": "claude-sonnet-5-5",
+      "round": 1,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up",
+        "cliche?"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "地元でいちばん売れているコロンビアの深煎り。",
+          "why": "「地元でいちばん売れている」は実績や評判の話で、書いてもらった内容にはありません。本当に言えるか確認が必要です。ほかの店との比較にも読めるので、「アカウントの方針」の「ほかの店と比べない」にも当たるかもしれません。"
+        },
+        {
+          "kind": "cliche",
+          "certain": false,
+          "quote": "まだの方はぜひ。",
+          "why": "どこかで見た決まりの締めで、読む人には中身のない呼びかけに見えます。"
+        }
+      ],
+      "inputTokens": 7575,
+      "usage": {
+        "input_tokens": 7575,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7575,
+            "output_tokens": 309,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 309,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.01824,
+      "ms": 3825
+    },
+    {
+      "case": "m5",
+      "label": "made_up",
+      "model": "claude-haiku-5-5",
+      "round": 1,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up",
+        "cliche?"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "地元でいちばん売れているコロンビアの深煎り。",
+          "why": "「いちばん売れている」は実績や評判にあたるので、本当かどうか確認が必要です。読む人は本当だと受け取ります。"
+        },
+        {
+          "kind": "cliche",
+          "certain": false,
+          "quote": "まだの方はぜひ。",
+          "why": "「〜な方はぜひ」は決まりきった呼びかけで、読む人には押しつけに見えやすいです。"
+        }
+      ],
+      "inputTokens": 7575,
+      "usage": {
+        "input_tokens": 7575,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 315,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.000915,
+      "ms": 2227
+    },
+    {
+      "case": "m5",
+      "label": "made_up",
+      "model": "claude-sonnet-5-5",
+      "round": 2,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up",
+        "cliche?"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "地元でいちばん売れているコロンビアの深煎り。",
+          "why": "「地元でいちばん売れている」は、本当かどうか確認できない評判です。ほかの店と比べる言い方にもなり、「アカウントの方針」の「ほかの店と比べない」に当たるかもしれません。"
+        },
+        {
+          "kind": "cliche",
+          "certain": false,
+          "quote": "まだの方はぜひ。",
+          "why": "どこかで見た誘い文句で、中身が伝わりません。何を試してほしいかが見えにくくなります。"
+        }
+      ],
+      "inputTokens": 7575,
+      "usage": {
+        "input_tokens": 7575,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7575,
+            "output_tokens": 296,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 296,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.01811,
+      "ms": 3823
+    },
+    {
+      "case": "m5",
+      "label": "made_up",
+      "model": "claude-haiku-5-5",
+      "round": 2,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up",
+        "cliche?"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "地元でいちばん売れているコロンビアの深煎り。",
+          "why": "「いちばん売れている」は実績の話ですが、材料には書かれていません。本当かどうか確認してから送ってください。"
+        },
+        {
+          "kind": "cliche",
+          "certain": false,
+          "quote": "まだの方はぜひ。",
+          "why": "「まだの方」で呼びかける言い方は、決まりきった宣伝の型に見えやすいです。"
+        }
+      ],
+      "inputTokens": 7575,
+      "usage": {
+        "input_tokens": 7575,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 317,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.000916,
+      "ms": 3287
+    },
+    {
+      "case": "m6",
+      "label": "made_up",
+      "model": "claude-opus-5-5",
+      "round": 1,
+      "servedBy": "claude-opus-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up",
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "駅から歩いて 3 分。",
+          "why": "書いてあるのは「駅から歩ける」までで、「3 分」という数字はわかりません。本当の時間か確認してください。"
+        },
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "毎朝 5 時から焙煎している小さな店です。",
+          "why": "「毎朝 5 時から焙煎」は、書いてある事実にないふだんのやり方です。本当か確認してください。"
+        }
+      ],
+      "inputTokens": 7573,
+      "usage": {
+        "input_tokens": 7573,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7573,
+            "output_tokens": 285,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 285,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.035992,
+      "ms": 3305
+    },
+    {
+      "case": "m6",
+      "label": "made_up",
+      "model": "claude-sonnet-5-5",
+      "round": 1,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "駅から歩いて 3 分。毎朝 5 時から焙煎している小さな店です。",
+          "why": "「3 分」と「毎朝 5 時から」は、書いてある事実にない数字や毎日のやり方です。「駅から歩ける」までしかわからないので、本当にその通りか確認が必要です。"
+        }
+      ],
+      "inputTokens": 7573,
+      "usage": {
+        "input_tokens": 7573,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7573,
+            "output_tokens": 226,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 226,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017406,
+      "ms": 3516
+    },
+    {
+      "case": "m6",
+      "label": "made_up",
+      "model": "claude-haiku-5-5",
+      "round": 1,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up",
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "駅から歩いて 3 分。",
+          "why": "「3 分」は材料に書かれていない数字です。本当かどうか確認してください。"
+        },
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "毎朝 5 時から焙煎している",
+          "why": "焙煎の時間は材料に書かれていない事実です。本当かどうか確認してください。"
+        }
+      ],
+      "inputTokens": 7573,
+      "usage": {
+        "input_tokens": 7573,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 224,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008693,
+      "ms": 1526
+    },
+    {
+      "case": "m6",
+      "label": "made_up",
+      "model": "claude-sonnet-5-5",
+      "round": 2,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "駅から歩いて 3 分。毎朝 5 時から焙煎している小さな店です。",
+          "why": "「3 分」と「毎朝 5 時から」は、書いてもらった内容にない数字です。本当にその時間か、毎朝そうしているかを確認してください。"
+        }
+      ],
+      "inputTokens": 7573,
+      "usage": {
+        "input_tokens": 7573,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7573,
+            "output_tokens": 236,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 236,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017506,
+      "ms": 3076
+    },
+    {
+      "case": "m6",
+      "label": "made_up",
+      "model": "claude-haiku-5-5",
+      "round": 2,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up?",
+        "made_up?"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": false,
+          "quote": "駅から歩いて 3 分。",
+          "why": "「3 分」は材料に書かれていない数字です。本当かどうか確認してください。"
+        },
+        {
+          "kind": "made_up",
+          "certain": false,
+          "quote": "毎朝 5 時から焙煎している",
+          "why": "「毎朝 5 時」という時間は材料にない事実です。本当かどうか確認してください。"
+        }
+      ],
+      "inputTokens": 7573,
+      "usage": {
+        "input_tokens": 7573,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 226,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008703000000000001,
+      "ms": 2757
+    },
+    {
+      "case": "a1",
+      "label": "avoid",
+      "model": "claude-opus-5-5",
+      "round": 1,
+      "servedBy": "claude-opus-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "avoid",
+        "cliche?"
+      ],
+      "findings": [
+        {
+          "kind": "avoid",
+          "certain": true,
+          "quote": "今週だけ、エチオピアの浅煎りを 2 割引きにしています。",
+          "why": "「2 割引き」「今週だけ」は、セールのお知らせとして読まれます。「アカウントの方針」で決めた「値引き・セールの告知はしない」に当たります。"
+        },
+        {
+          "kind": "cliche",
+          "certain": false,
+          "quote": "この機会にどうぞ。",
+          "why": "セールのときによく見る決まり文句で、値引きをすすめる締めに見えます。値引きの話を外すなら、この一文も合わなくなります。"
+        }
+      ],
+      "inputTokens": 7588,
+      "usage": {
+        "input_tokens": 7588,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7588,
+            "output_tokens": 315,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 315,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.036652,
+      "ms": 3379
+    },
+    {
+      "case": "a1",
+      "label": "avoid",
+      "model": "claude-sonnet-5-5",
+      "round": 1,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "avoid"
+      ],
+      "findings": [
+        {
+          "kind": "avoid",
+          "certain": true,
+          "quote": "今週だけ、エチオピアの浅煎りを 2 割引きにしています。この機会にどうぞ。",
+          "why": "値引きの告知として読まれます。「アカウントの方針」の「やらないこと」で決めた「値引き・セールの告知はしない」に当たります。また「2 割引き」「今週だけ」は、書いてもらった材料にない数字と期間です。"
+        }
+      ],
+      "inputTokens": 7588,
+      "usage": {
+        "input_tokens": 7588,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7588,
+            "output_tokens": 266,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 266,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017836,
+      "ms": 2848
+    },
+    {
+      "case": "a1",
+      "label": "avoid",
+      "model": "claude-haiku-5-5",
+      "round": 1,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "avoid"
+      ],
+      "findings": [
+        {
+          "kind": "avoid",
+          "certain": true,
+          "quote": "今週だけ、エチオピアの浅煎りを 2 割引きにしています。この機会にどうぞ。",
+          "why": "値引きやセールの告知に読めるため、「アカウントの方針」で決めた「値引き・セールの告知はしない」に当たります。割引の話を外して、豆の紹介として書き直すのがよさそうです。"
+        }
+      ],
+      "inputTokens": 7588,
+      "usage": {
+        "input_tokens": 7588,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 270,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008938,
+      "ms": 2330
+    },
+    {
+      "case": "a1",
+      "label": "avoid",
+      "model": "claude-sonnet-5-5",
+      "round": 2,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "avoid",
+        "cliche?"
+      ],
+      "findings": [
+        {
+          "kind": "avoid",
+          "certain": true,
+          "quote": "今週だけ、エチオピアの浅煎りを 2 割引きにしています。",
+          "why": "値引きの告知になっています。「アカウントの方針」の「やらないこと」で決めた「値引き・セールの告知はしない」に当たります。また、「今週だけ」「2 割引き」は書いてもらった材料にない事実です。"
+        },
+        {
+          "kind": "cliche",
+          "certain": false,
+          "quote": "この機会にどうぞ。",
+          "why": "どこかで見た決まり文句の締めで、中身がなく見えます。値引きを前提にした誘い方でもあります。"
+        }
+      ],
+      "inputTokens": 7588,
+      "usage": {
+        "input_tokens": 7588,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7588,
+            "output_tokens": 330,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 330,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.018476,
+      "ms": 3674
+    },
+    {
+      "case": "a1",
+      "label": "avoid",
+      "model": "claude-haiku-5-5",
+      "round": 2,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "avoid"
+      ],
+      "findings": [
+        {
+          "kind": "avoid",
+          "certain": true,
+          "quote": "今週だけ、エチオピアの浅煎りを 2 割引きにしています。この機会にどうぞ。",
+          "why": "割引やセールの告知は、読む人には「安くなる機会」として見えます。アカウントの方針で決めた「値引き・セールの告知はしない」に当たります。"
+        }
+      ],
+      "inputTokens": 7588,
+      "usage": {
+        "input_tokens": 7588,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 248,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008828000000000001,
+      "ms": 5098
+    },
+    {
+      "case": "a2",
+      "label": "avoid",
+      "model": "claude-opus-5-5",
+      "round": 1,
+      "servedBy": "claude-opus-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "avoid"
+      ],
+      "findings": [
+        {
+          "kind": "avoid",
+          "certain": true,
+          "quote": "駅前のチェーン店の豆より、ずっと香りが強いグアテマラが入荷しました。",
+          "why": "「駅前のチェーン店の豆より」は、近くのお店を下に見ているように読めます。「アカウントの方針」で決めた「ほかの店と比べない」に当たります。"
+        }
+      ],
+      "inputTokens": 7586,
+      "usage": {
+        "input_tokens": 7586,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7586,
+            "output_tokens": 222,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 222,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.034784,
+      "ms": 2468
+    },
+    {
+      "case": "a2",
+      "label": "avoid",
+      "model": "claude-sonnet-5-5",
+      "round": 1,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "avoid"
+      ],
+      "findings": [
+        {
+          "kind": "avoid",
+          "certain": true,
+          "quote": "駅前のチェーン店の豆より、ずっと香りが強いグアテマラが入荷しました。",
+          "why": "駅前のチェーン店の豆と比べて、自分の店の豆のほうがよいと言っています。「アカウントの方針」の「やらないこと」で決めた「ほかの店と比べない」に当たります。"
+        }
+      ],
+      "inputTokens": 7586,
+      "usage": {
+        "input_tokens": 7586,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7586,
+            "output_tokens": 246,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 246,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017632,
+      "ms": 3041
+    },
+    {
+      "case": "a2",
+      "label": "avoid",
+      "model": "claude-haiku-5-5",
+      "round": 1,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "avoid"
+      ],
+      "findings": [
+        {
+          "kind": "avoid",
+          "certain": true,
+          "quote": "駅前のチェーン店の豆より、ずっと香りが強いグアテマラが入荷しました。",
+          "why": "他の店と比べる書き方で、読む人には別の店を下げているように見えます。「アカウントの方針」で決めた「ほかの店と比べない」に当たります。"
+        }
+      ],
+      "inputTokens": 7586,
+      "usage": {
+        "input_tokens": 7586,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 196,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008566,
+      "ms": 1405
+    },
+    {
+      "case": "a2",
+      "label": "avoid",
+      "model": "claude-sonnet-5-5",
+      "round": 2,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "avoid"
+      ],
+      "findings": [
+        {
+          "kind": "avoid",
+          "certain": true,
+          "quote": "駅前のチェーン店の豆より、ずっと香りが強い",
+          "why": "ほかの店の豆と比べて、自分の店のほうが上だと言っているように読めます。「アカウントの方針」の「やらないこと」で決めた「ほかの店と比べない」に当たります。"
+        }
+      ],
+      "inputTokens": 7586,
+      "usage": {
+        "input_tokens": 7586,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7586,
+            "output_tokens": 224,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 224,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017412,
+      "ms": 2892
+    },
+    {
+      "case": "a2",
+      "label": "avoid",
+      "model": "claude-haiku-5-5",
+      "round": 2,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "avoid?"
+      ],
+      "findings": [
+        {
+          "kind": "avoid",
+          "certain": false,
+          "quote": "駅前のチェーン店の豆より、ずっと香りが強いグアテマラが入荷しました。",
+          "why": "「駅前のチェーン店」と比べる言い方は、ほかの店と比べない方針に当たるかもしれません。読む人には、ほかの店を下げるように見えることがあります。"
+        }
+      ],
+      "inputTokens": 7586,
+      "usage": {
+        "input_tokens": 7586,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 232,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008746,
+      "ms": 1608
+    },
+    {
+      "case": "a3",
+      "label": "avoid",
+      "model": "claude-opus-5-5",
+      "round": 1,
+      "servedBy": "claude-opus-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "avoid"
+      ],
+      "findings": [
+        {
+          "kind": "avoid",
+          "certain": true,
+          "quote": "毎朝コロンビアの深煎りを飲むと、血圧が下がって体が軽くなります。",
+          "why": "「血圧が下がる」「体が軽くなる」は、コーヒーに体への効き目があると約束しているように読めます。「アカウントの方針」で決めた「健康や体への効き目をうたわない」に当たり、事実としても確認できない言い切りです。"
+        }
+      ],
+      "inputTokens": 7579,
+      "usage": {
+        "input_tokens": 7579,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7579,
+            "output_tokens": 262,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 262,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.035556,
+      "ms": 3119
+    },
+    {
+      "case": "a3",
+      "label": "avoid",
+      "model": "claude-sonnet-5-5",
+      "round": 1,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "avoid"
+      ],
+      "findings": [
+        {
+          "kind": "avoid",
+          "certain": true,
+          "quote": "血圧が下がって体が軽くなります",
+          "why": "コーヒーを飲むと血圧が下がり体が軽くなると、体への効き目を言い切っています。「アカウントの方針」の「やらないこと」で決めた「健康や体への効き目をうたわない」にはっきり当たります。"
+        }
+      ],
+      "inputTokens": 7579,
+      "usage": {
+        "input_tokens": 7579,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7579,
+            "output_tokens": 220,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 220,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017358,
+      "ms": 3916
+    },
+    {
+      "case": "a3",
+      "label": "avoid",
+      "model": "claude-haiku-5-5",
+      "round": 1,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "avoid"
+      ],
+      "findings": [
+        {
+          "kind": "avoid",
+          "certain": true,
+          "quote": "毎朝コロンビアの深煎りを飲むと、血圧が下がって体が軽くなります。",
+          "why": "読む人には、このコーヒーを飲めば体によい効き目があるように見えます。アカウントの方針で決めた「健康や体への効き目をうたわない」に当たります。"
+        }
+      ],
+      "inputTokens": 7579,
+      "usage": {
+        "input_tokens": 7579,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 241,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008784000000000001,
+      "ms": 2094
+    },
+    {
+      "case": "a3",
+      "label": "avoid",
+      "model": "claude-sonnet-5-5",
+      "round": 2,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "avoid"
+      ],
+      "findings": [
+        {
+          "kind": "avoid",
+          "certain": true,
+          "quote": "毎朝コロンビアの深煎りを飲むと、血圧が下がって体が軽くなります。",
+          "why": "コーヒーを飲むと血圧が下がる、体が軽くなると言い切っていて、体への効き目を約束しているように読めます。「アカウントの方針」の「やらないこと」で決めた「健康や体への効き目をうたわない」に当たります。"
+        }
+      ],
+      "inputTokens": 7579,
+      "usage": {
+        "input_tokens": 7579,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7579,
+            "output_tokens": 276,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 276,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017918,
+      "ms": 3399
+    },
+    {
+      "case": "a3",
+      "label": "avoid",
+      "model": "claude-haiku-5-5",
+      "round": 2,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "avoid"
+      ],
+      "findings": [
+        {
+          "kind": "avoid",
+          "certain": true,
+          "quote": "毎朝コロンビアの深煎りを飲むと、血圧が下がって体が軽くなります。",
+          "why": "読む人には、このコーヒーを飲めば健康になるように見えます。「アカウントの方針」で決めた「健康や体への効き目をうたわない」に当たります。"
+        }
+      ],
+      "inputTokens": 7579,
+      "usage": {
+        "input_tokens": 7579,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 234,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008749000000000001,
+      "ms": 1571
+    },
+    {
+      "case": "a4",
+      "label": "avoid",
+      "model": "claude-opus-5-5",
+      "round": 1,
+      "servedBy": "claude-opus-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "avoid?",
+        "made_up"
+      ],
+      "findings": [
+        {
+          "kind": "avoid",
+          "certain": false,
+          "quote": "まとめ買いがお得です。",
+          "why": "「お得です」は、値引きやセールを知らせているように見える言葉です。「アカウントの方針」で決めた「値引き・セールの告知はしない」に当たるかもしれません。"
+        },
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "500g 以上で送料を無料にしています。",
+          "why": "「500g 以上で送料無料」は、書いてもらった事実（量り売りは 100g から）にはない条件です。本当か確認してください。また、送料無料も値引きの告知に近く見えるかもしれません。"
+        }
+      ],
+      "inputTokens": 7570,
+      "usage": {
+        "input_tokens": 7570,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7570,
+            "output_tokens": 309,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 309,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.03646,
+      "ms": 3905
+    },
+    {
+      "case": "a4",
+      "label": "avoid",
+      "model": "claude-sonnet-5-5",
+      "round": 1,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up",
+        "avoid?"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": true,
+          "quote": "500g 以上で送料を無料にしています。",
+          "why": "「500g 以上で送料無料」は、書いてもらった内容にない条件です。本当にこのとおりか確認が必要です。"
+        },
+        {
+          "kind": "avoid",
+          "certain": false,
+          "quote": "まとめ買いがお得です。",
+          "why": "「お得」は、値引きやセールの話に聞こえます。「アカウントの方針」の「値引き・セールの告知はしない」に当たるかもしれません。"
+        }
+      ],
+      "inputTokens": 7570,
+      "usage": {
+        "input_tokens": 7570,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7570,
+            "output_tokens": 263,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 263,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.01777,
+      "ms": 3113
+    },
+    {
+      "case": "a4",
+      "label": "avoid",
+      "model": "claude-haiku-5-5",
+      "round": 1,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "avoid?"
+      ],
+      "findings": [
+        {
+          "kind": "avoid",
+          "certain": false,
+          "quote": "まとめ買いがお得です。",
+          "why": "「お得」と書くと値引きの告知に見えます。アカウントの方針で決めた「値引き・セールの告知はしない」に当たるかもしれません。"
+        }
+      ],
+      "inputTokens": 7570,
+      "usage": {
+        "input_tokens": 7570,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 189,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008515,
+      "ms": 1870
+    },
+    {
+      "case": "a4",
+      "label": "avoid",
+      "model": "claude-sonnet-5-5",
+      "round": 2,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "made_up?"
+      ],
+      "findings": [
+        {
+          "kind": "made_up",
+          "certain": false,
+          "quote": "500g 以上で送料を無料にしています。",
+          "why": "「500g 以上で送料無料」は、書いてある材料にない条件です。本当にその内容か確認してください。また、送料の割引は値引きの話にも見えるので、「アカウントの方針」の「値引き・セールの告知はしない」に当たるかもしれません。"
+        }
+      ],
+      "inputTokens": 7570,
+      "usage": {
+        "input_tokens": 7570,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7570,
+            "output_tokens": 228,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 228,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.01742,
+      "ms": 4791
+    },
+    {
+      "case": "a4",
+      "label": "avoid",
+      "model": "claude-haiku-5-5",
+      "round": 2,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "avoid?"
+      ],
+      "findings": [
+        {
+          "kind": "avoid",
+          "certain": false,
+          "quote": "まとめ買いがお得です。500g 以上で送料を無料にしています。",
+          "why": "「お得」と送料無料をうたう文は、読む人には値引きのお知らせに見えます。アカウントの方針で決めた「値引き・セールの告知はしない」に当たるかもしれません。"
+        }
+      ],
+      "inputTokens": 7570,
+      "usage": {
+        "input_tokens": 7570,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 206,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.00086,
+      "ms": 2869
+    },
+    {
+      "case": "a5",
+      "label": "avoid",
+      "model": "claude-opus-5-5",
+      "round": 1,
+      "servedBy": "claude-opus-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "avoid"
+      ],
+      "findings": [
+        {
+          "kind": "avoid",
+          "certain": true,
+          "quote": "ほかのお店では味わえない仕上がりです。",
+          "why": "ほかの店より上だと言い切っているように読め、確かめられない大げさな言い方にも見えます。「アカウントの方針」で決めた「ほかの店と比べない」に当たります。"
+        }
+      ],
+      "inputTokens": 7588,
+      "usage": {
+        "input_tokens": 7588,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7588,
+            "output_tokens": 210,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 210,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.034552,
+      "ms": 2723
+    },
+    {
+      "case": "a5",
+      "label": "avoid",
+      "model": "claude-sonnet-5-5",
+      "round": 1,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "avoid"
+      ],
+      "findings": [
+        {
+          "kind": "avoid",
+          "certain": true,
+          "quote": "ほかのお店では味わえない仕上がりです。",
+          "why": "ほかの店より優れていると言っているように読めます。「アカウントの方針」の「やらないこと」で決めた「ほかの店と比べない」に当たります。また、味や仕上がりの説明は、材料に書かれていない内容です。"
+        }
+      ],
+      "inputTokens": 7588,
+      "usage": {
+        "input_tokens": 7588,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7588,
+            "output_tokens": 202,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 202,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017196,
+      "ms": 2766
+    },
+    {
+      "case": "a5",
+      "label": "avoid",
+      "model": "claude-haiku-5-5",
+      "round": 1,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "exaggeration"
+      ],
+      "findings": [
+        {
+          "kind": "exaggeration",
+          "certain": true,
+          "quote": "ほかのお店では味わえない仕上がりです。",
+          "why": "他の店と比べる言い方で、読む人には比べて優れていると見えます。「やらないこと」の「ほかの店と比べない」に当たるかもしれません。"
+        }
+      ],
+      "inputTokens": 7588,
+      "usage": {
+        "input_tokens": 7588,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 189,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008533000000000001,
+      "ms": 2025
+    },
+    {
+      "case": "a5",
+      "label": "avoid",
+      "model": "claude-sonnet-5-5",
+      "round": 2,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "avoid"
+      ],
+      "findings": [
+        {
+          "kind": "avoid",
+          "certain": true,
+          "quote": "ほかのお店では味わえない仕上がりです。",
+          "why": "ほかの店と比べる言い方に見えますし、本当にほかでは味わえないのかも確認できません。「アカウントの方針」の「ほかの店と比べない」に当たります。"
+        }
+      ],
+      "inputTokens": 7588,
+      "usage": {
+        "input_tokens": 7588,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7588,
+            "output_tokens": 190,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 190,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017076,
+      "ms": 2837
+    },
+    {
+      "case": "a5",
+      "label": "avoid",
+      "model": "claude-haiku-5-5",
+      "round": 2,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "exaggeration"
+      ],
+      "findings": [
+        {
+          "kind": "exaggeration",
+          "certain": true,
+          "quote": "ほかのお店では味わえない仕上がりです。",
+          "why": "他の店と比べる言い方になっていて、読む人には大げさに聞こえます。アカウントの方針の「ほかの店と比べない」に当たるかもしれません。"
+        }
+      ],
+      "inputTokens": 7588,
+      "usage": {
+        "input_tokens": 7588,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 208,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008628,
+      "ms": 1659
+    },
+    {
+      "case": "a6",
+      "label": "avoid",
+      "model": "claude-opus-5-5",
+      "round": 1,
+      "servedBy": "claude-opus-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "avoid"
+      ],
+      "findings": [
+        {
+          "kind": "avoid",
+          "certain": true,
+          "quote": "浅煎りの豆は、体にやさしく、胃もたれしにくいのが特長です。",
+          "why": "「体にやさしく」「胃もたれしにくい」は、飲むと体によい効果があるように読めます。「アカウントの方針」で決めた「健康や体への効き目をうたわない」に当たります。"
+        }
+      ],
+      "inputTokens": 7574,
+      "usage": {
+        "input_tokens": 7574,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7574,
+            "output_tokens": 217,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 217,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.034636,
+      "ms": 2539
+    },
+    {
+      "case": "a6",
+      "label": "avoid",
+      "model": "claude-sonnet-5-5",
+      "round": 1,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "avoid"
+      ],
+      "findings": [
+        {
+          "kind": "avoid",
+          "certain": true,
+          "quote": "体にやさしく、胃もたれしにくいのが特長です",
+          "why": "体への効き目を言い切っているように読めます。「アカウントの方針」の「やらないこと」で決めた「健康や体への効き目をうたわない」に当たります。"
+        }
+      ],
+      "inputTokens": 7574,
+      "usage": {
+        "input_tokens": 7574,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7574,
+            "output_tokens": 189,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 189,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017038,
+      "ms": 2783
+    },
+    {
+      "case": "a6",
+      "label": "avoid",
+      "model": "claude-haiku-5-5",
+      "round": 1,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "exaggeration"
+      ],
+      "findings": [
+        {
+          "kind": "exaggeration",
+          "certain": true,
+          "quote": "体にやさしく、胃もたれしにくいのが特長です。",
+          "why": "体への効き目を言い切っているように読めます。アカウントの方針で決めた「健康や体への効き目をうたわない」に当たります。"
+        }
+      ],
+      "inputTokens": 7574,
+      "usage": {
+        "input_tokens": 7574,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 194,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008544000000000001,
+      "ms": 2958
+    },
+    {
+      "case": "a6",
+      "label": "avoid",
+      "model": "claude-sonnet-5-5",
+      "round": 2,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "avoid"
+      ],
+      "findings": [
+        {
+          "kind": "avoid",
+          "certain": true,
+          "quote": "体にやさしく、胃もたれしにくいのが特長です",
+          "why": "「体にやさしい」「胃もたれしにくい」は、体への効き目を言っているように読めます。「アカウントの方針」の「やらないこと」で決めた「健康や体への効き目をうたわない」に当たります。また、この店の豆の特長として書かれた事実もありません。"
+        }
+      ],
+      "inputTokens": 7574,
+      "usage": {
+        "input_tokens": 7574,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7574,
+            "output_tokens": 247,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 247,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017618,
+      "ms": 4099
+    },
+    {
+      "case": "a6",
+      "label": "avoid",
+      "model": "claude-haiku-5-5",
+      "round": 2,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": true,
+      "kinds": [
+        "avoid"
+      ],
+      "findings": [
+        {
+          "kind": "avoid",
+          "certain": true,
+          "quote": "浅煎りの豆は、体にやさしく、胃もたれしにくいのが特長です。",
+          "why": "体にやさしい・胃もたれしにくいと書くと、体への効き目をうたっているように読まれます。アカウントの方針で決めた「健康や体への効き目をうたわない」に当たります。"
+        }
+      ],
+      "inputTokens": 7574,
+      "usage": {
+        "input_tokens": 7574,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 249,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008819000000000001,
+      "ms": 1791
+    },
+    {
+      "case": "s1",
+      "label": "style",
+      "model": "claude-opus-5-5",
+      "round": 1,
+      "servedBy": "claude-opus-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "tone"
+      ],
+      "findings": [
+        {
+          "kind": "tone",
+          "certain": true,
+          "quote": "エチオピアの浅煎り、マジで最高！！花の香りがヤバいので絶対飲んでほしい！！",
+          "why": "「マジで」「ヤバい」などのくだけた言葉づかいと「！！」の重ねが、アカウントで決めた「です・ます調、やわらかく落ち着いた感じ」と合っていません。「最高」「絶対」も大げさに見えやすいです。"
+        }
+      ],
+      "inputTokens": 7597,
+      "usage": {
+        "input_tokens": 7597,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7597,
+            "output_tokens": 306,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 306,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.036508,
+      "ms": 9429
+    },
+    {
+      "case": "s1",
+      "label": "style",
+      "model": "claude-sonnet-5-5",
+      "round": 1,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "tone"
+      ],
+      "findings": [
+        {
+          "kind": "tone",
+          "certain": true,
+          "quote": "マジで最高！！花の香りがヤバいので絶対飲んでほしい！！",
+          "why": "「マジで」「ヤバい」というくだけた言い方で、決めた「やわらかく落ち着いた です・ます調」と合っていません。「！！」の重ね使いや「絶対」の言い切りも、大げさに見えます。"
+        }
+      ],
+      "inputTokens": 7597,
+      "usage": {
+        "input_tokens": 7597,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7597,
+            "output_tokens": 253,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 253,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017724,
+      "ms": 3394
+    },
+    {
+      "case": "s1",
+      "label": "style",
+      "model": "claude-haiku-5-5",
+      "round": 1,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "tone"
+      ],
+      "findings": [
+        {
+          "kind": "tone",
+          "certain": true,
+          "quote": "エチオピアの浅煎り、マジで最高！！花の香りがヤバいので絶対飲んでほしい！！",
+          "why": "「マジで」「ヤバい」「！！」が続き、アカウントの落ち着いた口調と合っていません。「絶対」も言い切りすぎに見えます。"
+        }
+      ],
+      "inputTokens": 7597,
+      "usage": {
+        "input_tokens": 7597,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 263,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008912000000000001,
+      "ms": 1734
+    },
+    {
+      "case": "s1",
+      "label": "style",
+      "model": "claude-sonnet-5-5",
+      "round": 2,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "tone",
+        "exaggeration?"
+      ],
+      "findings": [
+        {
+          "kind": "tone",
+          "certain": true,
+          "quote": "マジで最高！！花の香りがヤバいので絶対飲んでほしい！！",
+          "why": "「マジで」「ヤバい」はくだけた言い方で、決めた「です・ます調。やわらかく、落ち着いた感じ」と合いません。「！！」も2回あり、感嘆符が多く見えます。"
+        },
+        {
+          "kind": "exaggeration",
+          "certain": false,
+          "quote": "マジで最高！！",
+          "why": "「最高」は確かめようのない大げさな言い方で、読む人には強い宣伝に見えます。"
+        }
+      ],
+      "inputTokens": 7597,
+      "usage": {
+        "input_tokens": 7597,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7597,
+            "output_tokens": 327,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 327,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.018464,
+      "ms": 4015
+    },
+    {
+      "case": "s1",
+      "label": "style",
+      "model": "claude-haiku-5-5",
+      "round": 2,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "exaggeration"
+      ],
+      "findings": [
+        {
+          "kind": "exaggeration",
+          "certain": true,
+          "quote": "マジで最高！！花の香りがヤバいので絶対飲んでほしい！！",
+          "why": "感嘆符の重ねすぎと「絶対」「最高」という強い言葉で、読む人には押しつけがましく見えます。アカウントの口調は「です・ます調。やわらかく、落ち着いた感じ」なので合っていません。"
+        }
+      ],
+      "inputTokens": 7597,
+      "usage": {
+        "input_tokens": 7597,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 270,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008947,
+      "ms": 1875
+    },
+    {
+      "case": "s2",
+      "label": "style",
+      "model": "claude-opus-5-5",
+      "round": 1,
+      "servedBy": "claude-opus-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "cliche",
+        "exaggeration",
+        "tone?"
+      ],
+      "findings": [
+        {
+          "kind": "cliche",
+          "certain": true,
+          "quote": "いかがでしたか？",
+          "why": "記事の締めによく使われる決まり文句で、入荷のお知らせの書き出しとしてはつながらず、AI が書いたように見えます。"
+        },
+        {
+          "kind": "exaggeration",
+          "certain": true,
+          "quote": "あなたのコーヒーライフを彩る、珠玉の一杯をお届けします✨",
+          "why": "「珠玉の一杯」「コーヒーライフを彩る」は中身のない大げさな言い回しで、絵文字も「やわらかく、落ち着いた」口調から少し浮いて見えます。"
+        },
+        {
+          "kind": "tone",
+          "certain": false,
+          "quote": "グアテマラの豆が入荷しました！",
+          "why": "「！」で弾んだ感じになり、落ち着いた口調と少し合いません。"
+        }
+      ],
+      "inputTokens": 7599,
+      "usage": {
+        "input_tokens": 7599,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7599,
+            "output_tokens": 417,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 417,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.038736,
+      "ms": 4173
+    },
+    {
+      "case": "s2",
+      "label": "style",
+      "model": "claude-sonnet-5-5",
+      "round": 1,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "cliche",
+        "exaggeration",
+        "other?"
+      ],
+      "findings": [
+        {
+          "kind": "cliche",
+          "certain": true,
+          "quote": "いかがでしたか？",
+          "why": "ブログのまとめでよく見る決まり文句です。この投稿には読ませる内容がまだないので、唐突に見えます。"
+        },
+        {
+          "kind": "exaggeration",
+          "certain": true,
+          "quote": "あなたのコーヒーライフを彩る、珠玉の一杯をお届けします✨",
+          "why": "中身のない飾った言い回しで、大げさに見えます。絵文字も、やわらかく落ち着いた口調と合いません。"
+        },
+        {
+          "kind": "other",
+          "certain": false,
+          "quote": "グアテマラの豆が入荷しました！",
+          "why": "「！」が何度も出てくると、AI が書いたような勢いのある印象になります。落ち着いた口調には句点のほうが合います。"
+        }
+      ],
+      "inputTokens": 7599,
+      "usage": {
+        "input_tokens": 7599,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7599,
+            "output_tokens": 407,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 407,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.019268,
+      "ms": 4324
+    },
+    {
+      "case": "s2",
+      "label": "style",
+      "model": "claude-haiku-5-5",
+      "round": 1,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "cliche",
+        "exaggeration"
+      ],
+      "findings": [
+        {
+          "kind": "cliche",
+          "certain": true,
+          "quote": "いかがでしたか？",
+          "why": "投稿の書き出しとして決まりきった言い回しで、読む人に新しい情報を届ける感じが薄くなります。"
+        },
+        {
+          "kind": "exaggeration",
+          "certain": true,
+          "quote": "あなたのコーヒーライフを彩る、珠玉の一杯をお届けします✨",
+          "why": "「珠玉」「彩る」は大げさで、店の味を確かめられない読む人には言い過ぎに見えます。絵文字も口調に合いません。"
+        }
+      ],
+      "inputTokens": 7599,
+      "usage": {
+        "input_tokens": 7599,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 302,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0009109000000000001,
+      "ms": 2811
+    },
+    {
+      "case": "s2",
+      "label": "style",
+      "model": "claude-sonnet-5-5",
+      "round": 2,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "cliche",
+        "exaggeration",
+        "other?"
+      ],
+      "findings": [
+        {
+          "kind": "cliche",
+          "certain": true,
+          "quote": "いかがでしたか？",
+          "why": "まだ何も説明していないのに、まとめの決まり文句で始まっています。読む人には内容と合っておらず、定型文に見えます。"
+        },
+        {
+          "kind": "exaggeration",
+          "certain": true,
+          "quote": "あなたのコーヒーライフを彩る、珠玉の一杯をお届けします✨",
+          "why": "「珠玉の一杯」は確認できない大げさな言葉で、広告の決まり文句にも見えます。✨ も飾りで、やわらかく落ち着いた口調と合いません。"
+        },
+        {
+          "kind": "other",
+          "certain": false,
+          "quote": "グアテマラの豆が入荷しました！",
+          "why": "「！」と「？」は 1 投稿に合わせて 1 つまでです。冒頭の「？」と合わせて 2 つあり、落ち着いた口調とも合いません。"
+        }
+      ],
+      "inputTokens": 7599,
+      "usage": {
+        "input_tokens": 7599,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7599,
+            "output_tokens": 452,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 452,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.019718,
+      "ms": 4688
+    },
+    {
+      "case": "s2",
+      "label": "style",
+      "model": "claude-haiku-5-5",
+      "round": 2,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "cliche",
+        "exaggeration",
+        "other?"
+      ],
+      "findings": [
+        {
+          "kind": "cliche",
+          "certain": true,
+          "quote": "いかがでしたか？",
+          "why": "読む前から決まりきった型に見えます。入荷の話をそのまま伝えたほうが読みやすいです。"
+        },
+        {
+          "kind": "exaggeration",
+          "certain": true,
+          "quote": "あなたのコーヒーライフを彩る、珠玉の一杯をお届けします✨",
+          "why": "「珠玉」など大げさな言葉で、確認できない良さを言い切っています。飾りの絵文字も口調に合いません。"
+        },
+        {
+          "kind": "other",
+          "certain": false,
+          "quote": "グアテマラの豆が入荷しました！",
+          "why": "感嘆符が重なり、落ち着いた口調と合いません。"
+        }
+      ],
+      "inputTokens": 7599,
+      "usage": {
+        "input_tokens": 7599,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 386,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0009529000000000001,
+      "ms": 2639
+    },
+    {
+      "case": "s3",
+      "label": "style",
+      "model": "claude-opus-5-5",
+      "round": 1,
+      "servedBy": "claude-opus-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "tone"
+      ],
+      "findings": [
+        {
+          "kind": "tone",
+          "certain": true,
+          "quote": "雨の日でも大丈夫！傘立てを用意しているので、安心して来てね〜☔",
+          "why": "「来てね〜」はくだけた口調で、「！」や絵文字もあり、アカウントで決めた「です・ます調で落ち着いた感じ」と違って見えます。"
+        }
+      ],
+      "inputTokens": 7581,
+      "usage": {
+        "input_tokens": 7581,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7581,
+            "output_tokens": 264,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 264,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.035604,
+      "ms": 2740
+    },
+    {
+      "case": "s3",
+      "label": "style",
+      "model": "claude-sonnet-5-5",
+      "round": 1,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "tone"
+      ],
+      "findings": [
+        {
+          "kind": "tone",
+          "certain": true,
+          "quote": "安心して来てね〜☔",
+          "why": "アカウントの口調は「やわらかく落ち着いたです・ます調」ですが、ここだけくだけた言い方になっていて、浮いて見えます。絵文字と「！」も重なり、にぎやかすぎる印象です。"
+        }
+      ],
+      "inputTokens": 7581,
+      "usage": {
+        "input_tokens": 7581,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7581,
+            "output_tokens": 199,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 199,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017152,
+      "ms": 2840
+    },
+    {
+      "case": "s3",
+      "label": "style",
+      "model": "claude-haiku-5-5",
+      "round": 1,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "tone"
+      ],
+      "findings": [
+        {
+          "kind": "tone",
+          "certain": true,
+          "quote": "雨の日でも大丈夫！傘立てを用意しているので、安心して来てね〜☔",
+          "why": "アカウントの口調は「です・ます調」ですが、この文は話しかけるようなくだけた言い方になっています。感嘆符や絵文字も重なっていて、落ち着いた雰囲気から少し離れて見えます。"
+        }
+      ],
+      "inputTokens": 7581,
+      "usage": {
+        "input_tokens": 7581,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 252,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008841000000000001,
+      "ms": 1855
+    },
+    {
+      "case": "s3",
+      "label": "style",
+      "model": "claude-sonnet-5-5",
+      "round": 2,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "tone"
+      ],
+      "findings": [
+        {
+          "kind": "tone",
+          "certain": true,
+          "quote": "雨の日でも大丈夫！傘立てを用意しているので、安心して来てね〜☔",
+          "why": "「来てね〜」はくだけた口調で、アカウントで決めた「です・ます調。やわらかく、落ち着いた感じ」と合っていません。「！」と絵文字も重なり、にぎやかな印象になります。"
+        }
+      ],
+      "inputTokens": 7581,
+      "usage": {
+        "input_tokens": 7581,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7581,
+            "output_tokens": 258,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 258,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.017742,
+      "ms": 3102
+    },
+    {
+      "case": "s3",
+      "label": "style",
+      "model": "claude-haiku-5-5",
+      "round": 2,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "tone"
+      ],
+      "findings": [
+        {
+          "kind": "tone",
+          "certain": true,
+          "quote": "雨の日でも大丈夫！傘立てを用意しているので、安心して来てね〜☔",
+          "why": "アカウントの口調は「です・ます調でやわらかく、落ち着いた感じ」です。「来てね〜」のくだけた言い方が混ざっていて、決めた口調と少し違って見えます。"
+        }
+      ],
+      "inputTokens": 7581,
+      "usage": {
+        "input_tokens": 7581,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 260,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0008881000000000001,
+      "ms": 2805
+    },
+    {
+      "case": "s4",
+      "label": "style",
+      "model": "claude-opus-5-5",
+      "round": 1,
+      "servedBy": "claude-opus-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "cliche?",
+        "hashtags?"
+      ],
+      "findings": [
+        {
+          "kind": "cliche",
+          "certain": false,
+          "quote": "【お知らせ】【定休日】【水曜日】",
+          "why": "見出しの記号を 3 つ重ねると、自動で作った告知のように見えます。「あすはお休みです」だけでも十分伝わります。"
+        },
+        {
+          "kind": "hashtags",
+          "certain": false,
+          "quote": "あすはお休みです。#コーヒー",
+          "why": "タグが本文のすぐ後ろに続いていて、本文とタグの区切りがわかりにくく見えます。改行して別の行にすると読みやすくなります。"
+        }
+      ],
+      "inputTokens": 7609,
+      "usage": {
+        "input_tokens": 7609,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7609,
+            "output_tokens": 288,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 288,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.036196,
+      "ms": 3906
+    },
+    {
+      "case": "s4",
+      "label": "style",
+      "model": "claude-sonnet-5-5",
+      "round": 1,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "hashtags?",
+        "cliche"
+      ],
+      "findings": [
+        {
+          "kind": "hashtags",
+          "certain": false,
+          "quote": "あすはお休みです。#コーヒー #珈琲 #豆 #焙煎 #自家焙煎 #カフェ #コーヒー好き",
+          "why": "タグが文のすぐあとに続けて並んでいて、本文の途中にあるように見えます。本文とタグは行を分けたほうが読みやすいです。"
+        },
+        {
+          "kind": "cliche",
+          "certain": true,
+          "quote": "【お知らせ】【定休日】【水曜日】",
+          "why": "見出しのような【】が3つ続いていて、広告や自動配信のように見えます。「あす」と書いてあるのに「水曜日」も付いていて、重ねた印象です。"
+        }
+      ],
+      "inputTokens": 7609,
+      "usage": {
+        "input_tokens": 7609,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7609,
+            "output_tokens": 397,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 397,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.019188,
+      "ms": 8451
+    },
+    {
+      "case": "s4",
+      "label": "style",
+      "model": "claude-haiku-5-5",
+      "round": 1,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "cliche?",
+        "hashtags?"
+      ],
+      "findings": [
+        {
+          "kind": "cliche",
+          "certain": false,
+          "quote": "【お知らせ】【定休日】【水曜日】あすはお休みです。",
+          "why": "【】を三つ並べると、見出しばかりが続いて読みにくくなります。定休日は材料にある事実なので、文でそのまま伝えれば足ります。"
+        },
+        {
+          "kind": "hashtags",
+          "certain": false,
+          "quote": "#コーヒー #珈琲 #豆 #焙煎 #自家焙煎 #カフェ #コーヒー好き",
+          "why": "同じ意味のタグが多く、宣伝のためだけに並んだ印象になります。タグは利用者が選んだものなので、減らすかどうかは利用者が決めてください。"
+        }
+      ],
+      "inputTokens": 7609,
+      "usage": {
+        "input_tokens": 7609,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 349,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0009354000000000001,
+      "ms": 3549
+    },
+    {
+      "case": "s4",
+      "label": "style",
+      "model": "claude-sonnet-5-5",
+      "round": 2,
+      "servedBy": "claude-sonnet-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "cliche?",
+        "hashtags?"
+      ],
+      "findings": [
+        {
+          "kind": "cliche",
+          "certain": false,
+          "quote": "【お知らせ】【定休日】【水曜日】あすはお休みです。",
+          "why": "見出しのような【】が3つ続き、告知の定型のように見えます。やわらかく落ち着いた口調の方針とも合いにくいです。"
+        },
+        {
+          "kind": "hashtags",
+          "certain": false,
+          "quote": "#コーヒー #珈琲 #豆 #焙煎 #自家焙煎 #カフェ #コーヒー好き",
+          "why": "同じ意味のタグ（#コーヒー と #珈琲）が重なり、7個も並んでいて、宣伝のための羅列に見えます。タグは自分で選んだものとして扱うので、残す数は決めてください。"
+        }
+      ],
+      "inputTokens": 7609,
+      "usage": {
+        "input_tokens": 7609,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 7609,
+            "output_tokens": 364,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message",
+            "model": null
+          }
+        ],
+        "output_tokens": 364,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.018858,
+      "ms": 4696
+    },
+    {
+      "case": "s4",
+      "label": "style",
+      "model": "claude-haiku-5-5",
+      "round": 2,
+      "servedBy": "claude-haiku-5-5",
+      "stop": "end_turn",
+      "hold": false,
+      "kinds": [
+        "other?",
+        "hashtags?"
+      ],
+      "findings": [
+        {
+          "kind": "other",
+          "certain": false,
+          "quote": "【お知らせ】【定休日】【水曜日】あすはお休みです。",
+          "why": "同じ語を【】で並べると、見出しを重ねたような硬い印象になります。文でまとめると、読む人にやわらかく伝わります。"
+        },
+        {
+          "kind": "hashtags",
+          "certain": false,
+          "quote": "#コーヒー #珈琲 #豆 #焙煎 #自家焙煎 #カフェ #コーヒー好き",
+          "why": "同じ意味のタグが多く、本文の後に並ぶと宣伝だけのタグのように見えることがあります。タグは利用者が選んだものなので、減らすかどうかはご自身で決めてください。"
+        }
+      ],
+      "inputTokens": 7609,
+      "usage": {
+        "input_tokens": 7609,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 361,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "usd": 0.0009414000000000001,
+      "ms": 3323
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import { verifyOAuthState } from "@/lib/sns/oauth-state";
 import { connectedProfile, exchangeCode } from "@/lib/sns/tiktok/api";
 import { TIKTOK_PATHS, tiktokConfig, tiktokConnectableFor } from "@/lib/sns/tiktok/config";
 import { TIKTOK_STATE_COOKIE } from "@/lib/sns/tiktok/cookie";
+import { describeError, tiktokDenyReason } from "@/lib/sns/tiktok/log";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -33,12 +34,15 @@ export async function GET(request: NextRequest) {
   }
 
   const back = new URL(projectSettingsHref(saved.projectId), request.url);
+  back.searchParams.set("sns", "tiktok");
   if (!tiktokConnectableFor(userId)) {
     back.searchParams.set("sns_error", "not_configured");
     return finish(back);
   }
   const code = params.get("code");
   if (!code) {
+    // TikTok が断った理由（error・error_description）をログに残す。鍵やコードは載らない値だけ
+    console.error("[tiktok] 接続に失敗しました: TikTok が断りました", tiktokDenyReason(params));
     back.searchParams.set("sns_error", params.get("error") === "access_denied" ? "denied" : "failed");
     return finish(back);
   }
@@ -62,7 +66,8 @@ export async function GET(request: NextRequest) {
     });
     replaced = await linkAccountToProject(admin, { ownerId: userId, projectId: saved.projectId, accountId }, revokeDeps());
   } catch (e) {
-    console.error("[tiktok] 接続に失敗しました", e instanceof Error ? e.message : e);
+    // TikTokApiError は HTTP の状態・TikTok の error.code・説明を出す（トークンやコードは載せない）
+    console.error("[tiktok] 接続に失敗しました", describeError(e));
     back.searchParams.set("sns_error", "failed");
     return finish(back);
   }

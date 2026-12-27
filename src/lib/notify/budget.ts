@@ -34,7 +34,7 @@ const LABEL: Record<BudgetKind, { name: string; env: string; where: string }> = 
     env: "reserve_ai_images の c_global_monthly_usd",
     where: "select owner_id, sum(images), sum(cost_usd) from ai_image_jobs where status <> 'failed' and not auto and created_at >= date_trunc('month', now() at time zone 'Asia/Tokyo') at time zone 'Asia/Tokyo' group by 1 order by 3 desc limit 10;",
   },
-  // 自動の投稿の AI の画像（docs/design/auto-sample-image.md の Q6）。手でつくる分と別の枠で、DB の reserve_ai_images の中で固定している（p_auto のとき $3）
+  // 自動の投稿の AI の画像（docs/design/auto-sample-image.md の Q6）。手でつくる分と別の枠で、DB の reserve_ai_images の中で固定している（p_auto のとき $4。2026-12-27 に $3 から上げた）
   image_auto: {
     name: "自動投稿の AI の画像（Gemini API）",
     env: "reserve_ai_images の c_global_monthly_usd（p_auto のとき）",

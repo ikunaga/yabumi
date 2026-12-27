@@ -60,8 +60,12 @@ export const REQUEST_OVERHEAD_TOKENS = 8000;
 export const AI_MAX_RESERVATION_USD = 1;
 // 全体の月の上限（reserve_ai_usage の c_global_monthly_usd と同じ値。運営者に 80% で知らせるのに使う）
 export const AI_GLOBAL_MONTHLY_USD = 10;
-// 自動の投稿の全体の月の上限（reserve_ai_usage の c_auto_global_monthly_usd と同じ値。docs/design/auto-post.md の A4）
-export const AI_AUTO_GLOBAL_MONTHLY_USD = 5;
+// 自動の投稿の月の上限（ai_budget_check の c_auto_global_monthly_usd・c_auto_user_monthly_usd・c_auto_new_user_monthly_usd と同じ値。docs/design/auto-post.md の A4）。
+// 2026-12-27 オーナーの了承で 1 人 $4.9 → $9、全体 $5 → $10。登録して 7 日までの 1 人の枠は $4.9 の 3 分の 1 のまま（20261227130000_auto_quota_raise）。
+// tests/auto-post-limits.test.ts が DB の値と見比べる
+export const AI_AUTO_GLOBAL_MONTHLY_USD = 10;
+export const AI_AUTO_USER_MONTHLY_USD = 9;
+export const AI_AUTO_NEW_USER_MONTHLY_USD = 4.9 / 3;
 const AUTO_PURPOSES = ["auto_post", "auto_post_check", "auto_post_sample", "auto_post_scene"];
 
 // count_tokens で数えたトークン数に掛けるゆとり。数えるのは呼ぶモデル（Opus 5.5）のトークン数だが、安全のための判定で別のモデルに回ったとき

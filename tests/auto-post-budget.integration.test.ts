@@ -1,5 +1,6 @@
 // 自動の投稿の AI の枠（DB の関数 reserve_ai_usage。20261116110000_auto_post_ai_budget。docs/design/auto-post.md の A4）。
-// 自動の投稿（auto_post・auto_post_check）は、ふだんの枠と別に数える: 利用者 月 $4.9（2026-11-21 に $3 から）・全体 月 $5・1 人 1 日に作る回数 10 回、新しい人は 3 分の 1。
+// 自動の投稿（auto_post・auto_post_check）は、ふだんの枠と別に数える: 利用者 月 $9（2026-11-21 に $3 → $4.9、2026-12-27 に $9）・全体 月 $10（2026-12-27 に $5 から）・1 人 1 日に作る回数 10 回。
+// 登録して 7 日までの人は、1 人 $4.9 の 3 分の 1（$1.63。2026-12-27 に上げたときも変えていない）・全体は全体の枠の 3 分の 1。
 // 全体の合計は p_scope_owner で、このテストの利用者の分だけに絞る（共有のローカル DB のほかのテストに左右されない）
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { adminClient, deleteUser, signUpNewUser } from "./helpers/supabase";
@@ -49,15 +50,15 @@ describe("自動の投稿の AI の枠", () => {
     expect((await reserve(aliceId, "consult")).data?.[0]?.status).toBe("user_limit");
     expect((await reserve(aliceId, "auto_post")).data?.[0]?.status).toBe("ok");
     await clear();
-    await spend(aliceId, "auto_post", 4.75);
+    await spend(aliceId, "auto_post", 8.85);
     expect((await reserve(aliceId, "auto_post")).data?.[0]?.status).toBe("user_limit");
     expect((await reserve(aliceId, "auto_post_check")).data?.[0]?.status).toBe("user_limit");
     expect((await reserve(aliceId, "consult")).data?.[0]?.status).toBe("ok");
   });
 
-  it("利用者は月 $4.9（同時に予約しても超えない）。下限は auto_post 0.13・auto_post_check 0.15", async () => {
+  it("利用者は月 $9（同時に予約しても超えない）。下限は auto_post 0.13・auto_post_check 0.15", async () => {
     await clear();
-    await spend(aliceId, "auto_post", 4.5);
+    await spend(aliceId, "auto_post", 8.6);
     const results = await Promise.all(Array.from({ length: 6 }, () => reserve(aliceId, "auto_post", { cost: 0.01 })));
     expect(results.filter((r) => r.data?.[0]?.status === "ok")).toHaveLength(3);
     const rows = (await admin.from("ai_usage").select("cost_usd").eq("owner_id", aliceId).eq("status", "reserved")).data!;
@@ -67,10 +68,10 @@ describe("自動の投稿の AI の枠", () => {
     expect(Number((await admin.from("ai_usage").select("cost_usd").eq("owner_id", aliceId).eq("purpose", "auto_post_check").single()).data!.cost_usd)).toBe(0.15);
   });
 
-  it("全体は月 $5（ふだんの用途の分は数えない）", async () => {
+  it("全体は月 $10（ふだんの用途の分は数えない）", async () => {
     await clear();
     await spend(bobId, "consult", 9);
-    await spend(bobId, "auto_post", 4.9);
+    await spend(bobId, "auto_post", 9.9);
     // alice と bob の 2 人の分だけで全体を数える
     expect((await reserve(aliceId, "auto_post", { scope: bobId })).data?.[0]?.status).toBe("global_limit");
     expect((await reserve(aliceId, "consult", { scope: bobId, cost: 0.5 })).data?.[0]?.status).toBe("ok");
@@ -87,13 +88,14 @@ describe("自動の投稿の AI の枠", () => {
     expect((await reserve(aliceId, "auto_post")).data?.[0]?.status).toBe("ok");
   });
 
-  it("登録して 7 日までの人は、利用者・全体とも 3 分の 1", async () => {
+  it("登録して 7 日までの人は、利用者は $4.9 の 3 分の 1（上げる前のまま）・全体は全体の枠の 3 分の 1", async () => {
     await clear();
-    // 新しい人の枠は $4.9 の 3 分の 1（$1.63）
+    // 新しい人の枠は $4.9 の 3 分の 1（$1.63。1 人の枠を $9 に上げても変えない）
     await spend(aliceId, "auto_post", 1.5);
     expect((await reserve(aliceId, "auto_post", { asOf: null })).data?.[0]?.status).toBe("new_user_limit");
     await clear();
-    await spend(bobId, "auto_post", 1.6, 1, true);
+    // 全体の新しい人の枠は $10 の 3 分の 1（$3.33）
+    await spend(bobId, "auto_post", 3.2, 1, true);
     expect((await reserve(aliceId, "auto_post", { asOf: null, scope: bobId })).data?.[0]?.status).toBe("new_global_limit");
     // ふだんの用途の新しい人の枠は、自動の投稿の分を数えない
     expect((await reserve(aliceId, "consult", { asOf: null, scope: bobId })).data?.[0]?.status).toBe("ok");

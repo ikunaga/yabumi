@@ -76,18 +76,7 @@ const DESCRIPTION_PLACEHOLDER: Record<ProductType, string> = {
   other: "例: 月に 1 回の手づくり品の市",
 };
 
-// 届けたい相手の説明で使う呼び方（アプリ以外）
-const AUDIENCE_NOUN: Record<ProductType, string> = {
-  app: "使う人",
-  web_service: "使う人",
-  shop: "顧客",
-  online_shop: "買ってくれる人",
-  service: "顧客・生徒さん",
-  creator: "見てくれる人・読者",
-  other: "関わってほしい人",
-};
-
-// 右の欄に出す「この欄について」。選んでいる欄の説明を出す
+// 右の欄に出す、選んでいる欄の説明。見出しは欄の名前そのもの（「この欄について」は左の欄と離れていてどれを指すかわからない。2026-12-30 オーナーの指摘・ja-copy-reviewer で案 A）
 const HELP: Record<"name" | "description" | "target_audience" | "store", { title: string; body: ReactNode }> = {
   name: {
     title: "アプリ名",
@@ -97,14 +86,10 @@ const HELP: Record<"name" | "description" | "target_audience" | "store", { title
     title: "どんなアプリか",
     body: "何ができて、誰のどんな困りごとを解決するのか。AI が投稿のネタを考えるときの材料になります。",
   },
+  // アプリでもアプリ以外でも同じ文。「ペルソナ」の解説は左の欄の名前に付いているので、ここには付けない（2026-12-30 PM）
   target_audience: {
     title: "届けたい相手",
-    body: (
-      <>
-        アプリを届けたい人の像（<Term k="persona" />
-        ）です。具体的なほど、投稿の言葉選びがぶれなくなります。
-      </>
-    ),
+    body: "投稿を読んでほしい人を書いてください。くわしく書くほど、その人に向けた投稿になります。",
   },
   store: {
     title: "ストアページの URL",
@@ -160,23 +145,13 @@ export function ProjectForm({
     initialDestinations.length ? initialDestinations.map((d, i) => ({ key: i, ...d })) : [{ key: 0, id: null, kind: RECOMMENDED_DESTINATIONS.app[0], label: "", url: "" }],
   );
   const isApp = productType === "app";
-  // 右の「この欄について」。名前と説明は、アプリでなければアプリの言葉を使わない
+  // 右の欄の説明。名前と説明は、アプリでなければアプリの言葉を使わない
   const help =
     !isApp && helpKey(focused) === "name"
-      ? { title: NAME_LABEL[productType], body: "宣伝したいものの名前です。お店や看板、サイトと同じ名前にしておくと、投稿を見た人が探しやすくなります。" }
+      ? { title: NAME_LABEL[productType], body: "サイトや SNS、看板で使っている名前と同じにしてください。投稿を見た人が、名前で探しやすくなります。" }
       : !isApp && helpKey(focused) === "description"
         ? { title: DESCRIPTION_LABEL[productType], body: "何を提供していて、誰のどんな困りごとや楽しみに応えるのか。AI が投稿のネタを考えるときの材料になります。" }
-        : !isApp && helpKey(focused) === "target_audience"
-          ? {
-              title: "届けたい相手",
-              body: (
-                <>
-                  {AUDIENCE_NOUN[productType]}として来てほしい人の像（<Term k="persona" />
-                  ）です。具体的なほど、投稿の言葉選びがぶれなくなります。
-                </>
-              ),
-            }
-          : HELP[helpKey(focused)];
+        : HELP[helpKey(focused)];
   const updateDest = (key: number, patch: Partial<DestRow>) => setDests((rows) => rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
 
   // 送信してエラーがあれば、最初のエラー欄へ移る
@@ -366,11 +341,10 @@ export function ProjectForm({
         </form>
       </div>
 
-      <aside aria-live="polite" className="flex flex-col gap-3 pt-[120px] max-xl:hidden">
-        <p className="text-sm font-bold text-muted">この欄について</p>
-        <p className="text-[14px] leading-[1.8] text-muted">
-          <b className="text-fg">{help.title}</b> {help.body}
-        </p>
+      {/* 下の欄（届けたい相手・URL）を選んでも説明が見えるように、画面に付いてくる。上の帯（60px）の下に 24px あける（2026-12-30 PM の依頼） */}
+      <aside aria-live="polite" className="sticky top-[84px] mt-[120px] flex flex-col gap-3 self-start max-xl:hidden">
+        <p className="text-sm font-bold text-fg">{help.title}</p>
+        <p className="text-[14px] leading-[1.8] text-muted">{help.body}</p>
       </aside>
     </div>
   );

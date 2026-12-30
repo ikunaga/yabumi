@@ -14,6 +14,8 @@ export const UI_WORD_RULES: UiWordRule[] = [
   { id: "okyaku", pattern: /お客さん/ },
   // 「比べは 12/11 から」（何と比べるかを書く。2026-12-06 PM の依頼）
   { id: "kurabe", pattern: /比べは/ },
+  // 離れた所から入力欄を指す見出し（2026-12-30 オーナーの指摘。ほかの「この欄」は、入力欄のすぐそばの文なのでよい）
+  { id: "konoran", pattern: /この欄について/ },
   { id: "renkei", pattern: /連携|接続/ },
   { id: "zumi", pattern: /公開済み|投稿済み|送った投稿|^送った$/ },
   { id: "jidou", pattern: /自動の投稿/ },

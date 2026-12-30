@@ -2698,6 +2698,8 @@ export type Database = {
           default_hashtags: Json
           description: string
           github_prompt_dismissed_at: string | null
+          icon_color: number | null
+          icon_key: string | null
           id: string
           name: string
           owner_id: string
@@ -2713,6 +2715,8 @@ export type Database = {
           default_hashtags?: Json
           description?: string
           github_prompt_dismissed_at?: string | null
+          icon_color?: number | null
+          icon_key?: string | null
           id?: string
           name: string
           owner_id?: string
@@ -2728,6 +2732,8 @@ export type Database = {
           default_hashtags?: Json
           description?: string
           github_prompt_dismissed_at?: string | null
+          icon_color?: number | null
+          icon_key?: string | null
           id?: string
           name?: string
           owner_id?: string
@@ -3596,6 +3602,12 @@ export type Database = {
           bucket: string
           mark_removed: boolean
           media_id: string
+          storage_path: string
+        }[]
+      }
+      cleanup_project_icon_candidates: {
+        Args: { p_limit?: number; p_now?: string; p_owner_id?: string }
+        Returns: {
           storage_path: string
         }[]
       }

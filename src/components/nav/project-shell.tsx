@@ -5,6 +5,7 @@ import { AccountMenu } from "./account-menu";
 import { ProjectMobileMenu } from "./project-mobile-menu";
 import { ProjectNavLinks } from "./project-nav-links";
 import { ProjectSwitcher } from "./project-switcher";
+import type { ProjectIconData } from "@/components/projects/project-icon";
 
 // プロジェクト内の画面の枠（決定 D33）。PC は上の横並びのメニュー（ロゴ・プロジェクトの切り替え・5 項目・その他・＋ メモ・アカウント）。
 // スマホは上の帯（ロゴ・プロジェクト名・メニュー）と下のタブ（5 項目）
@@ -15,8 +16,8 @@ export function ProjectShell({
   glossary = false,
   children,
 }: {
-  project: { id: string; name: string };
-  projects: { id: string; name: string }[];
+  project: ProjectIconData;
+  projects: ProjectIconData[];
   email: string;
   // 用語集を、プロジェクトの中から開いた（このプロジェクトの帯のまま出し、More の Glossary を選んだ印にする。4.48）
   glossary?: boolean;

@@ -21,9 +21,9 @@ export function lastProjectChange(pathname: string, headers: Headers): { set: st
 }
 
 // 用語集で出す帯のプロジェクト。cookie の id の形を確かめ、RLS の効くクライアントで読む（他人の・消えたものは見えないので null）
-export async function lastProjectFor(db: SupabaseClient<Database>, cookieValue: string | undefined): Promise<{ id: string; name: string } | null> {
+export async function lastProjectFor(db: SupabaseClient<Database>, cookieValue: string | undefined): Promise<{ id: string; name: string; icon_key: string | null; icon_color: number | null } | null> {
   if (!cookieValue || !isUuid(cookieValue)) return null;
-  const { data, error } = await db.from("projects").select("id, name").eq("id", cookieValue).maybeSingle();
+  const { data, error } = await db.from("projects").select("id, name, icon_key, icon_color").eq("id", cookieValue).maybeSingle();
   if (error) return null;
   return data;
 }

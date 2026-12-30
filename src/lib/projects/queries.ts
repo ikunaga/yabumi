@@ -8,16 +8,16 @@ export async function listProjects() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("projects")
-    .select("id, name, description, target_audience, product_type, app_store_url, play_store_url, updated_at")
+    .select("id, name, description, target_audience, product_type, app_store_url, play_store_url, updated_at, icon_key, icon_color")
     .order("created_at", { ascending: false });
   if (error) throw error;
   return data;
 }
 
-// プロジェクト切替用の一覧（名前だけ）
+// プロジェクト切替用の一覧（名前とアイコン）
 export async function listProjectNames() {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("projects").select("id, name").order("created_at", { ascending: false });
+  const { data, error } = await supabase.from("projects").select("id, name, icon_key, icon_color").order("created_at", { ascending: false });
   if (error) throw error;
   return data;
 }

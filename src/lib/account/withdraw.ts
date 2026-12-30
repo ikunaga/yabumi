@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { drainLinkDomainRemovals, type LinkDomainDeps } from "@/lib/links/domains";
+import { removeProjectIconFiles } from "@/lib/projects/icon-store";
 import { revokeSnsAccess, type RevokeDeps, type RevokeResult } from "@/lib/sns/revoke";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -56,6 +57,10 @@ export async function withdrawUser(admin: Admin, userId: string, deps: WithdrawD
       }
     }
   }
+
+  // プロジェクトのアイコンのファイル（Storage）は、行のカスケードでは消えないので先に消す。消しそこねても毎日の片付けが拾う（4.87）
+  const { data: iconProjects } = await admin.from("projects").select("id").eq("owner_id", userId).not("icon_key", "is", null);
+  for (const p of iconProjects ?? []) await removeProjectIconFiles(admin, userId, p.id);
 
   if (deps.accessToken) {
     const { error: signOutError } = await admin.auth.admin.signOut(deps.accessToken, "global");

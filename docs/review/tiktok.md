@@ -1,7 +1,7 @@
 # TikTok の審査（監査）の準備
 
 - **作成日**: 2026-10-11
-- **いまの状態**: アプリの審査に通った（2026-12-23 18:17 に Live in production。Review comments は空。2026-12-27 に PMO が確認）。通ったのは Login Kit・Content Posting API・Webhooks、スコープは user.info.basic・video.publish・video.upload。ただし Content Posting API の Direct Post の欄には、まだ「Apply」（監査の申し込み）が出ていて、監査が通るまで直接投稿は Direct Post のガイドラインの制限（自分だけ・非公開のアカウント・24 時間で 5 人まで）を受ける。次は、Vercel の TikTok の鍵を Production の鍵に替え（TIKTOK_AUDITED は監査が通るまで false のまま）、Direct Post の監査を申し込むかを決める（docs/design/tiktok.md の 15.）
+- **いまの状態**: アプリの審査に通った（2026-12-23 18:17 に Live in production。Review comments は空。2026-12-27 に PMO が確認）。通ったのは Login Kit・Content Posting API・Webhooks、スコープは user.info.basic・video.publish・video.upload。ただし Content Posting API の Direct Post の欄には、まだ「Apply」（監査の申し込み）が出ていて、監査が通るまで直接投稿は Direct Post のガイドラインの制限（自分だけ・非公開のアカウント・24 時間で 5 人まで）を受ける。2026-12-27 に Vercel の TikTok の鍵を Production の鍵に替え（TIKTOK_AUDITED は監査が通るまで false のまま）、オーナーがつなぎ直した。次は Direct Post の監査の申し込み（デモ動画の台本と申し込みの文は、この文書の最後の 2 節）
 - 出典: [Content Posting API の始め方](https://developers.tiktok.com/doc/content-posting-api-get-started)、[コンテンツ共有のガイドライン](https://developers.tiktok.com/doc/content-sharing-guidelines)、[アプリ審査のガイドライン](https://developers.tiktok.com/doc/app-review-guidelines)、[スコープ](https://developers.tiktok.com/doc/tiktok-api-scopes)、[Login Kit（Web）](https://developers.tiktok.com/doc/login-kit-web)
 
 ## 監査の前と後
@@ -104,3 +104,99 @@ Webhooks: We receive authorization.removed and delete the stored tokens of that 
   3. PC: 予約で直接投稿 → 下書きで送る → 予約の結果 → TikTok を外す
   4. スマホ: 予約で送った投稿と、システム通知から下書きが編集の画面で開くところ
 - デモには、新しく作ったプロジェクト Demo Bakery を使った。送った投稿は、yabumi からも TikTok のアプリからも消した
+
+## Direct Post の監査のデモ動画（2026-12-30 の台本）
+
+監査の申し込みに添える 2 本。オーナーが PC で 1 人で撮る。画面の文は日本語のまま撮り、英語の字幕を付ける。
+
+### 撮る前に
+
+- 録画: macOS の「画面収録」（⌘⇧5）で、Chrome の窓だけを撮る。アドレスバー（yabumi.app）が映るようにする。Claude in Chrome は使わない（画面に印が重なるため。2026-12-05 と同じ）
+- TikTok のアカウントを非公開にしておく（監査の前は、非公開のアカウントにしか直接投稿できない）
+- yabumi は本番（https://yabumi.app）。プロジェクトは前回と同じ Demo Bakery を使う。TikTok はいったん「外す」で外しておく（動画 1 で「つなぐ」から見せるため）
+- 写真を 3 枚用意する。デモ用のパンの写真など、人の顔や他社のロゴが写っていないもの
+- 動画のあとで TikTok のアプリの画面を見せる場面は、PC のブラウザで https://www.tiktok.com を開き、自分のプロフィールで見せる。PC で自分だけの投稿が見えないときは、スマホの画面収録を最後に足す（3 本目にしてよい）
+- 1 本は 5 分ほど・50MB 以下。大きいときは QuickTime の「書き出す → 1080p」で小さくする
+
+### 送る投稿の中身（自分だけ・あとで消す）
+
+| | 動画 1（今すぐ送る） | 動画 2（予約） | 動画 2（下書き） |
+|---|---|---|---|
+| 本文 | 焼きたてのクロワッサンが並びました。朝 8 時から、なくなりしだい終わりです。#パン屋 #クロワッサン | 週末は、季節のりんごのデニッシュを焼きます。数に限りがあります。#パン屋 #週末限定 | 新しいカンパーニュを試作しました。感想をお聞かせください。#パン屋 |
+| TikTok のタイトル | 焼きたてのクロワッサン | 週末のりんごのデニッシュ | カンパーニュの試作 |
+| 写真 | 3 枚 | 2 枚 | 1 枚 |
+| 送り方 | そのまま投稿する | そのまま投稿する（予約） | TikTok のアプリに下書きとして送り、アプリで仕上げる |
+| 公開範囲 | 自分だけ | 自分だけ | （下書きは選ばない） |
+
+### 動画 1: つなぐ → 確認の欄 → 今すぐ直接投稿する（PC）
+
+| # | 押す順・すること | 画面で見せる場所 | 英語の字幕 |
+|---|---|---|---|
+| 1 | yabumi.app にログインした状態で、Demo Bakery の「プロジェクトの設定」を開く | アドレスバーの yabumi.app と、「つないだ SNS」の TikTok の行 | Yabumi is a web app for planning and publishing social posts. |
+| 2 | TikTok の「つなぐ」を押す | TikTok の許可の画面（アプリの名前 Yabumi と 3 つのスコープ）を 3 秒ほど止めて見せる | The user connects their own TikTok account with Login Kit. |
+| 3 | 許可して yabumi に戻る | 「TikTok をつなぎました。」の帯と、TikTok の行のニックネーム | The account is now connected. |
+| 4 | 「投稿をつくる」で、上の本文を貼る | 1 書く の画面 | The user writes the post in Yabumi. |
+| 5 | 2 送り先 で TikTok を選び、TikTok の欄でタイトルを入れる | TikTok の欄のタイトルと説明 | The user can edit the TikTok title and description. |
+| 6 | 3 画像・動画 で写真 3 枚を追加する。4 リンク は飛ばす | 写真が 3 枚並んだところ | Photos are added for a photo post. |
+| 7 | 5 送る で「TikTok に送る内容の確認」までスクロールする | 「かけいぼ日和 @… として投稿します」の行（ニックネーム） | We call creator_info and show the creator's nickname. |
+| 8 | 「要確認」の帯を見せてから、公開範囲のプルダウンを開く | 「選んでください」から始まること。全員と相互フォローの友だちが押せず、自分だけを選べること | No privacy level is preselected. Until the audit, only "Only me" can be chosen. |
+| 9 | 「自分だけ」を選ぶ | 選んだあとのプルダウン | The user chooses the privacy level. |
+| 10 | 「コメントを許可する」にカーソルを合わせる（押さない） | オフのままのチェック | Interactions are off by default. |
+| 11 | 「宣伝の内容を含む」をオンにし、2 つの選択肢を見せる。「どちらかを選ぶと送れます」を見せてから、オフに戻す | Your brand と Branded content、「どちらかを選ぶと送れます」 | Commercial content disclosure is off by default. When it is on, the user must choose "Your brand" or "Branded content". |
+| 12 | 「TikTok での見え方」と同意の文を見せる | プレビュー（透かしなし）と「By posting, you agree to TikTok's Music Usage Confirmation.」 | A preview without watermarks and the Music Usage Confirmation are shown before posting. |
+| 13 | 「今すぐ送る」→ 確かめの「本当に今すぐ送る」を押す | 送っている途中の表示 | The user posts directly to their TikTok account. |
+| 14 | 送信の結果を待つ | 「数分かかることがあります」の文と、送信の結果の TikTok の行 | We tell the user it may take a few minutes and check the post status. |
+| 15 | tiktok.com のプロフィールを開く（見えなければスマホの画面収録を足す） | 自分だけの投稿として出たクロワッサンの投稿 | The post appears on TikTok as "Only me". |
+
+### 動画 2: 予約の直接投稿・下書き・外す（PC）
+
+予約は 5 分以上先にしか決められない。予約を決めたら、下書きの場面を先に撮り、予約の時刻を待つ（動画は待ち時間を切ってつなぐ）。
+
+| # | 押す順・すること | 画面で見せる場所 | 英語の字幕 |
+|---|---|---|---|
+| 1 | 「投稿をつくる」で、りんごのデニッシュの本文・TikTok・写真 2 枚を入れる | 1〜3 の画面をさっと | The user prepares another post. |
+| 2 | 5 送る で「予約する」を選び、日時を 10 分後にする | 日時の欄 | The user can schedule the post. |
+| 3 | TikTok の欄で、公開範囲「自分だけ」を選び、同意の文を見せる | ニックネーム・公開範囲・同意の文 | The user reviews the same settings and agrees before scheduling. |
+| 4 | 「予約する」を押す | 「予約済みです。」の画面 | The settings the user agreed to are saved with the schedule. |
+| 5 | 「投稿をつくる」で、カンパーニュの本文・TikTok・写真 1 枚を入れる | 1〜3 の画面をさっと | Users can also send a draft instead. |
+| 6 | 5 送る の TikTok の欄で「TikTok のアプリに下書きとして送り、アプリで仕上げる」を選び、「今すぐ送る」で送る | 送り方の選択と、送信の結果 | The photos are sent to the TikTok inbox as a draft (video.upload). |
+| 7 | （予約の時刻まで待つ。録画は止めてよい） | | |
+| 8 | 予約した投稿を開く | 送信の結果の TikTok の行（送信済み） | At the scheduled time, Yabumi reads creator_info again and posts only if nothing has changed. |
+| 9 | tiktok.com のプロフィール（またはスマホの画面収録） | 予約で送った自分だけの投稿 | The scheduled post appears on TikTok as "Only me". |
+| 10 | スマホの TikTok で「メッセージ（受信箱）」→「システム通知」の通知を開く（スマホの画面収録） | 下書きが編集の画面で開くところ | The user finishes the draft in the TikTok app. |
+| 11 | yabumi の「プロジェクトの設定」で、TikTok の「外す」を押し、確かめの欄でもう一度外す | TikTok の行が「まだつないでいません」に戻るところ | The user can disconnect TikTok at any time. |
+
+### 撮ったあとの片付け
+
+1. TikTok のアプリ（スマホ）でプロフィールの鍵のタブを開き、クロワッサンとりんごのデニッシュの投稿を、それぞれ「…」→「削除」で消す。TikTok の API には投稿を消す窓口がないので、yabumi からは消せない
+2. TikTok のアプリの受信箱に残ったカンパーニュの下書きは、仕上げずに破棄する（下書きを開いて戻り、「破棄」）。撮影で仕上げて投稿したときは、1. と同じく削除する
+3. yabumi で、デモの投稿 3 本をそれぞれ開き、「この投稿を削除する」で消す
+4. 動画 2 の最後に外した TikTok を、Demo Bakery ではなくふだん使うプロジェクトでつなぎ直す（Production の鍵でつなぐ。12/27 のつなぎ直しと同じ）
+5. TikTok のアカウントを公開に戻すかは、監査が通るまで待つ（監査の前は、公開のアカウントには直接投稿できない）
+
+## Direct Post の監査の申し込みの文（2026-12-30 の案）
+
+使う人数の見込み: 1 日に 20 人・30 本ほど（2026-12-27 オーナーの決定）。フォームの項目と字数がわかったら合わせる。
+
+### 1,000 字版
+
+991 字（英語の文字数。空白と改行を含む）。
+
+```
+Yabumi (https://yabumi.app) is a web app that helps small businesses and creators plan and publish their own social media posts. Users connect their own TikTok account with Login Kit and publish photo posts to it with the Content Posting API.
+
+Flow: each time the posting screen opens, we call creator_info and show the creator's nickname. The user edits the title and description and sees a preview without watermarks. They choose the privacy level from the options TikTok returns (nothing is preselected). Comments are off by default and locked if the creator disabled them. Commercial content disclosure is off by default; when on, the user must pick Your brand or Branded content. The Music Usage Confirmation is shown before posting. Users post now or schedule a time; before a scheduled post is sent, we call creator_info again and skip it if anything changed. After posting, we note it may take a few minutes and check the status.
+
+Expected usage: about 20 users and 30 posts per day.
+```
+
+### 短い版
+
+380 字。フォームの欄が短いとき（300〜500 字）に使う。
+
+```
+Yabumi (https://yabumi.app) helps small businesses and creators publish photo posts to their own TikTok accounts. Users review the creator's nickname, a preview, privacy level (not preselected), comments (off by default), commercial content disclosure and the Music Usage Confirmation before posting now or at a scheduled time. Expected usage: about 20 users and 30 posts per day.
+```
+
+- どちらも、画面の決まり（上の「投稿の画面の決まり」の 8 つ）と、予約の直前に creator_info を読み直す作り（docs/design/tiktok.md の 4.）に合わせてある。予約の直接投稿が認められなかったときは、TIKTOK_SCHEDULED_DIRECT=false にし、文から scheduled の部分を外す
+- 人数の欄が数字だけなら「20」（1 日の利用者）と「30」（1 日の投稿）を入れる

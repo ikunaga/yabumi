@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { RowChevron, rowLinkClass } from "@/components/ui/row-link";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
@@ -33,7 +32,6 @@ import { isAppProject } from "@/lib/projects/product-types";
 import { loadOverviewNumbers } from "@/lib/overview/load";
 import { CHART_DAYS, CHART_DAYS_MOBILE, chartWindow, compareDays, latestAside, pctChange, shortDay, type Daily } from "@/lib/overview/numbers";
 import { loadTodayTerm } from "@/lib/learning/today";
-import { CONCEPT_HINT_COOKIE, parseConceptHintCookie } from "@/lib/plan/concept-hint";
 import { getAccountPlan } from "@/lib/plan/queries";
 import { isSectionDone } from "@/lib/plan/schema";
 import { listDueManualPosts, listOverduePosts, listPostsNeedingAttention, listUpcomingPosts } from "@/lib/posts/queries";
@@ -41,7 +39,6 @@ import { currentStepIndex, nowBandKind, STEPS } from "@/lib/projects/next-step";
 import { getProject } from "@/lib/projects/queries";
 import { loadStepStates } from "@/lib/projects/step-state";
 import { overdueItems } from "@/lib/roadmap/load";
-import { isPostDismissed, isTodoDismissed, loadAttentionDismissals } from "@/lib/attention/dismissals";
 import { loadRoadmap, thisWeekTodos, weekTodoCounts } from "@/lib/roadmap/queries";
 import { itemProgress } from "@/lib/roadmap/schema";
 import { listProjectSnsAccounts } from "@/lib/sns/queries";
@@ -76,15 +73,13 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
   if (!project) notFound();
   // 数字のカード: いまの目標の KPI（なければアカウント設計の数字・目的からのおすすめ）
   const kpis = kpiCardKeys(goals.active?.kpis ?? [], project.product_type, chosenKpis(plan?.plan.first_month.kpis, plan?.plan.goal.goalType, project.product_type));
-  // 要確認の帯で閉じた項目（4.71）。予約を過ぎた投稿・手で投稿する番・予定日を過ぎたタスクから除く（送れなかった投稿は読むときに除く）
-  const dismissalsP = loadAttentionDismissals(supabase, project.id);
-  const [numbers, upcoming, snsAccounts, attention, overdue, manualDue, { data: manualChannels }, roadmap, stepStates, coach, goalReview, dismissals] = await Promise.all([
+  const [numbers, upcoming, snsAccounts, attention, overdue, manualDue, { data: manualChannels }, roadmap, stepStates, coach, goalReview] = await Promise.all([
     loadOverviewNumbers(project.id, kpis, toYmd(new Date(project.created_at)), project.product_type),
     listUpcomingPosts(project.id, 8),
     listProjectSnsAccounts(project.id),
     listPostsNeedingAttention(project.id),
-    dismissalsP.then((d) => listOverduePosts(project.id, { hide: (p) => isPostDismissed(d, "overdue", p) })),
-    dismissalsP.then((d) => listDueManualPosts(project.id, { hide: (p) => isPostDismissed(d, "manual", p) })),
+    listOverduePosts(project.id),
+    listDueManualPosts(project.id),
     supabase.from("project_manual_channels").select("sns").eq("project_id", project.id),
     loadRoadmap(project.id),
     // いまのタスクの判定（一覧と同じ値。src/lib/projects/step-state.ts）
@@ -93,7 +88,6 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
     loadCoachView(supabase, project.id, { goals, behindWeekday: prefs?.behind_weekday ?? DEFAULT_BEHIND_WEEKDAY }),
     // 目標の振り返り（KGI の期限が来た・届いた）
     loadGoalReview(supabase, goals),
-    dismissalsP,
   ]);
   // SNS のコメント（4.70）: 新しいコメントの数と、コメントの権限なしでつないだ SNS（使える状態のアカウントだけ）
   const activeAccounts = Object.fromEntries(snsAccounts.filter((a) => a.status === "active").map((a) => [a.sns, a.id])) as Partial<Record<SnsKey, string>>;
@@ -122,7 +116,6 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
     return null;
   });
   const base = `/projects/${project.id}`;
-  const conceptHintClosed = parseConceptHintCookie((await cookies()).get(CONCEPT_HINT_COOKIE)?.value).includes(project.id);
 
   // アプリのときだけストアの入口を出す（決定 D34。GitHub はプロジェクトの設定から）
   const isApp = isAppProject(project);
@@ -196,11 +189,11 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
         failed={attention}
         overdue={overdue}
         manualDue={manualDue}
-        overdueTodos={overdueItems(roadmap.items, roadmap.today, roadmap.daily).filter((i) => !isTodoDismissed(dismissals, i))}
+        overdueTodos={overdueItems(roadmap.items, roadmap.today, roadmap.daily)}
         brokenSns={brokenSns}
         commentsReconnect={commentsReconnect}
         newComments={newComments.total}
-        conceptMissing={stepIndex >= STEPS.length && plan !== null && !isSectionDone("concept", plan.plan.concept) && !conceptHintClosed}
+        conceptMissing={stepIndex >= STEPS.length && plan !== null && !isSectionDone("concept", plan.plan.concept)}
         task={{
           stepIndex,
           coach,

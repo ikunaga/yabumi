@@ -137,25 +137,6 @@ export function PostCommentsSection({ posts, now }: { posts: PostCommentsView[];
   );
 }
 
-// 概要の帯（新しいコメントがあるときだけ）
-export function NewCommentsStrip({ projectId, total, bySns }: { projectId: string; total: number; bySns: Partial<Record<SnsKey, number>> }) {
-  if (total === 0) return null;
-  const parts = (Object.entries(bySns) as [SnsKey, number][]).map(([sns, n]) => `${SNS[sns].label} ${n}`);
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-border bg-surface px-5 py-3 max-sm:px-4">
-      <span className="flex flex-wrap items-baseline gap-x-2">
-        <b>
-          <span className="text-signal">●</span> 新しいコメント <span className="num">{total}</span>
-        </b>
-        <span className="text-sm text-muted">{parts.join("・")}</span>
-      </span>
-      <ButtonLink href={`/projects/${projectId}/comments`} variant="secondary" size="sm">
-        コメントを見る
-      </ButtonLink>
-    </div>
-  );
-}
-
 // つなぎ直しの案内（コメントの権限なしでつないだ SNS があるとき）
 export function CommentsReconnectNotice({ projectId, sns }: { projectId: string; sns: SnsKey[] }): ReactNode {
   if (!sns.length) return null;

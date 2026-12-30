@@ -17,7 +17,8 @@ import { todoAction } from "@/lib/roadmap/todo-kind";
 import { isManualSns, SNS, SNS_KEYS, type SnsKey } from "@/lib/sns";
 import { isByHand } from "@/lib/sns/by-hand";
 import { dayOfMonth, formatShort, monthOf, weekdayLabel } from "@/lib/time";
-import { TodoText } from "./now-band";
+import { TodoText } from "./home-chips";
+import { MarkDoneButton } from "./mark-done-button";
 import { Term } from "@/components/ui/term";
 
 // ホームの「① 今すること」（2026-12-30 オーナーの依頼）。前は 3 か所に散っていた要確認（目標の帯・送れなかった投稿の帯・自動投稿の帯）と
@@ -34,6 +35,8 @@ type NowItem = {
   list?: { label: string; body: ReactNode; open?: boolean };
   // ボタンの代わりに置くもの（最初のステップの「方針はあとにして…」と主ボタンなど）
   actions?: ReactNode;
+  // 主ボタンの前に置くもの（数字で数えないタスクの「完了にする」）
+  extra?: ReactNode;
 };
 
 export type HomeNowProps = {
@@ -130,6 +133,7 @@ function NowRow({ item, primary }: { item: NowItem; primary: boolean }) {
     <div className="flex items-center gap-3 py-2.5 max-sm:flex-wrap max-sm:gap-y-2">
       {text}
       <span className="flex shrink-0 items-center gap-2 max-sm:ml-6 max-sm:flex-wrap">
+        {item.extra}
         {item.actions ??
           (item.link && (
             <ButtonLink href={item.link.href} variant={primary ? "primary" : "secondary"} size="sm">
@@ -430,7 +434,14 @@ function taskItems(p: HomeNowProps): NowItem[] {
   return [
     ...todos.map((t) => {
       const action = todoAction(base, t, { aiEnabled: p.aiEnabled });
-      return { kind: "task" as const, key: `todo-${t.id}`, text: <TodoText item={t} progress={progress[t.id]} />, link: { label: action.label, href: action.href } };
+      return {
+        kind: "task" as const,
+        key: `todo-${t.id}`,
+        text: <TodoText item={t} progress={progress[t.id]} />,
+        link: { label: action.label, href: action.href },
+        // 数字で数えないタスク（yabumi の外で済ませるもの）は、ここで完了にできる（2026-11-12 PMO の通しテスト）
+        extra: progress[t.id] ? undefined : <MarkDoneButton projectId={p.projectId} itemId={t.id} title={t.title} />,
+      };
     }),
     ...carried,
   ];

@@ -14,7 +14,7 @@ import { projectSettingsHref } from "@/lib/projects/paths";
 import { isManualSns, SNS, SNS_KEYS, type SnsKey } from "@/lib/sns";
 import type { ProjectSnsAccount } from "@/lib/sns/queries";
 import { NextScheduled, Panel } from "./overview-panels";
-import { PaceChip } from "./now-band";
+import { PaceChip } from "./home-chips";
 
 // ホームの 4 つの区分（2026-12-30 オーナーの依頼）のうち、② 今週の投稿と目標の 1 行・④ これから・見出しの横の SNS
 

@@ -2605,6 +2605,7 @@ yabumi のコンセプトは、使って SNS を運用するうちに、マー�
 - **用語集**: concept（コンセプト）・story（ストーリー（共感））を「発信のしかた」に足した。挿絵は scripts/glossary-illustrations.mjs で 2 枚だけ作った（約 10 円）
 - **法務**: プライバシーポリシーの「アカウント設計の内容」に含まれる①として扱った（docs/legal.md）
 
+- **2026-12-30 の改め**: ホームの「コンセプトを決める」の帯（× で閉じると cookie に覚えた）をなくし、「今すること」の灰の行にした。閉じる手段はなく、コンセプトを決めれば消える（cookie は見ない）
 ### 4.51 AI を待っている間の表示に動きを付ける（2026-11-03、オーナーの指摘「AI が考えている表示が静的でわかりづらい。読み込んでいる感が出るようにして」。feat/ai-thinking-indicator）
 
 - 共通の部品 src/components/ui/ai-thinking.tsx の AiThinking に、AI を待つ表示を全部そろえた。段階の文と秒数の出し方は src/lib/ai/thinking.ts（THINKING_STAGES・thinkingStage・elapsedLabel）
@@ -2969,6 +2970,11 @@ yabumi のコンセプトは、使って SNS を運用するうちに、マー�
 | 閉じる | close_attention(project, items)（security definer。authenticated だけ）。items は画面に出していた項目（failed は post_target の id、ほかは kind・id・stamp）で 200 件まで。本人のプロジェクトでなければ 42501。1 件ずつ、本人のプロジェクトのものか・いま要確認か（failed で X の手で投稿でない／予約中で予定時刻が一致して過ぎている／まだのやることで予定日が一致して今日（日本時間）より前。やることは kind で絞らない（帯に出すかは画面の overdueItems が決め、kind が空のものも投稿と推して出すため。推し方を SQL に写すと食い違う））を確かめ、合わないものは黙って飛ばす。時刻は now()。開いてから × を押すまでに新しく出たものは閉じない |
 | 法務 | 新しく預かる情報・送り先・使い道はない（閉じた時刻だけ）ので変えない |
 | テスト | tests/attention-dismiss.integration.test.ts（閉じると帯とカレンダーから消える・また失敗するとまた出る・出していなかった新しい失敗は残る・X の手で投稿や失敗していないものは閉じない・他人の項目・列を直接書けない・200 件・予定を動かすとまた出る・やること（kind が空のものも）・cascade と退会） |
+
+**2026-12-30 の改め（オーナーの了承。feat/home-sections）**: ホームを「今すること」の箱にまとめ、行の × をなくした（行の先の画面で片付ければ行も消える）。
+- ホームとカレンダーの「送れなかった投稿」の数は、閉じた印（attention_closed_at）を見ずに、失敗してから 7 日（failed_at）までを出す（src/lib/posts/failed-window.ts）。前に閉じたものも、7 日以内ならまた出る
+- 予約を過ぎた投稿・手動で投稿する番・予定日を過ぎたタスクも、attention_dismissals を見ずに出す
+- DB の close_attention・attention_closed_at・attention_dismissals は変えずに残す（呼ぶ画面はない）。権限と動きは tests/attention-dismiss.integration.test.ts で見張り続ける
 
 ### 4.72 TikTok の連携（2026-11-14、オーナーの決定。PM の依頼。feat/tiktok。設計は docs/design/tiktok.md）
 

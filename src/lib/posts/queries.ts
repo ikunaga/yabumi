@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isUnsentDraft } from "./drafts";
 import { dueManualPostIds, overduePostIds } from "./overdue";
 import { NOT_BY_HAND_FILTER } from "@/lib/sns/by-hand";
+import { failedShownSince } from "./failed-window";
 
 export type TargetStatus = "pending" | "awaiting_approval" | "preparing" | "publishing" | "published" | "failed" | "deleted";
 export type PostTargetRow = {
@@ -198,8 +199,8 @@ export async function connectedAccountNames(projectId: string): Promise<AccountN
   return result;
 }
 
-// 送れなかった配信先がある投稿（概要の「要確認」）
-export async function listPostsNeedingAttention(projectId: string, limit = 5) {
+// 送れなかった配信先がある投稿（ホームの「今すること」。失敗してから 7 日まで）
+export async function listPostsNeedingAttention(projectId: string, limit = 5, now = new Date()) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("posts")
@@ -209,8 +210,7 @@ export async function listPostsNeedingAttention(projectId: string, limit = 5) {
     .eq("post_targets.status", "failed")
     // 「X は手で投稿する」を選んだ X は、送れなかったものに数えない
     .or(NOT_BY_HAND_FILTER, { referencedTable: "post_targets" })
-    // 要確認の帯で閉じたものは出さない（また失敗すると空に戻る。4.71）
-    .is("post_targets.attention_closed_at", null)
+    .gte("post_targets.failed_at", failedShownSince(now))
     .order("planned_at", { ascending: false })
     .limit(limit);
   if (error) throw error;
@@ -218,28 +218,24 @@ export async function listPostsNeedingAttention(projectId: string, limit = 5) {
 }
 
 // 予約時刻を過ぎても送られていない投稿（送信ジョブが止まっている印。概要の「要確認」）。
-// hide: 要確認の帯で閉じたもの（4.71）。閉じたものを除いてから 5 件にするため、多めに読む
-export async function listOverduePosts(projectId: string, { now = new Date(), hide }: { now?: Date; hide?: (p: PostRow) => boolean } = {}) {
+export async function listOverduePosts(projectId: string, { now = new Date() }: { now?: Date } = {}) {
   const supabase = await createClient();
-  const ids = await overduePostIds(supabase, projectId, now, hide ? 50 : 5);
-  return postsByIds(supabase, ids, hide);
+  const ids = await overduePostIds(supabase, projectId, now, 5);
+  return postsByIds(supabase, ids);
 }
 
-// 手で投稿する予定の時刻が来た投稿（概要の「手で投稿する番です」）。hide は上と同じ
-export async function listDueManualPosts(projectId: string, { now = new Date(), hide }: { now?: Date; hide?: (p: PostRow) => boolean } = {}) {
+// 手で投稿する予定の時刻が来た投稿（ホームの「手動で投稿する番」）
+export async function listDueManualPosts(projectId: string, { now = new Date() }: { now?: Date } = {}) {
   const supabase = await createClient();
-  const ids = await dueManualPostIds(supabase, projectId, now, hide ? 50 : 5);
-  return postsByIds(supabase, ids, hide);
+  const ids = await dueManualPostIds(supabase, projectId, now, 5);
+  return postsByIds(supabase, ids);
 }
 
-async function postsByIds(supabase: Awaited<ReturnType<typeof createClient>>, ids: string[], hide?: (p: PostRow) => boolean) {
+async function postsByIds(supabase: Awaited<ReturnType<typeof createClient>>, ids: string[]) {
   if (ids.length === 0) return [];
   const { data, error } = await supabase.from("posts").select(POST_SELECT).in("id", ids).order("planned_at");
   if (error) throw error;
-  return (data as RawPost[])
-    .map(normalize)
-    .filter((p) => !hide?.(p))
-    .slice(0, 5);
+  return (data as RawPost[]).map(normalize).slice(0, 5);
 }
 
 // 一覧やカレンダーに出す見出し（本文の 1 行目）

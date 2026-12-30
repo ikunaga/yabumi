@@ -56,7 +56,7 @@ function PaceLine({ projectId, coach }: { projectId: string; coach: CoachView | 
 }
 
 // 目標に届かない見込みの 1 行（2026-11-19 オーナーの決定）。閉じない（見込みが戻れば消える）。くわしくはロードマップの「届かない見込み」のカード
-function GoalRiskLine({ projectId, risk, metric, aiEnabled }: { projectId: string; risk: GoalRisk; metric: GoalMetric; aiEnabled: boolean }) {
+export function GoalRiskLine({ projectId, risk, metric, aiEnabled }: { projectId: string; risk: GoalRisk; metric: GoalMetric; aiEnabled: boolean }) {
   return (
     <div className="flex flex-col gap-1.5 rounded-lg border border-line bg-surface px-4 py-3 text-sm text-muted">
       <p>
@@ -81,7 +81,7 @@ function GoalRiskLine({ projectId, risk, metric, aiEnabled }: { projectId: strin
 }
 
 // GitHub をつなぐ（任意）の 1 行。説明は「?」に畳み、「今はしない」で消える
-function GithubLine({ projectId, configured }: { projectId: string; configured: boolean }) {
+export function GithubLine({ projectId, configured }: { projectId: string; configured: boolean }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-sm text-muted">
       <span>任意: GitHub をつなぐと、AI が紹介文を下書きします</span>
@@ -290,7 +290,7 @@ function MainBand({
 // タスクの数の単位（売上は formatValue が「円」を付ける）
 const KPI_UNIT: Partial<Record<RoadmapItem["kpi"] & string, string>> = { link_clicks: " 回", views: " 回", followers: " 人", store_page_views: " 回", downloads: " 件", outcomes: " 件" };
 
-function TodoText({ item, progress, only }: { item: RoadmapItem; progress: { actual: number; target: number } | null | undefined; only?: "progress" }): ReactNode {
+export function TodoText({ item, progress, only }: { item: RoadmapItem; progress: { actual: number; target: number } | null | undefined; only?: "progress" }): ReactNode {
   const p =
     item.kpi && progress ? (
       <span className="num ml-2 text-xs font-normal text-muted">
@@ -317,7 +317,7 @@ const PACE_STATUS: Record<PaceStatus, { text: string; className: string }> = {
   missed: { text: "届かなかった", className: "opacity-70" },
 };
 
-function PaceChip({ projectId, view }: { projectId: string; view: CoachView }) {
+export function PaceChip({ projectId, view }: { projectId: string; view: CoachView }) {
   const { week, streak, cycle } = view;
   // 目標を超えた SNS の分は数えない（ほかの SNS の足りない分が見えなくなるため）
   const done = week.rows.reduce((n, r) => n + Math.min(r.published, r.target), 0);

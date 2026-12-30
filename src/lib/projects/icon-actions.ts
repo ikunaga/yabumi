@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAppStoreIcon } from "./app-store-icon";
 import { ProjectIconError, removeProjectIcon, saveProjectIcon, setProjectIconColor } from "./icon-store";
 
 // プロジェクトのアイコンを変える・外す・色を選ぶ（docs/architecture.md の 4.87）。設定の画面（段 2）から呼ぶ
@@ -37,4 +38,17 @@ export async function deleteProjectIcon(projectId: string): Promise<{ error?: st
 export async function chooseProjectIconColor(projectId: string, color: number | null): Promise<{ error?: string }> {
   const supabase = await createClient();
   return run(() => setProjectIconColor(supabase, projectId, color));
+}
+
+// App Store のアイコンの候補（data URL）。画面で見せ、「使う」を押したら uploadProjectIcon で置く
+export async function appStoreIconCandidate(projectId: string): Promise<{ dataUrl?: string; error?: string }> {
+  const supabase = await createClient();
+  try {
+    const bytes = await fetchAppStoreIcon(supabase, createAdminClient(), projectId);
+    return { dataUrl: `data:image/jpeg;base64,${Buffer.from(bytes).toString("base64")}` };
+  } catch (e) {
+    if (e instanceof ProjectIconError) return { error: e.message };
+    console.error("[project-icon] App Store", e instanceof Error ? e.message : e);
+    return { error: FAILED };
+  }
 }

@@ -63,6 +63,19 @@
   --sns-youtube: #dc2626;
   --sns-note: #059669;
   --sns-substack: #ea580c;
+  /* プロジェクトのアイコンの頭文字の丸（4.87）。SNS の色・藍・朱と紛らわしくない、くすんだ 6 色。字との差は 4.5:1 以上、地・カードとの差は 3:1 以上 */
+  --project-1: #5b6b25;  /* 鶯 */
+  --on-project-1: #ffffff;
+  --project-2: #8a3e31;  /* 小豆 */
+  --on-project-2: #ffffff;
+  --project-3: #41566d;  /* 鼠 */
+  --on-project-3: #ffffff;
+  --project-4: #7a5a22;  /* 黄土 */
+  --on-project-4: #ffffff;
+  --project-5: #743c64;  /* 葡萄 */
+  --on-project-5: #ffffff;
+  --project-6: #3b6152;  /* 青磁 */
+  --on-project-6: #ffffff;
   /* ホバー。ライトの黒は少し明るく、危険の赤は暗く寄せる */
   --primary-hover: color-mix(in oklch, var(--primary), white 18%);
   --danger-hover: color-mix(in oklch, var(--danger), black 12%);
@@ -117,6 +130,18 @@
     --sns-youtube: #f87171;
     --sns-note: #34d399;
     --sns-substack: #fb923c;
+    --project-1: #c9d59c;
+    --on-project-1: #1f2610;
+    --project-2: #e7b4aa;
+    --on-project-2: #2e1410;
+    --project-3: #b6c6d8;
+    --on-project-3: #141c25;
+    --project-4: #dcc08a;
+    --on-project-4: #2a1f0b;
+    --project-5: #d9b0cc;
+    --on-project-5: #2a1224;
+    --project-6: #a9cdbd;
+    --on-project-6: #10221b;
     --primary-hover: color-mix(in oklch, var(--primary), black 14%);
     --danger-hover: color-mix(in oklch, var(--danger), white 14%);
     --subtle-hover: color-mix(in oklch, var(--subtle), white 7%);
@@ -170,6 +195,18 @@
   --sns-youtube: #f87171;
   --sns-note: #34d399;
   --sns-substack: #fb923c;
+  --project-1: #c9d59c;
+  --on-project-1: #1f2610;
+  --project-2: #e7b4aa;
+  --on-project-2: #2e1410;
+  --project-3: #b6c6d8;
+  --on-project-3: #141c25;
+  --project-4: #dcc08a;
+  --on-project-4: #2a1f0b;
+  --project-5: #d9b0cc;
+  --on-project-5: #2a1224;
+  --project-6: #a9cdbd;
+  --on-project-6: #10221b;
   --primary-hover: color-mix(in oklch, var(--primary), black 14%);
   --danger-hover: color-mix(in oklch, var(--danger), white 14%);
   --subtle-hover: color-mix(in oklch, var(--subtle), white 7%);
@@ -223,6 +260,18 @@
   --color-sns-youtube: var(--sns-youtube);
   --color-sns-note: var(--sns-note);
   --color-sns-substack: var(--sns-substack);
+  --color-project-1: var(--project-1);
+  --color-on-project-1: var(--on-project-1);
+  --color-project-2: var(--project-2);
+  --color-on-project-2: var(--on-project-2);
+  --color-project-3: var(--project-3);
+  --color-on-project-3: var(--on-project-3);
+  --color-project-4: var(--project-4);
+  --color-on-project-4: var(--on-project-4);
+  --color-project-5: var(--project-5);
+  --color-on-project-5: var(--on-project-5);
+  --color-project-6: var(--project-6);
+  --color-on-project-6: var(--on-project-6);
   --color-scrim: rgb(0 0 0 / 0.45); /* スマホの下から出るシートの後ろを暗くする（ライト・ダーク共通） */
 
   /* 字体: 端末の字（Mac・iPhone はヒラギノ、Windows は游ゴシック・Segoe、Android は Noto）。見出しも本文と同じ字で、太さだけ変える */

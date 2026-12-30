@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { usePathname, useSelectedLayoutSegment } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { QuickNote } from "@/components/notes/quick-note";
 import { DismissableDetails } from "@/components/ui/dismissable-details";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { logout } from "@/lib/auth/actions";
 import { LogoutForm } from "@/components/notes/draft-owner";
+import { AccountAvatar } from "@/components/account/account-avatar";
+import { AvatarDot } from "./avatar-dot";
 import { activeNavKey, GLOSSARY_NAV, projectNavItems } from "./project-nav-items";
 import { SubmitButton } from "@/components/ui/submit-button";
 
@@ -18,10 +20,13 @@ export function ProjectMobileMenu({
   projectId,
   email,
   projects,
+  avatar,
   glossary = false,
 }: {
   projectId: string;
   email: string;
+  // 本人の画像（なければ頭文字）。サーバーで読むので、上の ProjectShell から渡す（4.88）
+  avatar?: ReactNode;
   projects: { id: string; name: string }[];
   // 用語集を開いている（4.48）
   glossary?: boolean;
@@ -85,9 +90,12 @@ export function ProjectMobileMenu({
         </div>
         <div className="mt-1 border-t border-line pt-1">
           <ThemeToggle tone="menu" />
-          <Link href="/settings" className="block px-4 py-3 hover:bg-primary-soft hover:no-underline">
-            アカウント設定
-            <span className="block truncate text-xs text-muted">{email}</span>
+          <Link href="/settings" className="flex items-center gap-3 px-4 py-3 hover:bg-primary-soft hover:no-underline">
+            <AvatarDot>{avatar ?? <AccountAvatar email={email} avatarKey={null} size={32} />}</AvatarDot>
+            <span className="min-w-0">
+              アカウント設定
+              <span className="block truncate text-xs text-muted">{email}</span>
+            </span>
           </Link>
           <LogoutForm action={logout}>
             <SubmitButton pendingText="ログアウトしています…" className="block w-full px-4 py-3 text-left hover:bg-primary-soft">

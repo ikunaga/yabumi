@@ -805,11 +805,6 @@
    "paren"
   ]
  },
- "src/components/nav/account-menu.tsx": {
-  "{…} アカウント（{…}）": [
-   "paren"
-  ]
- },
  "src/components/nav/project-nav-links.tsx": {
   "（そのほかの画面）": [
    "paren"

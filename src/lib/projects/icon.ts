@@ -8,12 +8,12 @@ export const MAX_PROJECT_ICON_BYTES = 200 * 1024;
 export const PROJECT_ICON_COLOR_COUNT = 6;
 
 // 頭文字の丸の色。番号（projects.icon_color、0〜5）から色を出すのはここだけ。
-// 色の値は仮（2026-12-30 PM の指示で、既存のトークンの 4 通りを当てた。4・5 は 0・1 と同じ）。新しいトークンが決まったら、ここだけを差し替える
+// 色の値は仮（2026-12-30 PM の指示で、既存のトークンの 4 通りを当てた。4・5 は 0・1 と同じ。surface2 はダークでカードの地と同じに見えるので使わない）。新しいトークンが決まったら、ここだけを差し替える
 export const PROJECT_ICON_COLORS: readonly { bg: string; fg: string }[] = [
   { bg: "bg-primary-soft", fg: "text-primary" },
   { bg: "bg-info-soft", fg: "text-info" },
   { bg: "bg-success-soft", fg: "text-success" },
-  { bg: "bg-surface2", fg: "text-primary" },
+  { bg: "bg-primary", fg: "text-on-primary" },
   { bg: "bg-primary-soft", fg: "text-primary" },
   { bg: "bg-info-soft", fg: "text-info" },
 ];

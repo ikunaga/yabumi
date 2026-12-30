@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SkipPlanForm } from "@/components/projects/skip-plan-form";
-import { buttonClass, ButtonLink, NotReadyButton } from "@/components/ui/button";
-import { DisclosureBox, DisclosureChevron } from "@/components/ui/disclosure";
+import { ButtonLink, NotReadyButton } from "@/components/ui/button";
+import { DisclosureBox } from "@/components/ui/disclosure";
 import { rowTitleLinkClass } from "@/components/ui/row-link";
 import type { OverviewAutoBand } from "@/lib/auto-post/entry";
 import { HOLD_TITLE } from "@/lib/auto-post/holds";
@@ -118,17 +118,21 @@ function NowRow({ item, primary }: { item: NowItem; primary: boolean }) {
       <span className="min-w-0 text-[15px] leading-[1.6] max-sm:text-[14px]">{item.text}</span>
     </span>
   );
+  // 一覧が開く行: 開く欄の部品（DisclosureBox）で組む。PC はボタンを行の右に重ね（文の右に場所を空ける）、
+  // スマホは文の下に置く。開いた一覧は、行の幅いっぱいに文の下へ出る
   const body = item.list ? (
-    <details open={item.list.open}>
-      <summary className="flex cursor-pointer list-none items-center gap-3 py-2.5 [&::-webkit-details-marker]:hidden max-sm:flex-wrap max-sm:gap-y-2">
-        {text}
-        <span className={`${buttonClass({ variant: "secondary", size: "sm" })} max-sm:ml-6`}>
-          {item.list.label}
-          <DisclosureChevron className="size-3.5" />
-        </span>
-      </summary>
-      <div className="pb-3 pl-6 text-sm text-fg">{item.list.body}</div>
-    </details>
+    <div className="relative py-2.5">
+      <div className="flex items-start sm:pr-28">{text}</div>
+      <DisclosureBox
+        label={item.list.label}
+        size="sm"
+        open={item.list.open}
+        className="max-sm:mt-2 max-sm:ml-6 sm:[&>summary]:absolute sm:[&>summary]:top-2 sm:[&>summary]:right-0"
+        bodyClassName="mt-2 text-sm text-fg sm:pl-6"
+      >
+        {item.list.body}
+      </DisclosureBox>
+    </div>
   ) : (
     <div className="flex items-center gap-3 py-2.5 max-sm:flex-wrap max-sm:gap-y-2">
       {text}

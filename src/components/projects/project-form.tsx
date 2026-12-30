@@ -87,7 +87,7 @@ const AUDIENCE_NOUN: Record<ProductType, string> = {
   other: "関わってほしい人",
 };
 
-// 右の欄に出す「この欄について」。選んでいる欄の説明を出す
+// 右の欄に出す、選んでいる欄の説明。見出しは欄の名前そのもの（「この欄について」は左の欄と離れていてどれを指すかわからない。2026-12-30 オーナーの指摘・ja-copy-reviewer で案 A）
 const HELP: Record<"name" | "description" | "target_audience" | "store", { title: string; body: ReactNode }> = {
   name: {
     title: "アプリ名",
@@ -160,7 +160,7 @@ export function ProjectForm({
     initialDestinations.length ? initialDestinations.map((d, i) => ({ key: i, ...d })) : [{ key: 0, id: null, kind: RECOMMENDED_DESTINATIONS.app[0], label: "", url: "" }],
   );
   const isApp = productType === "app";
-  // 右の「この欄について」。名前と説明は、アプリでなければアプリの言葉を使わない
+  // 右の欄の説明。名前と説明は、アプリでなければアプリの言葉を使わない
   const help =
     !isApp && helpKey(focused) === "name"
       ? { title: NAME_LABEL[productType], body: "宣伝したいものの名前です。お店や看板、サイトと同じ名前にしておくと、投稿を見た人が探しやすくなります。" }
@@ -367,10 +367,8 @@ export function ProjectForm({
       </div>
 
       <aside aria-live="polite" className="flex flex-col gap-3 pt-[120px] max-xl:hidden">
-        <p className="text-sm font-bold text-muted">この欄について</p>
-        <p className="text-[14px] leading-[1.8] text-muted">
-          <b className="text-fg">{help.title}</b> {help.body}
-        </p>
+        <p className="text-sm font-bold text-fg">{help.title}</p>
+        <p className="text-[14px] leading-[1.8] text-muted">{help.body}</p>
       </aside>
     </div>
   );

@@ -8,6 +8,7 @@ import { z } from "zod";
 import { defaultLinkDomainDeps, drainLinkDomainRemovals } from "@/lib/links/domains";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { removeProjectIconFiles } from "./icon-store";
 import { parseDestinationsForm, saveDestinations } from "./destinations";
 import { parseProjectForm, toFieldErrors, type ProjectFieldErrors } from "./schema";
 import { isProjectLimitError, PROJECT_LIMIT_TEXT, projectLimitReached } from "./limits";
@@ -98,8 +99,12 @@ export async function deleteProject(id: string): Promise<{ error?: string }> {
   if (!idSchema.safeParse(id).success) redirect("/projects");
 
   const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
   const { error } = await supabase.from("projects").delete().eq("id", id);
   if (error) return { error: "プロジェクトを削除できませんでした。時間をおいて、もう一度お試しください。" };
+  // アイコンのファイルを消す（消しそこねても毎日の片付けが拾う。docs/architecture.md の 4.87）
+  if (userId) await removeProjectIconFiles(createAdminClient(), userId, id);
   // 短縮リンクの利用者のドメインがあれば、Vercel から外す（DB のトリガーが外す列に積んでいる。外せなければ次の機会にやり直す。D28）
   await drainLinkDomainRemovals(createAdminClient(), defaultLinkDomainDeps()).catch((e) =>
     console.error("[deleteProject] 利用者のドメインを Vercel から外せませんでした", e instanceof Error ? e.message : e),

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isAuthorizedJob } from "@/lib/jobs/auth";
 import { cleanupMedia } from "@/lib/media/store";
+import { cleanupProjectIcons } from "@/lib/projects/icon-store";
 import { cleanupExpiredTickets } from "@/lib/sns/tiktok/media";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -23,6 +24,8 @@ export async function POST(request: NextRequest) {
   }
   // TikTok に写真を渡す入口のうち、期限の切れたもの（docs/design/tiktok.md の 2.）
   const tickets = await cleanupExpiredTickets(admin);
-  if (removed || tickets) console.info("[jobs/cleanup-media]", removed, tickets);
-  return NextResponse.json({ removed, tickets });
+  // プロジェクトのアイコンのうち、いまのアイコンでないもの（4.87）
+  const icons = (await cleanupProjectIcons(admin)).removed;
+  if (removed || tickets || icons) console.info("[jobs/cleanup-media]", removed, tickets, icons);
+  return NextResponse.json({ removed, tickets, icons });
 }

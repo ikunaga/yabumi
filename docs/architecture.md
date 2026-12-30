@@ -3286,3 +3286,18 @@ yabumi のコンセプトは、使って SNS を運用するうちに、マー�
 | 規約 | ②（docs/legal.md の「ログインの見張り」。2026-12-13 の版に書き足した） |
 | テスト | tests/mfa-hardening.integration.test.ts（TOTP の計算と RFC 6238 のテストベクトル・DB の中の確かめ・通行券・二重の守り・hook・数え方・ジョブ・鍵の形・新しいテーブル）、tests/mfa.integration.test.ts（画面の処理で 5 回で止める・鍵の形が違うときの文・Mailpit に届くメール・新しい端末）、tests/security-mail.test.ts（メールの文・Mailpit に送る条件・端末の名前とハッシュ） |
 
+
+### 4.87 プロジェクトのアイコン（2026-12-30 オーナーの依頼・PM の了承。feat/project-icon）
+
+| 項目 | 決めたこと |
+|---|---|
+| 出す場所 | 段 1: プロジェクトの一覧のカード（名前の左・32px）、上の帯のプロジェクトの切り替え（ボタンと開いた一覧の各行）。段 2（feat/home-sections の取り込みのあと）: プロジェクトの設定（変える欄）、ホームの見出し。段 3: ＋ メモと共有の行き先の選択、スマホの通知 |
+| 決め方 | ① 利用者が上げた画像（ブラウザで正方形に切り、256×256 の JPEG にして送る。透明な所は白）② アプリで App Store の URL があるとき、App Store のアイコン（オーナーに確認中）③ どちらもないときは、名前の頭文字の丸 |
+| 頭文字の丸の色 | 番号（projects.icon_color、0〜5。null なら ID の末尾から決める）。番号から色を出すのは src/lib/projects/icon.ts の PROJECT_ICON_COLORS だけ。いまは既存のトークンの 4 通りを仮に当てている（新しいトークンを足すかはオーナーに確認中）。朱（signal）は使わない |
+| 置き場所 | 非公開のバケット `project-icons`（512KB・image/jpeg）。場所は `<owner_id>/<project_id>/<icon_key>.jpg`。上げるのも読むのもサーバー（secret キー）だけで、利用者向けの storage.objects のポリシーは作らない |
+| 画面の読み方 | `/projects/<id>/icon?v=<icon_key>` の route（src/app/(app)/projects/[id]/icon/route.ts）。ログインのクライアントで projects を読んで本人のものか確かめ（RLS）、他人のもの・ないものは 404。?v= がいまの鍵と同じなら `Cache-Control: private, max-age=31536000, immutable` で、ブラウザに 1 年残す。署名付き URL は開くたびに変わり、毎回読み直しになるので使わない。公開のバケットは、店の写真や顔が入りうるので使わない |
+| 場所を列にしない理由 | projects は表全体に update を grant している。場所の文字列を列にすると、利用者が他人のファイルの場所を入れて route から読めてしまう。サーバーが本人の owner_id と project_id から組み立てるので、icon_key を書き換えられても自分のフォルダの中しか指せない（tests/project-icon.integration.test.ts で確かめる） |
+| 中身の確かめ | サーバーで sanitizeJpeg（4.18）を通し、JPEG であること・256×256 であることを確かめ、Exif などを消してから置く。200KB まで |
+| 消すとき | 変えた・外したときは、その場で前のファイルを消す。プロジェクトを削除したとき（deleteProject）と退会のとき（withdrawUser）は、フォルダを消す（失敗しても続ける）。毎日の片付け（/api/jobs/cleanup-media）で、いまのアイコンでないファイルを 1 日後に消す（cleanup_project_icon_candidates。service_role だけ） |
+| 費用 | 1 枚 20〜30KB。1,000 プロジェクトで約 30MB で、Supabase Free の 1GB に収まる。読み出しはブラウザに 1 年残すので、ほぼ初回だけ。増える費用はほぼ 0 円 |
+| 規約 | ②（新しく預かる情報）。段 2（画像を上げられるようになる日）に版を足す。docs/legal.md に記録する |

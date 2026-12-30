@@ -1,4 +1,5 @@
 import { isAppProject, isProductType, PRODUCT_TYPE_DEFS } from "@/lib/projects/product-types";
+import { ProjectIcon } from "@/components/projects/project-icon";
 import { RowChevron } from "@/components/ui/row-link";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -76,6 +77,7 @@ export default async function ProjectsPage(props: PageProps<"/projects">) {
                 <li key={p.id} className="flex min-w-0 flex-col rounded-lg border border-border bg-surface">
                   <Link href={`/projects/${p.id}`} className="flex flex-1 flex-col gap-2 rounded-t-lg px-6 pt-5 pb-4 transition-colors duration-[120ms] hover:bg-primary-soft max-sm:px-4">
                     <span className="flex min-w-0 items-center gap-2">
+                      <ProjectIcon project={p} size={32} />
                       <span className="truncate text-[20px] font-bold">{p.name}</span>
                       <RowChevron className="ml-auto text-[20px]" />
                     </span>

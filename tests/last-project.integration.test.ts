@@ -25,7 +25,7 @@ afterAll(async () => {
 
 describe("用語集で出す帯のプロジェクト", () => {
   it("本人のプロジェクトなら、その帯（名前も本人のもの）", async () => {
-    expect(await lastProjectFor(alice, aliceProject)).toEqual({ id: aliceProject, name: "こむぎ日和" });
+    expect(await lastProjectFor(alice, aliceProject)).toEqual({ id: aliceProject, name: "こむぎ日和", icon_key: null, icon_color: null });
   });
 
   it("他人のプロジェクトは見えないので、外の帯（名前は出ない）", async () => {

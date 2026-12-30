@@ -91,15 +91,10 @@ const HELP: Record<"name" | "description" | "target_audience" | "store", { title
     title: "届けたい相手",
     body: "投稿を読んでほしい人を書いてください。くわしく書くほど、その人に向けた投稿になります。",
   },
+  // 見出しは選んだ欄の名前に合わせる（下の help で App Store・Google Play に替える）。かっこ書きと「リリース前」をやめた（2026-12-30 ja-copy-reviewer）
   store: {
-    title: "ストアページの URL",
-    body: (
-      <>
-        投稿からストアへ何人来たかを測るのに使います（
-        <Term k="conversion" />
-        の計測）。リリース前なら空欄で構いません。
-      </>
-    ),
+    title: "ストアの URL",
+    body: "投稿からストアに何人来たかを数えるのに使います。まだストアに出していなければ、空欄で構いません。",
   },
 };
 
@@ -118,6 +113,7 @@ export function ProjectForm({
   cancelHref,
   initialDestinations = [],
   back,
+  settings = false,
 }: {
   action: (prev: ProjectFormState, formData: FormData) => Promise<ProjectFormState>;
   initial?: Values;
@@ -133,9 +129,13 @@ export function ProjectForm({
   cancelHref: string;
   // 自動投稿のウィザードから来たときの ?back= の値（保存したあとの画面にも戻るボタンを出す。サーバーで形を確かめ直す）
   back?: unknown;
+  // プロジェクトの設定の中に置くとき。画面のほかの区分と同じ幅の箱にし、右の説明は箱の中の狭い列に、欄を選んでいる間だけ出す。
+  // ボタンはほかの区分と同じ小さい大きさ（2026-12-30 オーナーの指摘「スペースの使い方が適当すぎる」）
+  settings?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(guardAction(action, (m, d) => ({ error: m, values: formValues(d) })), {});
-  const [focused, setFocused] = useState<FieldKey>("name");
+  // 新しく作る画面では最初の欄の説明を出しておく。設定の画面では、欄を選ぶまで出さない
+  const [focused, setFocused] = useState<FieldKey | null>(settings ? null : "name");
   const v: Values = { ...initial, ...state.values };
   const fe = state.fieldErrors ?? {};
   const errorCount = Object.keys(fe).length;
@@ -147,11 +147,15 @@ export function ProjectForm({
   const isApp = productType === "app";
   // 右の欄の説明。名前と説明は、アプリでなければアプリの言葉を使わない
   const help =
-    !isApp && helpKey(focused) === "name"
+    focused === null
+      ? null
+      : !isApp && helpKey(focused) === "name"
       ? { title: NAME_LABEL[productType], body: "サイトや SNS、看板で使っている名前と同じにしてください。投稿を見た人が、名前で探しやすくなります。" }
       : !isApp && helpKey(focused) === "description"
         ? { title: DESCRIPTION_LABEL[productType], body: "何を提供していて、誰のどんな困りごとや楽しみに応えるのか。AI が投稿のネタを考えるときの材料になります。" }
-        : HELP[helpKey(focused)];
+        : focused === "app_store_url" || focused === "play_store_url"
+          ? { ...HELP.store, title: focused === "app_store_url" ? "App Store の URL" : "Google Play の URL" }
+          : HELP[helpKey(focused)];
   const updateDest = (key: number, patch: Partial<DestRow>) => setDests((rows) => rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
 
   // 送信してエラーがあれば、最初のエラー欄へ移る
@@ -167,10 +171,12 @@ export function ProjectForm({
     defaultValue: v[key] ?? "",
     invalid: Boolean(fe[key]),
     onFocus: () => setFocused(key),
+    ...(settings ? { onBlur: () => setFocused((f) => (f === key ? null : f)) } : {}),
   });
+  const buttonSize = settings ? "sm" : undefined;
 
   return (
-    <div className="grid grid-cols-[680px_1fr] gap-14 max-xl:grid-cols-1">
+    <div className={settings ? "" : "grid grid-cols-[680px_1fr] gap-14 max-xl:grid-cols-1"}>
       <div className="flex flex-col gap-6 max-sm:gap-5">
         <div className="flex flex-col gap-1.5">
           {titleAs === "h2" ? (
@@ -187,8 +193,9 @@ export function ProjectForm({
         <form
           action={formAction}
           noValidate
-          className="flex flex-col gap-[22px] rounded-lg border border-border bg-surface p-7 max-sm:gap-5 max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
+          className={`rounded-lg border border-border bg-surface p-7 max-sm:border-0 max-sm:bg-transparent max-sm:p-0 ${settings ? "xl:flex xl:gap-8" : ""}`}
         >
+          <div className="flex min-w-0 flex-1 flex-col gap-[22px] max-sm:gap-5">
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 flex items-center gap-2 text-sm font-bold">
               種類
@@ -260,8 +267,9 @@ export function ProjectForm({
             />
           </Field>
 
+          {/* URL は長いので、1 行に 1 つ（2 列にすると欄が狭く、URL が切れる） */}
           {isApp && (
-            <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1 max-sm:gap-5">
+            <div className="flex flex-col gap-[22px] max-sm:gap-5">
               <Field label="App Store の URL" htmlFor="app_store_url" error={fe.app_store_url}>
                 <Input {...fieldProps("app_store_url")} type="url" inputMode="url" placeholder="https://apps.apple.com/…" />
               </Field>
@@ -331,21 +339,39 @@ export function ProjectForm({
           </fieldset>
 
           <div className="flex justify-end gap-3 border-t border-line pt-6 max-sm:border-0 max-sm:pt-0">
-            <ButtonLink href={cancelHref} variant="text" className="max-sm:hidden">
+            <ButtonLink href={cancelHref} variant="text" size={buttonSize} className="max-sm:hidden">
               キャンセル
             </ButtonLink>
-            <Button type="submit" disabled={pending} className="px-6 max-sm:h-13 max-sm:w-full">
+            <Button type="submit" disabled={pending} size={buttonSize} className={`${settings ? "" : "px-6"} max-sm:h-13 max-sm:w-full max-sm:px-6 max-sm:text-base`}>
               {pending ? pendingLabel : submitLabel}
             </Button>
           </div>
+          </div>
+          {/* 設定の画面では、右の説明を箱の中の狭い列に置き、画面に付いてくる。どの欄も選んでいないときは出さない（2026-12-30 オーナーの了承） */}
+          {settings && (
+            <aside aria-live="polite" className="sticky top-[84px] flex w-[220px] shrink-0 flex-col gap-3 self-start border-l border-line pl-6 empty:border-transparent max-xl:hidden">
+              {help && (
+                <>
+                  <p className="text-sm font-bold text-fg">{help.title}</p>
+                  <p className="text-[14px] leading-[1.8] text-muted">{help.body}</p>
+                </>
+              )}
+            </aside>
+          )}
         </form>
       </div>
 
       {/* 下の欄（届けたい相手・URL）を選んでも説明が見えるように、画面に付いてくる。上の帯（60px）の下に 24px あける（2026-12-30 PM の依頼） */}
-      <aside aria-live="polite" className="sticky top-[84px] mt-[120px] flex flex-col gap-3 self-start max-xl:hidden">
-        <p className="text-sm font-bold text-fg">{help.title}</p>
-        <p className="text-[14px] leading-[1.8] text-muted">{help.body}</p>
-      </aside>
+      {!settings && (
+        <aside aria-live="polite" className="sticky top-[84px] mt-[120px] flex flex-col gap-3 self-start max-xl:hidden">
+          {help && (
+            <>
+              <p className="text-sm font-bold text-fg">{help.title}</p>
+              <p className="text-[14px] leading-[1.8] text-muted">{help.body}</p>
+            </>
+          )}
+        </aside>
+      )}
     </div>
   );
 }

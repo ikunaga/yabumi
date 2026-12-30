@@ -46,6 +46,7 @@ import { createClient } from "@/lib/supabase/server";
 import { toYmd } from "@/lib/time";
 import { isUuid } from "@/lib/uuid";
 import { AddToHomeBand } from "@/components/pwa/add-to-home";
+import { ProjectIcon } from "@/components/projects/project-icon";
 import { vapidPublicKey } from "@/lib/push/send";
 
 export async function generateMetadata(props: PageProps<"/projects/[id]">): Promise<Metadata> {
@@ -164,7 +165,11 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
   return (
     <div className="flex flex-col gap-4 max-sm:gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h1 className="min-w-0 truncate text-2xl font-bold max-sm:sr-only">{project.name}</h1>
+        {/* スマホでは上の帯の切り替えに名前とアイコンが出るので、見出しは読み上げだけ */}
+        <div className="flex min-w-0 items-center gap-3 max-sm:sr-only">
+          <ProjectIcon project={project} size={36} />
+          <h1 className="min-w-0 truncate text-2xl font-bold">{project.name}</h1>
+        </div>
         <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
           <SnsMenu projectId={project.id} accounts={snsAccounts} manualChannels={manualChannels ?? []} />
           <span className="rounded-full border border-border bg-surface px-3 py-1 max-sm:hidden">直近 30 日</span>

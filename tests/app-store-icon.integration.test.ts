@@ -82,7 +82,7 @@ describe("App Store のアイコンの取り込み", () => {
     try {
       const { fetcher, calls } = fakeApple();
       for (let i = 0; i < 10; i++) await fetchAppStoreIcon(client, admin, project, fetcher);
-      for (let i = 0; i < 8; i++) await expect(fetchAppStoreIcon(client, admin, project, fetcher)).rejects.toThrow(APP_STORE_ICON_ERRORS.limit);
+      for (let i = 0; i < 8; i++) await expect(fetchAppStoreIcon(client, admin, project, fetcher)).rejects.toThrow(APP_STORE_ICON_ERRORS.limitHour);
       expect(calls).toHaveLength(20);
       // 断った 8 回は数えていない
       expect((await admin.from("project_icon_fetches").select("id", { count: "exact", head: true }).eq("owner_id", userId)).count).toBe(10);

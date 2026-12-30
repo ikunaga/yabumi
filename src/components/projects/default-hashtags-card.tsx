@@ -60,7 +60,7 @@ export function DefaultHashtagsCard({ projectId, initial, planHashtags, connecte
         <FormatTagsFields tags={tags} setTag={setTag} planHashtags={planHashtags} connected={connected} legend="毎回付けるタグ" footnote="本文の下に 1 行あけて付きます。空にして保存すると、いつものタグはなくなります。" />
         {error && <ErrorBanner>{error}</ErrorBanner>}
         <div className="flex items-center gap-3">
-          <Button type="submit" variant="secondary" disabled={pending}>
+          <Button type="submit" variant="secondary" size="sm" disabled={pending}>
             {pending ? "保存しています…" : "保存する"}
           </Button>
           {saved && !pending && (

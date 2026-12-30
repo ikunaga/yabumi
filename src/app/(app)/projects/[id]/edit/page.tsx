@@ -11,6 +11,7 @@ import { ScrollToHash } from "@/components/ui/scroll-to-hash";
 import { DefaultHashtagsCard } from "@/components/projects/default-hashtags-card";
 import { DeleteProjectButton } from "@/components/projects/delete-project-button";
 import { ProjectForm } from "@/components/projects/project-form";
+import { ProjectIconCard } from "@/components/projects/project-icon-card";
 import { SnsAccountsCard } from "@/components/projects/sns-accounts-card";
 import { youtubeConfigured, youtubeOAuthTesting } from "@/lib/sns/youtube/config";
 import { SnsResultBanner } from "@/components/projects/sns-result-banner";
@@ -60,7 +61,9 @@ export default async function ProjectSettingsPage(props: PageProps<"/projects/[i
   const connectedName = connectedAccount ? (connectedAccount.handle ? `@${connectedAccount.handle}` : connectedAccount.displayName) : null;
 
   return (
-    <div className="flex flex-col gap-5 max-sm:gap-4">
+    // 区分はみな同じ幅の 1 列にそろえ、画面の真ん中に置く（1920 でも広がりすぎない）。上から アイコンと名前・つないだ SNS・いつものタグ・基本の情報・GitHub
+    // （2026-12-30 オーナーの指摘「スペースの使い方が適当すぎる」と、組み直しの了承）
+    <div className="mx-auto flex w-full max-w-[960px] flex-col gap-5 max-sm:gap-4">
       <AutoBackButton projectId={project.id} back={back} />
       <ScrollToHash />
       <PageHeader title="プロジェクトの設定" />
@@ -68,6 +71,8 @@ export default async function ProjectSettingsPage(props: PageProps<"/projects/[i
       <SnsResultBanner connected={connected} error={sns_error} sns={sns} replaced={replacedNames} connectedName={connectedName} />
       {done === "saved" && <SuccessBanner>保存しました。</SuccessBanner>}
       {done === "destinations_failed" && <ErrorBanner>プロジェクトは作りましたが、リンク先の URL を保存できませんでした。下の欄で入れ直してください。</ErrorBanner>}
+
+      <ProjectIconCard project={project} appStore={isAppProject(project) && Boolean(project.app_store_url)} />
 
       <SnsAccountsCard
         projectId={project.id}
@@ -96,6 +101,7 @@ export default async function ProjectSettingsPage(props: PageProps<"/projects/[i
         cancelHref={toWizard?.href ?? `/projects/${project.id}`}
         // 保存したあとも、ウィザードに戻るボタンを出す（形を確かめた値だけを渡す。updateProject でも確かめ直す）
         back={toWizard ? back : undefined}
+        settings
       />
 
       {isDevProject(project) && <GithubCard projectId={project.id} repo={repoLink?.full_name ?? null} configured={githubConfigured()} />}

@@ -1,24 +1,20 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { RowChevron, rowLinkClass } from "@/components/ui/row-link";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
 import { ConsultClosedBanner } from "@/components/ai/consult-closed-banner";
 import { notFound } from "next/navigation";
 import { ChartEmpty, DailyBars } from "@/components/overview/daily-chart";
-import { TodayTermBand } from "@/components/learning/today-term-band";
-import { ConceptHintBand } from "@/components/plan/concept-hint-band";
-import { NowBand } from "@/components/overview/now-band";
-import { CommentsReconnectNotice, NewCommentsStrip } from "@/components/comments/comments";
+import { TodayTermCard } from "@/components/learning/today-term-card";
+import { HomeNow } from "@/components/overview/home-now";
+import { HomeProgress, HomeUpcoming, SnsMenu } from "@/components/overview/home-sections";
 import { loadNewCommentSummary, snsNeedingCommentsReconnect } from "@/lib/sns/comments/queries";
-import type { SnsKey } from "@/lib/sns";
+import { SNS_KEYS, type SnsKey } from "@/lib/sns";
 import { OverviewCards } from "@/components/overview/overview-cards";
-import { AutoPostBand } from "@/components/overview/auto-post-band";
 import { bandRange, overviewAutoBand } from "@/lib/auto-post/entry";
 import { countAutoReviewItems, getAutoPostHold, listAutoPlans, listUpcomingAutoRuns } from "@/lib/auto-post/queries";
-import { AttentionStrip, ConnectedSnsLine, NextScheduled, Panel, SnsClicks } from "@/components/overview/overview-panels";
+import { Panel, SnsClicks } from "@/components/overview/overview-panels";
 import { displayStatus } from "@/components/posts/post-chip";
-import { Columns } from "@/components/ui/columns";
 import { SnsMark } from "@/components/ui/marks";
 import { Delta } from "@/components/ui/metric";
 import { SuccessBanner } from "@/components/ui/feedback";
@@ -27,25 +23,22 @@ import { loadCoachView } from "@/lib/coach/load";
 import { loadGoals } from "@/lib/goals/load";
 import { loadGoalReview } from "@/lib/goals/review";
 import { goalRisk } from "@/lib/goals/risk";
-import { cycleMergedIntoGoal, kpiCardKeys } from "@/lib/goals/view";
+import { cycleMergedIntoGoal, kpiCardKeys, metricLabel } from "@/lib/goals/view";
 import { DEFAULT_BEHIND_WEEKDAY } from "@/lib/coach/pace";
-import { githubConfigured } from "@/lib/github/config";
 import { chosenKpis, clickLabel } from "@/lib/metrics/kpis";
 import type { WeekValue } from "@/lib/metrics/queries";
 import { compareLabel, NOT_ARRIVED, notComparedNote, periodLabel } from "@/lib/metrics/store-period";
-import { isAppProject, isDevProject } from "@/lib/projects/product-types";
+import { isAppProject } from "@/lib/projects/product-types";
 import { loadOverviewNumbers } from "@/lib/overview/load";
 import { CHART_DAYS, CHART_DAYS_MOBILE, chartWindow, compareDays, latestAside, pctChange, shortDay, type Daily } from "@/lib/overview/numbers";
 import { loadTodayTerm } from "@/lib/learning/today";
-import { CONCEPT_HINT_COOKIE, parseConceptHintCookie } from "@/lib/plan/concept-hint";
 import { getAccountPlan } from "@/lib/plan/queries";
 import { isSectionDone } from "@/lib/plan/schema";
 import { listDueManualPosts, listOverduePosts, listPostsNeedingAttention, listUpcomingPosts } from "@/lib/posts/queries";
-import { currentStepIndex, STEPS } from "@/lib/projects/next-step";
+import { currentStepIndex, nowBandKind, STEPS } from "@/lib/projects/next-step";
 import { getProject } from "@/lib/projects/queries";
 import { loadStepStates } from "@/lib/projects/step-state";
 import { overdueItems } from "@/lib/roadmap/load";
-import { isPostDismissed, isTodoDismissed, loadAttentionDismissals } from "@/lib/attention/dismissals";
 import { loadRoadmap, thisWeekTodos, weekTodoCounts } from "@/lib/roadmap/queries";
 import { itemProgress } from "@/lib/roadmap/schema";
 import { listProjectSnsAccounts } from "@/lib/sns/queries";
@@ -63,8 +56,9 @@ export async function generateMetadata(props: PageProps<"/projects/[id]">): Prom
 
 const STORE_NAME = { app_store: "App Store", google_play: "Google Play" } as const;
 
-// 概要（見本 A。決定 D33、2026-10-30 オーナーの決定）。上から: 見出しの行 → つないだ SNS → いまのタスク（1 行の帯）→ 要確認（あるときだけ）
-// → 数字のカード 4 枚 → 左に日ごとの棒グラフ、右に SNS ごとのストアへのクリックと次の予約。数字は直近 30 日と前の 30 日の比べ（docs/architecture.md の 4.31）
+// ホーム（2026-12-30 オーナーの依頼で 4 つの区分に組み直した見本）。上から: 見出しの行（右に「SNS 8 つ」と期間）→ ① いますること（要確認とタスクを急ぐ順に 1 行ずつ）
+// → ② 今週の投稿と目標の 1 行 → ③ 数字（カード 4 枚と、左に日ごとの棒グラフ・右に SNS ごとのクリック）→ ④ これから（自動投稿と次の予約）→ 今日の用語などのおすすめ。
+// 数字は直近 30 日と前の 30 日の比べ（docs/architecture.md の 4.31）
 export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
   const { id } = await props.params;
   const { done, items, reviewed, goal, attention: attentionParam } = await props.searchParams;
@@ -79,16 +73,13 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
   if (!project) notFound();
   // 数字のカード: いまの目標の KPI（なければアカウント設計の数字・目的からのおすすめ）
   const kpis = kpiCardKeys(goals.active?.kpis ?? [], project.product_type, chosenKpis(plan?.plan.first_month.kpis, plan?.plan.goal.goalType, project.product_type));
-  // 要確認の帯で閉じた項目（4.71）。予約を過ぎた投稿・手で投稿する番・予定日を過ぎたタスクから除く（送れなかった投稿は読むときに除く）
-  const dismissalsP = loadAttentionDismissals(supabase, project.id);
-  const [numbers, upcoming, snsAccounts, attention, overdue, manualDue, { data: repoLink }, { data: manualChannels }, roadmap, stepStates, coach, goalReview, dismissals] = await Promise.all([
+  const [numbers, upcoming, snsAccounts, attention, overdue, manualDue, { data: manualChannels }, roadmap, stepStates, coach, goalReview] = await Promise.all([
     loadOverviewNumbers(project.id, kpis, toYmd(new Date(project.created_at)), project.product_type),
     listUpcomingPosts(project.id, 8),
     listProjectSnsAccounts(project.id),
     listPostsNeedingAttention(project.id),
-    dismissalsP.then((d) => listOverduePosts(project.id, { hide: (p) => isPostDismissed(d, "overdue", p) })),
-    dismissalsP.then((d) => listDueManualPosts(project.id, { hide: (p) => isPostDismissed(d, "manual", p) })),
-    supabase.from("project_github_repos").select("full_name").eq("project_id", project.id).maybeSingle(),
+    listOverduePosts(project.id),
+    listDueManualPosts(project.id),
     supabase.from("project_manual_channels").select("sns").eq("project_id", project.id),
     loadRoadmap(project.id),
     // いまのタスクの判定（一覧と同じ値。src/lib/projects/step-state.ts）
@@ -97,11 +88,10 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
     loadCoachView(supabase, project.id, { goals, behindWeekday: prefs?.behind_weekday ?? DEFAULT_BEHIND_WEEKDAY }),
     // 目標の振り返り（KGI の期限が来た・届いた）
     loadGoalReview(supabase, goals),
-    dismissalsP,
   ]);
   // SNS のコメント（4.70）: 新しいコメントの数と、コメントの権限なしでつないだ SNS（使える状態のアカウントだけ）
   const activeAccounts = Object.fromEntries(snsAccounts.filter((a) => a.status === "active").map((a) => [a.sns, a.id])) as Partial<Record<SnsKey, string>>;
-  const [newComments, commentsReconnect, autoBand] = await Promise.all([loadNewCommentSummary(project.id), snsNeedingCommentsReconnect(activeAccounts), loadAutoBand(project.id)]);
+  const [newComments, commentsReconnect, autoBand, autoNone] = await Promise.all([loadNewCommentSummary(project.id), snsNeedingCommentsReconnect(activeAccounts), loadAutoBand(project.id)]).then(([a, b, c]) => [a, b, c.band, c.none] as const);
   const stepState = stepStates[project.id];
   const stepIndex = currentStepIndex(stepState);
   // 今週のまだのタスク（数字で達成したものは済みと同じに数える。帯の先頭・件数・残りの一覧はどれもこれから）
@@ -126,9 +116,8 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
     return null;
   });
   const base = `/projects/${project.id}`;
-  const conceptHintClosed = parseConceptHintCookie((await cookies()).get(CONCEPT_HINT_COOKIE)?.value).includes(project.id);
 
-  // アプリのときだけストアの入口、アプリと Web のサービスのときだけ GitHub の案内を出す（決定 D34）
+  // アプリのときだけストアの入口を出す（決定 D34。GitHub はプロジェクトの設定から）
   const isApp = isAppProject(project);
   const clicks = clickLabel(project.product_type);
   const chartName = numbers.chart?.kind === "downloads" ? "ダウンロード" : clicks;
@@ -163,134 +152,131 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
   const risk = activeGoal ? goalRisk(activeGoal, goals.active?.progress ?? null) : null;
   const atRisk = risk && activeGoal?.metric ? { risk, metric: activeGoal.metric } : null;
 
+  const kind = nowBandKind({ stepIndex, cycleEnded: Boolean(coach?.cycle?.ended), goalReview: Boolean(goalReview), cycleMerged: cycleMergedIntoGoal(activeGoal, coach?.cycle?.ended ? coach.cycle.endsOn : null) });
+  const progress = goals.active?.progress ?? null;
+  const goalLine =
+    activeGoal?.metric && activeGoal.target !== null && progress?.available
+      ? { label: metricLabel({ metric: activeGoal.metric, action: activeGoal.action, sns: activeGoal.sns }, project.product_type), metric: activeGoal.metric, value: progress.value, target: activeGoal.target, endsOn: activeGoal.endsOn }
+      : null;
+  const activeSns = new Set(snsAccounts.filter((a) => a.status === "active").map((a) => a.sns));
+  const brokenSns = SNS_KEYS.filter((k) => snsAccounts.some((a) => a.sns === k && a.status !== "active") && !activeSns.has(k));
+
   return (
     <div className="flex flex-col gap-4 max-sm:gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h1 className="min-w-0 truncate text-2xl font-bold max-sm:sr-only">{project.name}</h1>
-        <div className="flex flex-wrap gap-2 text-[13px] text-muted max-sm:hidden">
-          <span className="rounded-full border border-border bg-surface px-3 py-1">直近 30 日</span>
+        <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
+          <SnsMenu projectId={project.id} accounts={snsAccounts} manualChannels={manualChannels ?? []} />
+          <span className="rounded-full border border-border bg-surface px-3 py-1 max-sm:hidden">直近 30 日</span>
           {numbers.stores.length > 0 && (
-            <span className="rounded-full border border-border bg-surface px-3 py-1">{numbers.stores.map((s) => STORE_NAME[s]).join(" + ")}</span>
+            <span className="rounded-full border border-border bg-surface px-3 py-1 max-sm:hidden">{numbers.stores.map((s) => STORE_NAME[s]).join(" + ")}</span>
           )}
         </div>
       </div>
 
-      <ConnectedSnsLine projectId={project.id} accounts={snsAccounts} manualChannels={manualChannels ?? []} />
-
       <ConsultClosedBanner projectId={project.id} done={done} items={items} reviewed={reviewed} goal={goal} />
       {done === "description" && <SuccessBanner>紹介文を保存しました。アカウントの方針を AI と相談するときにも使います。</SuccessBanner>}
-
-      <NowBand
-        projectId={project.id}
-        stepIndex={stepIndex}
-        github={{ show: isDevProject(project) && !repoLink && !project.github_prompt_dismissed_at, configured: githubConfigured() }}
-        coach={coach}
-        coachReady={stepState.planDone && stepIndex >= STEPS.length}
-        todos={todos}
-        progress={Object.fromEntries(todos.map((t) => [t.id, itemProgress(t, roadmap.daily)]))}
-        doneCount={weekCounts.finished}
-        carriedCount={weekCounts.carried}
-        aiEnabled={aiConfigured()}
-        goalReview={goalReview}
-        cycleMerged={cycleMergedIntoGoal(goals.active?.goal ?? null, coach?.cycle?.ended ? coach.cycle.endsOn : null)}
-        goalRisk={atRisk}
-      />
-
-      {/* コンセプトのおすすめ（4.50）: 4 段階が済んで、コンセプトがまだで、この端末で閉じていない人だけ */}
-      {stepIndex >= STEPS.length && plan && !isSectionDone("concept", plan.plan.concept) && !conceptHintClosed && <ConceptHintBand projectId={project.id} />}
 
       {/* スマホで、ホーム画面の yabumi から開いていないときだけ、1 回だけ出す（閉じたらこの端末では出さない） */}
       <AddToHomeBand pushReady={vapidPublicKey() !== null} />
 
-      {todayTerm && <TodayTermBand projectId={project.id} term={todayTerm} />}
+      {/* ① 今すること（要確認とタスク。急ぐ順。src/lib/overview/now-order.ts）。カレンダーの「送れなかった投稿」から来たとき（?attention=open）もここ */}
+      <HomeNow
+        projectId={project.id}
+        aiEnabled={aiConfigured()}
+        openFailed={attentionParam === "open"}
+        auto={autoBand}
+        failed={attention}
+        overdue={overdue}
+        manualDue={manualDue}
+        overdueTodos={overdueItems(roadmap.items, roadmap.today, roadmap.daily)}
+        brokenSns={brokenSns}
+        commentsReconnect={commentsReconnect}
+        newComments={newComments.total}
+        conceptMissing={stepIndex >= STEPS.length && plan !== null && !isSectionDone("concept", plan.plan.concept)}
+        task={{
+          stepIndex,
+          coach,
+          todos,
+          progress: Object.fromEntries(todos.map((t) => [t.id, itemProgress(t, roadmap.daily)])),
+          doneCount: weekCounts.finished,
+          carriedCount: weekCounts.carried,
+          goalReview,
+          cycleMerged: cycleMergedIntoGoal(activeGoal, coach?.cycle?.ended ? coach.cycle.endsOn : null),
+        }}
+      />
 
-      <AttentionStrip projectId={project.id} open={attentionParam === "open"} failed={attention} overdue={overdue} manualDue={manualDue} overdueTodos={overdueItems(roadmap.items, roadmap.today, roadmap.daily).filter((i) => !isTodoDismissed(dismissals, i))} />
-      <NewCommentsStrip projectId={project.id} total={newComments.total} bySns={newComments.bySns} />
-      <CommentsReconnectNotice projectId={project.id} sns={commentsReconnect} />
-      <AutoPostBand projectId={project.id} band={autoBand} />
+      {/* ② 今週の投稿と目標の 1 行（最初のステップの間は出さない。目標の振り返りの間は、届かない見込みを出さない） */}
+      {kind !== "step" && (coach || (stepState.planDone && stepIndex >= STEPS.length) || goalLine) && (
+        <HomeProgress projectId={project.id} coach={coach} goal={goalLine} risk={kind !== "goal_review" ? atRisk : null} aiEnabled={aiConfigured()} />
+      )}
 
-      {/* スマホ（見本 D の右）: 大きな数字 1 つと 7 日の棒 */}
+      {/* ③ 数字。スマホ（見本 D の右）: 大きな数字 1 つと 7 日の棒、その下にカード（2 つずつ 2 段） */}
       <div className="sm:hidden">
         <MobileHero name={chartName} unit={chartUnit} win={win7} arrived={arrived} hero={numbers.hero7} today={numbers.today} source={numbers.chart?.rows ?? null} empty={emptyChart} />
       </div>
 
-      <OverviewCards cards={numbers.cards} mobileHidden={numbers.chart?.kind} draftsHref={`${base}/drafts`} />
+      <OverviewCards cards={numbers.cards} draftsHref={`${base}/drafts`} />
 
-      {/* 2 列（xl から。左に日ごとの棒、右に SNS ごとのクリックと次の予約）。docs/design/new_design/README.md の「中身の幅と 2 列」 */}
-      <Columns
-        main={
-          <>
-            <Panel
-              className="max-sm:hidden"
-              title={numbers.chart ? `${chartName}の推移` : "毎日のクリック数"}
-              aside={win14 ? `${win14.until ? "" : `直近 ${CHART_DAYS} 日 / `}合計 ${total14.toLocaleString("ja-JP")} ${chartUnit} / ${latestAside(win14.rows, arrived, chartUnit)}` : undefined}
-            >
-              {win14 ? (
-                <DailyBars rows={win14.rows} note={win14.note} label={`${chartName}の日ごとの数・${periodLabel(CHART_DAYS, win14.until)}`} />
-              ) : (
-                <ChartEmpty>{numbers.chart ? NOT_ARRIVED : emptyChart}</ChartEmpty>
-              )}
-            </Panel>
-          </>
-        }
-        side={
-          <>
-            <Panel
-              title={`SNS ごとの${clicks}`}
-              aside={numbers.clicksBySns.length ? numbers.clicksBySns.reduce((n, c) => n + c.last30d, 0).toLocaleString("ja-JP") : undefined}
-            >
-              {numbers.clicksBySns.length ? (
-                <SnsClicks rows={numbers.clicksBySns} />
-              ) : (
-                <div className="flex flex-col items-start gap-2">
-                  <p className="text-sm text-muted">
-                    {numbers.hasLinks ? "直近 30 日のクリックはまだありません。" : "SNS ごとに別の短縮リンクを付けると、どの SNS から来たかがわかります。"}
-                  </p>
-                  <ButtonLink variant="secondary" size="sm" href={`${base}/links`}>
-                    短縮リンクをつくる
-                  </ButtonLink>
-                </div>
-              )}
-            </Panel>
+      {/* 数字の下の 2 段（xl から 2 列。左 1.62 : 右 1）。量で高さが変わる区分は、高さの近いものと同じ段に置き、段ごとに高さをそろえる（2026-12-30 オーナーの指摘）。
+          1 段め: 推移のグラフ（高さは一定）と、これから（予約は 3 本まで）。2 段め: SNS ごとのクリック（5 つをこえたら 2 列に並べる）と、今日の用語。
+          今日の用語が出ないとき・閉じたときは、SNS ごとのクリックが 2 段めの幅いっぱいに広がる（last:col-span-2。DOM の最後に置く）。
+          xl より狭いときは 1 列で、前と同じ順（グラフ・SNS ごとのクリック・いちばんクリックされた投稿・これから・今日の用語） */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-4 xl:grid-cols-[minmax(0,1.62fr)_minmax(0,1fr)]">
+        <Panel
+          className="max-sm:hidden max-xl:order-1"
+          title={numbers.chart ? `${chartName}の推移` : "毎日のクリック数"}
+          aside={win14 ? `${win14.until ? "" : `直近 ${CHART_DAYS} 日 / `}合計 ${total14.toLocaleString("ja-JP")} ${chartUnit} / ${latestAside(win14.rows, arrived, chartUnit)}` : undefined}
+        >
+          {win14 ? (
+            <DailyBars rows={win14.rows} note={win14.note} label={`${chartName}の日ごとの数・${periodLabel(CHART_DAYS, win14.until)}`} />
+          ) : (
+            <ChartEmpty>{numbers.chart ? NOT_ARRIVED : emptyChart}</ChartEmpty>
+          )}
+        </Panel>
 
-            {numbers.topPost && (
-              <Panel title="いちばんクリックされた投稿" aside="30 日" className="sm:hidden">
-                <Link href={`${base}/posts/${numbers.topPost.postId}`} className={`flex min-w-0 items-center gap-1 font-bold text-fg ${rowLinkClass}`}>
-                  <span className="truncate">{numbers.topPost.title}</span>
-                  <RowChevron />
-                </Link>
-                <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted">
-                  {numbers.topPost.sentAt && <span className="num">{shortDay(toYmd(new Date(numbers.topPost.sentAt)))}</span>}
-                  {numbers.topPost.sns.map((s) => (
-                    <SnsMark key={s} sns={s} />
-                  ))}
-                  <span className="num ml-auto">{numbers.topPost.clicks.toLocaleString("ja-JP")} クリック</span>
-                </p>
-              </Panel>
-            )}
+        {/* ④ これから: 自動投稿の状態と次の予約 */}
+        <HomeUpcoming projectId={project.id} auto={autoBand} autoNone={autoNone} scheduled={scheduled} now={now} className="max-xl:order-4" />
 
-            <Panel
-              title="次の予約"
-              aside={
-                <ButtonLink href={`${base}/calendar`} variant="secondary" size="sm">
-                  カレンダー
-                </ButtonLink>
-              }
-            >
-              {scheduled.length ? (
-                <NextScheduled projectId={project.id} posts={scheduled} now={now} />
-              ) : (
-                <div className="flex flex-col items-start gap-2">
-                  <p className="text-sm text-muted">予約した投稿はまだありません。</p>
-                  <ButtonLink variant="secondary" size="sm" href={`${base}/compose`}>
-                    投稿をつくる
-                  </ButtonLink>
-                </div>
-              )}
-            </Panel>
-          </>
-        }
-      />
+        {numbers.topPost && (
+          <Panel title="いちばんクリックされた投稿" aside="30 日" className="order-3 sm:hidden">
+            <Link href={`${base}/posts/${numbers.topPost.postId}`} className={`flex min-w-0 items-center gap-1 font-bold text-fg ${rowLinkClass}`}>
+              <span className="truncate">{numbers.topPost.title}</span>
+              <RowChevron />
+            </Link>
+            <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted">
+              {numbers.topPost.sentAt && <span className="num">{shortDay(toYmd(new Date(numbers.topPost.sentAt)))}</span>}
+              {numbers.topPost.sns.map((s) => (
+                <SnsMark key={s} sns={s} />
+              ))}
+              <span className="num ml-auto">{numbers.topPost.clicks.toLocaleString("ja-JP")} クリック</span>
+            </p>
+          </Panel>
+        )}
+
+        <Panel
+          className="max-xl:order-2 xl:last:col-span-2"
+          title={`SNS ごとの${clicks}`}
+          aside={numbers.clicksBySns.length ? numbers.clicksBySns.reduce((n, c) => n + c.last30d, 0).toLocaleString("ja-JP") : undefined}
+        >
+          {numbers.clicksBySns.length ? (
+            <SnsClicks rows={numbers.clicksBySns} twoColumns />
+          ) : (
+            <div className="flex flex-col items-start gap-2">
+              <p className="text-sm text-muted">
+                {numbers.hasLinks ? "直近 30 日のクリックはまだありません。" : "SNS ごとに別の短縮リンクを付けると、どの SNS から来たかがわかります。"}
+              </p>
+              <ButtonLink variant="secondary" size="sm" href={`${base}/links`}>
+                短縮リンクをつくる
+              </ButtonLink>
+            </div>
+          )}
+        </Panel>
+
+        {/* 今日の用語（4.47）。横長の帯はいちばん下に置かない（2026-12-30 オーナーの指摘） */}
+        {todayTerm && <TodayTermCard projectId={project.id} term={todayTerm} className="max-xl:order-5" />}
+      </div>
+
     </div>
   );
 }
@@ -346,14 +332,15 @@ function MobileHero({ name, unit, win, arrived, hero, source, today, empty }: { 
 async function loadAutoBand(projectId: string) {
   try {
     const plans = await listAutoPlans(projectId);
-    if (plans.length === 0) return null;
+    if (plans.length === 0) return { band: null, none: true };
     const now = new Date();
     const { from, until } = bandRange(now);
     const [upcoming, review, hold] = await Promise.all([listUpcomingAutoRuns(projectId, from, until, { withLimited: true }), countAutoReviewItems(projectId), getAutoPostHold()]);
     const band = overviewAutoBand(plans, upcoming, review, now);
-    return band && { ...band, held: hold !== null };
+    return { band: band && { ...band, held: hold !== null, planNames: Object.fromEntries(plans.map((p) => [p.id, p.name])) }, none: false };
   } catch (e) {
     console.error("[overview] 自動投稿", e instanceof Error ? e.message : e);
-    return null;
+    // 読めなかったときは「まだありません」とは出さない
+    return { band: null, none: false };
   }
 }

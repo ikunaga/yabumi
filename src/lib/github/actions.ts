@@ -150,11 +150,3 @@ export async function adoptDescription(projectId: string, input: { description: 
   revalidatePath("/projects");
   redirect(`/projects/${projectId}?done=description`);
 }
-
-// 「GitHub をつなぐ（任意）」を飛ばす
-export async function dismissGithubPrompt(projectId: string) {
-  if (!z.uuid().safeParse(projectId).success) return;
-  const { supabase } = await currentUser();
-  await supabase.from("projects").update({ github_prompt_dismissed_at: new Date().toISOString() }).eq("id", projectId);
-  revalidatePath(`/projects/${projectId}`, "layout");
-}

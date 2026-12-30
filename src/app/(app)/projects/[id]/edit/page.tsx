@@ -1,4 +1,6 @@
-import { isAppProject } from "@/lib/projects/product-types";
+import { isAppProject, isDevProject } from "@/lib/projects/product-types";
+import { GithubCard } from "@/components/projects/github-card";
+import { githubConfigured } from "@/lib/github/config";
 import { listDestinations } from "@/lib/projects/destinations";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
@@ -31,7 +33,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "プロジェクトの設定" };
 
-// プロジェクトの設定（つないだ SNS・このアプリについて・いちばん下に畳んだ削除）。SNS をつないだあとはここに戻る（src/lib/projects/paths.ts）
+// プロジェクトの設定（つないだ SNS・このアプリについて・GitHub（アプリと Web のサービスのとき）・いちばん下に畳んだ削除）。SNS をつないだあとはここに戻る（src/lib/projects/paths.ts）
 export default async function ProjectSettingsPage(props: PageProps<"/projects/[id]/edit">) {
   const { id } = await props.params;
   // ?back= は自動投稿のウィザードの「つなぐ」「商品のページのリンクを入れる →」などから来たとき（src/lib/auto-post/back.ts）
@@ -42,13 +44,15 @@ export default async function ProjectSettingsPage(props: PageProps<"/projects/[i
   const supabase = await createClient();
   const xReady = xConfigured();
   const userId = (await supabase.auth.getClaims()).data?.claims?.sub;
-  const [snsAccounts, { data: manualChannels }, xSpend, destinations, accountPlan] = await Promise.all([
+  const [snsAccounts, { data: manualChannels }, xSpend, destinations, accountPlan, repoLink] = await Promise.all([
     listProjectSnsAccounts(project.id),
     supabase.from("project_manual_channels").select("sns, profile_url").eq("project_id", project.id),
     xReady ? xSpendThisMonth() : null,
     listDestinations(supabase, project.id),
     // いつものタグの欄に出す、アカウント設計のハッシュタグの候補
     getAccountPlan(project.id),
+    // GitHub の欄（アプリと Web のサービスのときだけ読む）
+    isDevProject(project) ? supabase.from("project_github_repos").select("full_name").eq("project_id", project.id).maybeSingle().then((r) => r.data) : null,
   ]);
   // 同じ SNS の別のアカウントから付け替えたとき（つないだ直後だけ）。新しいアカウントの名前は今つながっているものから
   const replacedNames = typeof connected === "string" ? readReplacedCookie((await cookies()).get(SNS_REPLACED_COOKIE)?.value) : [];
@@ -93,6 +97,8 @@ export default async function ProjectSettingsPage(props: PageProps<"/projects/[i
         // 保存したあとも、ウィザードに戻るボタンを出す（形を確かめた値だけを渡す。updateProject でも確かめ直す）
         back={toWizard ? back : undefined}
       />
+
+      {isDevProject(project) && <GithubCard projectId={project.id} repo={repoLink?.full_name ?? null} configured={githubConfigured()} />}
 
       {/* 削除は目立たせず、いちばん下に畳んで置く（2026-11-02 オーナーの指示）。開くと説明と確認の欄が出る */}
       <DisclosureBox label="プロジェクトを削除する欄を表示" className="mt-6 border-t border-line pt-5" bodyClassName="mt-2 text-[14px] leading-[1.75] text-muted">

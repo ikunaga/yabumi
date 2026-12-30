@@ -1,10 +1,11 @@
-// 概要の「● 要確認」の帯を × で閉じる（docs/architecture.md の 4.71）。閉じるのは close_attention だけで、画面に出していた項目だけを、
-// 本人のプロジェクトの・いま要確認のものに限って閉じる。テストの行はこのファイルの利用者だけに作る（共有のローカル DB）
+// 要確認を閉じる DB の関数 close_attention（docs/architecture.md の 4.71）。画面に出していた項目だけを、本人のプロジェクトの・いま要確認のものに限って閉じる。
+// ホームの × は 2026-12-30 になくした（オーナーの了承）。ホームとカレンダーの数は閉じた印を見ず、送れなかった投稿は失敗してから 7 日まで出す。
+// 関数と列は DB に残しているので、権限と動きはここで見張る。テストの行はこのファイルの利用者だけに作る（共有のローカル DB）
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { withdrawUser } from "@/lib/account/withdraw";
-import { attentionItems, isPostDismissed, isTodoDismissed, loadAttentionDismissals } from "@/lib/attention/dismissals";
 import { overdueItems, type RoadmapItem } from "@/lib/roadmap/load";
+import { FAILED_SHOWN_DAYS } from "@/lib/posts/failed-window";
 import { X_BY_HAND_MESSAGE } from "@/lib/sns/x/send-rules";
 import { adminClient, anonClient, deleteUser, goalLess, signUpNewUser, type TestClient } from "./helpers/supabase";
 
@@ -40,6 +41,8 @@ const failedIds = async () => {
   current = alice;
   return (await listPostsNeedingAttention(projectId, 50)).flatMap((p) => p.targets.map((t) => t.id));
 };
+const dismissed = async (kind: string, column: "post_id" | "roadmap_item_id", id: string) =>
+  (await admin.from("attention_dismissals").select("id", { count: "exact", head: true }).eq("kind", kind).eq(column, id)).count;
 const close = (client: TestClient, items: unknown, project = projectId) => client.rpc("close_attention", { p_project_id: project, p_items: items as never });
 
 beforeAll(async () => {
@@ -56,7 +59,7 @@ afterAll(async () => {
 });
 
 describe("送れなかった投稿", () => {
-  it("failed になると失敗した時刻が入る。閉じると帯とカレンダーの数から消え、投稿の失敗の記録は残る", async () => {
+  it("failed になると失敗した時刻が入る。閉じても、ホームとカレンダーの数には出る（閉じた印は見ない）。投稿の失敗の記録は残る", async () => {
     const { targetIds: [t] } = await post("draft", hoursAgo(3), [{ sns: "threads", status: "pending" }]);
     await admin.from("post_targets").update({ status: "failed", error_message: "送れませんでした" }).eq("id", t);
     expect((await target(t)).failed_at).not.toBeNull();
@@ -66,18 +69,29 @@ describe("送れなかった投稿", () => {
     const r = await close(alice, [{ kind: "failed", id: t }]);
     expect(r.error).toBeNull();
     expect(r.data).toBe(1);
-    expect(await failedIds()).not.toContain(t);
-    expect((await loadCalendarStats(projectId, ym)).failed).toBe(before - 1);
+    expect(await failedIds()).toContain(t);
+    expect((await loadCalendarStats(projectId, ym)).failed).toBe(before);
     // 失敗の記録（status・理由）はそのまま
     const row = (await admin.from("post_targets").select("status, error_message, attention_closed_at").eq("id", t).single()).data!;
     expect(row).toMatchObject({ status: "failed", error_message: "送れませんでした" });
     expect(row.attention_closed_at).not.toBeNull();
   });
 
-  it("同じ配信先が送り直しのあとにまた失敗すると、新しい失敗としてまた出る", async () => {
+  it(`失敗してから ${FAILED_SHOWN_DAYS} 日より前のものは、ホームにもカレンダーの数にも出さない`, async () => {
+    const { targetIds: [t] } = await post("draft", hoursAgo(3), [{ sns: "threads", status: "failed", error_message: "古い" }]);
+    expect(await failedIds()).toContain(t);
+    const before = (await loadCalendarStats(projectId, ym)).failed;
+    await admin.from("post_targets").update({ failed_at: hoursAgo(FAILED_SHOWN_DAYS * 24 + 1) }).eq("id", t);
+    expect(await failedIds()).not.toContain(t);
+    expect((await loadCalendarStats(projectId, ym)).failed).toBe(before - 1);
+    await admin.from("post_targets").update({ failed_at: hoursAgo(FAILED_SHOWN_DAYS * 24 - 1) }).eq("id", t);
+    expect(await failedIds()).toContain(t);
+  });
+
+  it("同じ配信先が送り直しのあとにまた失敗すると、閉じた印は空に戻る", async () => {
     const { targetIds: [t] } = await post("draft", hoursAgo(3), [{ sns: "threads", status: "failed", error_message: "1 回目" }]);
     await close(alice, [{ kind: "failed", id: t }]);
-    expect(await failedIds()).not.toContain(t);
+    expect((await target(t)).attention_closed_at).not.toBeNull();
     await admin.from("post_targets").update({ status: "pending" }).eq("id", t);
     await admin.from("post_targets").update({ status: "failed", error_message: "2 回目" }).eq("id", t);
     expect((await target(t)).attention_closed_at).toBeNull();
@@ -88,9 +102,8 @@ describe("送れなかった投稿", () => {
     const { targetIds: [shown] } = await post("draft", hoursAgo(3), [{ sns: "threads", status: "failed", error_message: "x" }]);
     const { targetIds: [fresh] } = await post("draft", hoursAgo(1), [{ sns: "instagram", status: "failed", error_message: "y" }]);
     await close(alice, [{ kind: "failed", id: shown }]);
-    const ids = await failedIds();
-    expect(ids).not.toContain(shown);
-    expect(ids).toContain(fresh);
+    expect((await target(shown)).attention_closed_at).not.toBeNull();
+    expect((await target(fresh)).attention_closed_at).toBeNull();
   });
 
   it("失敗していない配信先・「X は手動で投稿する」の X は、渡しても閉じない（黙って飛ばす）", async () => {
@@ -134,32 +147,24 @@ describe("送れなかった投稿", () => {
 });
 
 describe("予約を過ぎた投稿・手動で投稿する番", () => {
-  it("閉じると帯から消える。予定時刻を動かすとまた出る", async () => {
+  it("閉じた記録は予定時刻と組で残る。ホームの一覧は閉じた記録を見ずに出す", async () => {
     const at = hoursAgo(2);
     const { postId } = await post("scheduled", at, [{ sns: "threads", status: "pending" }]);
     const { postId: manualId } = await post("scheduled", at, [{ sns: "note", status: "pending" }]);
     current = alice;
-    const shown = async () => {
-      const d = await loadAttentionDismissals(alice, projectId);
-      const overdue = await listOverduePosts(projectId, { hide: (p) => isPostDismissed(d, "overdue", p) });
-      const manual = await listDueManualPosts(projectId, { hide: (p) => isPostDismissed(d, "manual", p) });
-      return { overdue: overdue.map((p) => p.id), manual: manual.map((p) => p.id), all: [...overdue, ...manual] };
-    };
-    const first = await shown();
-    expect(first.overdue).toContain(postId);
-    expect(first.manual).toContain(manualId);
+    const stamp = (await admin.from("posts").select("planned_at").eq("id", postId).single()).data!.planned_at!;
 
     // 予定時刻が合わないもの（画面を開いたあとに動かした）は閉じない
     expect((await close(alice, [{ kind: "overdue", id: postId, stamp: hoursAgo(5) }])).data).toBe(0);
-
-    const items = attentionItems({ failed: [], overdue: first.all.filter((p) => p.id === postId), manualDue: first.all.filter((p) => p.id === manualId), overdueTodos: [] });
-    expect((await close(alice, items)).data).toBe(2);
-    const after = await shown();
-    expect(after.overdue).not.toContain(postId);
-    expect(after.manual).not.toContain(manualId);
-
-    await admin.from("posts").update({ planned_at: hoursAgo(1) }).eq("id", postId);
-    expect((await shown()).overdue).toContain(postId);
+    const r = await close(alice, [
+      { kind: "overdue", id: postId, stamp },
+      { kind: "manual", id: manualId, stamp },
+    ]);
+    expect(r.data).toBe(2);
+    expect(await dismissed("overdue", "post_id", postId)).toBe(1);
+    expect(await dismissed("manual", "post_id", manualId)).toBe(1);
+    expect((await listOverduePosts(projectId)).map((p) => p.id)).toContain(postId);
+    expect((await listDueManualPosts(projectId)).map((p) => p.id)).toContain(manualId);
   });
 
   it("まだ予定時刻の来ていない投稿・他人の投稿は閉じない。直接は足せない", async () => {
@@ -177,7 +182,7 @@ describe("予約を過ぎた投稿・手動で投稿する番", () => {
 });
 
 describe("予定日を過ぎたタスク", () => {
-  it("閉じると帯から消え、予定日を動かすとまた出る。今日より前でないものは閉じない", async () => {
+  it("予定日と組で閉じた記録が残る。今日より前でないものは閉じない。ホームは記録を見ずに出す", async () => {
     const { data, error } = await admin
       .from("roadmap_items")
       .insert(goalLess([{ project_id: projectId, owner_id: aliceId, title: "過ぎたタスク", week_start: "2026-10-19", planned_on: "2026-10-20", kind: "post", status: "todo" }]))
@@ -188,13 +193,11 @@ describe("予定日を過ぎたタスク", () => {
     const item = { id: itemId, plannedOn: "2026-10-20" } as RoadmapItem;
     expect((await close(alice, [{ kind: "todo", id: itemId, stamp: "2026-10-21" }])).data).toBe(0);
     expect((await close(alice, [{ kind: "todo", id: itemId, stamp: "2026-10-20" }])).data).toBe(1);
-    expect(isTodoDismissed(await loadAttentionDismissals(alice, projectId), item)).toBe(true);
+    expect(await dismissed("todo", "roadmap_item_id", itemId)).toBe(1);
     // 他人からは読めない
     expect((await bob.from("attention_dismissals").select("kind").eq("project_id", projectId)).data).toEqual([]);
 
-    await admin.from("roadmap_items").update({ planned_on: "2026-10-22" }).eq("id", itemId);
-    expect(isTodoDismissed(await loadAttentionDismissals(alice, projectId), { ...item, plannedOn: "2026-10-22" })).toBe(false);
-    // overdueItems と合わせても出る（予定日を過ぎた投稿するタスク）
+    // ホームは閉じた記録を見ない（予定日を過ぎた投稿するタスクとして出る）
     expect(overdueItems([{ ...item, kind: "post", status: "todo", plannedOn: "2026-10-22" } as RoadmapItem], "2026-11-14").length).toBe(1);
   });
   it("kind が空のタスク（画面が投稿と推して出すもの）も閉じられる。済んだタスクは閉じない（PMO の pc2・sp3）", async () => {
@@ -216,9 +219,8 @@ describe("予定日を過ぎたタスク", () => {
       { kind: "todo", id: done, stamp: "2026-10-21" },
     ]);
     expect(r.data).toBe(1);
-    const d = await loadAttentionDismissals(alice, projectId);
-    expect(isTodoDismissed(d, { id: blank, plannedOn: "2026-10-21" })).toBe(true);
-    expect(isTodoDismissed(d, { id: done, plannedOn: "2026-10-21" })).toBe(false);
+    expect(await dismissed("todo", "roadmap_item_id", blank)).toBe(1);
+    expect(await dismissed("todo", "roadmap_item_id", done)).toBe(0);
   });
 });
 

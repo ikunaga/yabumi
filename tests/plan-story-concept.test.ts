@@ -11,7 +11,6 @@ import { mergeStoryShareable, normalizeCoachTurn, storyNeedsCheck, toSectionValu
 import { buildNewsIdeasRequest, buildPlanIdeasRequest, hasPlanMaterial, type IdeaContext } from "@/lib/ai/post-ideas";
 import { PLAN_EXAMPLES, PRODUCT_GUIDES } from "@/lib/ai/product-guide";
 import { buildTidyRequest } from "@/lib/ai/tidy-draft";
-import { addConceptHintClosed, parseConceptHintCookie } from "@/lib/plan/concept-hint";
 import { describeSection } from "@/lib/plan/describe";
 import { AI_PLAN_SECTION_KEYS, REQUIRED_FOR_DONE, SECTION_KEYS, isPlanDone, isSectionDone, normalizePlan, parseSectionForm, sectionNumber, sectionSchemas, type PlanData } from "@/lib/plan/schema";
 import { AI_USES, identityPromptLines, planForAi, storyForAi } from "@/lib/plan/story";
@@ -308,16 +307,5 @@ describe("設計の相棒の案", () => {
       { label: "背景・経験（投稿に使わない）", text: SECRET },
     ]);
     expect(describeSection("concept", { statement: "1 文" } as never)).toEqual([{ label: "コンセプト", text: "1 文" }]);
-  });
-});
-
-describe("概要の「コンセプトを決める」を閉じた記録（cookie）", () => {
-  const a = "11111111-1111-4111-8111-111111111111";
-  const b = "22222222-2222-4222-8222-222222222222";
-  it("プロジェクトの id だけを、新しい順に覚える。形の違う値は捨てる", () => {
-    expect(parseConceptHintCookie(undefined)).toEqual([]);
-    expect(parseConceptHintCookie(`${a},<script>,${b}`)).toEqual([a, b]);
-    expect(addConceptHintClosed(a, b)).toBe(`${b},${a}`);
-    expect(addConceptHintClosed(`${b},${a}`, a)).toBe(`${a},${b}`);
   });
 });

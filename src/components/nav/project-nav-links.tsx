@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname, useSelectedLayoutSegment } from "next/navigation";
 import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { DismissableDetails } from "@/components/ui/dismissable-details";
-import { activeNavKey, GLOSSARY_NAV, type NavActive, type ProjectNavItem, type ProjectNavKey, projectNavItems } from "./project-nav-items";
+import { BarJa } from "./bar-ja";
+import { activeNavKey, GLOSSARY_NAV, MORE_JA, type NavActive, type ProjectNavItem, type ProjectNavKey, projectNavItems } from "./project-nav-items";
 
 // プロジェクト内のメニュー。開いている画面を URL から判定して選択中にする。
 // bar: PC の上の横並び（5 つ ＋「…」その他）。tabs: スマホの下のタブ（5 つ）
@@ -34,14 +35,15 @@ export function ProjectNavLinks({ projectId, variant, glossary = false }: { proj
                 href={item.href}
                 onClick={press(item.key)}
                 aria-current={item.key === active ? "page" : undefined}
-                title={item.label}
-                className="block rounded-md px-3 py-1.5 whitespace-nowrap text-muted hover:bg-nav-active hover:text-fg hover:no-underline aria-[current=page]:font-bold aria-[current=page]:text-fg max-lg:px-2"
+                className="flex flex-col items-center gap-[3px] rounded-md px-3 py-1 leading-none whitespace-nowrap text-muted hover:bg-nav-active hover:text-fg hover:no-underline aria-[current=page]:font-bold aria-[current=page]:text-fg max-lg:px-2"
               >
                 {item.barLabel}
+                <BarJa active={item.key === active}>{item.barJa}</BarJa>
               </Link>
             ) : (
-              <span className="block px-3 py-1.5 whitespace-nowrap text-faint" aria-disabled="true" title="まだ使えません">
+              <span className="flex flex-col items-center gap-[3px] px-3 py-1 leading-none whitespace-nowrap text-faint" aria-disabled="true" title="まだ使えません">
                 {item.barLabel}
+                <BarJa>{item.barJa}</BarJa>
               </span>
             )}
           </li>
@@ -96,9 +98,20 @@ function MoreMenu({ items, active, onPress }: { items: ProjectNavItem[]; active:
   return (
     <DismissableDetails className="group relative">
       <summary
-        className={`flex cursor-pointer list-none items-center gap-1 rounded-md px-3 py-1.5 whitespace-nowrap hover:bg-nav-active hover:text-fg max-lg:px-2 [&::-webkit-details-marker]:hidden ${current ? "font-bold text-fg" : "text-muted"}`}
+        className={`flex cursor-pointer list-none items-center gap-1 rounded-md px-3 py-1 leading-none whitespace-nowrap hover:bg-nav-active hover:text-fg max-lg:px-2 [&::-webkit-details-marker]:hidden ${current ? "font-bold text-fg" : "text-muted"}`}
       >
-        {current ? current.barLabel : <span aria-hidden>More</span>}
+        {current ? (
+          <span className="flex flex-col items-center gap-[3px]">
+            {current.barLabel}
+            {/* 「その他」の中の画面にいることがわかるように、「その他：」を前に付ける（名前だけだと、その画面の中のメニューに見える。ja-copy-reviewer） */}
+            <BarJa active>{`${MORE_JA}：${current.label}`}</BarJa>
+          </span>
+        ) : (
+          <span aria-hidden className="flex flex-col items-center gap-[3px]">
+            More
+            <BarJa>{MORE_JA}</BarJa>
+          </span>
+        )}
         <svg aria-hidden viewBox="0 0 12 12" className="size-3 shrink-0 text-muted transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M3 4.5 6 7.5 9 4.5" /></svg>
         <span className="sr-only">（そのほかの画面）</span>
       </summary>

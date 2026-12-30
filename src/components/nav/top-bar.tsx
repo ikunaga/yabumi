@@ -4,6 +4,7 @@ import { Brand } from "@/components/brand";
 import { QuickNoteEntry } from "@/components/notes/quick-note-entry";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { AccountMenu } from "./account-menu";
+import { BarJa } from "./bar-ja";
 import { GLOSSARY_NAV } from "./project-nav-items";
 import { TopBarMenu } from "./top-bar-menu";
 
@@ -40,10 +41,10 @@ export function TopBar({
           <Link
             href={GLOSSARY_NAV.href}
             aria-current={glossary ? "page" : undefined}
-            title={GLOSSARY_NAV.label}
-            className="rounded-md px-3 py-1.5 text-[15px] font-semibold whitespace-nowrap text-muted hover:bg-nav-active hover:text-fg hover:no-underline aria-[current=page]:font-bold aria-[current=page]:text-fg max-sm:hidden"
+            className="flex flex-col items-center gap-[3px] rounded-md px-3 py-1 text-[15px] leading-none font-semibold whitespace-nowrap text-muted hover:bg-nav-active hover:text-fg hover:no-underline aria-[current=page]:font-bold aria-[current=page]:text-fg max-sm:hidden"
           >
             {GLOSSARY_NAV.barLabel}
+            <BarJa active={glossary}>{GLOSSARY_NAV.label}</BarJa>
           </Link>
           {quickNote && <QuickNoteEntry />}
           <span className="max-sm:hidden">

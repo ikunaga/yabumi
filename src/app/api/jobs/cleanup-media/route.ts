@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isAuthorizedJob } from "@/lib/jobs/auth";
 import { cleanupMedia } from "@/lib/media/store";
+import { cleanupAccountAvatars } from "@/lib/account/avatar-store";
 import { cleanupProjectIcons } from "@/lib/projects/icon-store";
 import { cleanupExpiredTickets } from "@/lib/sns/tiktok/media";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -26,6 +27,8 @@ export async function POST(request: NextRequest) {
   const tickets = await cleanupExpiredTickets(admin);
   // プロジェクトのアイコンのうち、いまのアイコンでないもの（4.87）
   const icons = (await cleanupProjectIcons(admin)).removed;
-  if (removed || tickets || icons) console.info("[jobs/cleanup-media]", removed, tickets, icons);
-  return NextResponse.json({ removed, tickets, icons });
+  // 個人のアカウントの画像のうち、いまの画像でないもの（4.88）
+  const avatars = (await cleanupAccountAvatars(admin)).removed;
+  if (removed || tickets || icons || avatars) console.info("[jobs/cleanup-media]", removed, tickets, icons, avatars);
+  return NextResponse.json({ removed, tickets, icons, avatars });
 }

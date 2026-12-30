@@ -34,6 +34,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_avatars: {
+        Row: {
+          avatar_key: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          avatar_key: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar_key?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       account_metrics: {
         Row: {
           captured_at: string
@@ -3612,6 +3630,12 @@ export type Database = {
           access_token_encrypted: string
           expires_at: string
           refresh_token_encrypted: string
+        }[]
+      }
+      cleanup_account_avatar_candidates: {
+        Args: { p_limit?: number; p_now?: string; p_user_id?: string }
+        Returns: {
+          storage_path: string
         }[]
       }
       cleanup_media_candidates: {

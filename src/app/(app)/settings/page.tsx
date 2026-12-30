@@ -4,6 +4,8 @@ import { ButtonLink } from "@/components/ui/button";
 import { ErrorBanner, SuccessBanner } from "@/components/ui/feedback";
 import { MfaTitle } from "@/components/mfa/code-field";
 import { MAX_TOTP_FACTORS, verifiedTotpFactors } from "@/lib/auth/mfa";
+import { AccountAvatarCard } from "@/components/account/account-avatar-card";
+import { myAvatarKey } from "@/components/account/my-avatar";
 import { WithdrawForm } from "@/components/account/withdraw-form";
 import { TopBar } from "@/components/nav/top-bar";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -14,15 +16,16 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "アカウント設定" };
 
-// アカウント: メールアドレス、パスワードの変更、退会（docs/architecture.md の 4.14・4.16）
+// アカウント: 画像（4.88）、メールアドレス、パスワードの変更、退会（docs/architecture.md の 4.14・4.16）
 export default async function SettingsPage(props: PageProps<"/settings">) {
   const user = await requireUser();
   const searchParams = await props.searchParams;
   const supabase = await createClient();
-  const [{ count: snsCount }, { count: githubCount }, { data: authUser }] = await Promise.all([
+  const [{ count: snsCount }, { count: githubCount }, { data: authUser }, avatarKey] = await Promise.all([
     supabase.from("social_accounts").select("id", { count: "exact", head: true }).in("sns", ["threads", "instagram", "facebook"]),
     supabase.from("github_installations").select("installation_id", { count: "exact", head: true }),
     supabase.auth.getUser(),
+    myAvatarKey(),
   ]);
   // 2 段階認証（4.84）。運営の画面から送られてきた運営者には、有効にするよう案内する
   // 認証アプリは 2 つまで（なくしたときの予備）。古い順
@@ -51,6 +54,8 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
         <Columns
           main={
             <>
+              <AccountAvatarCard email={user.email} avatarKey={avatarKey} />
+
               <Card className="overflow-hidden">
                 <CardHeader title="ログイン" />
                 <dl className="flex flex-col gap-3 px-6 pt-1 pb-5 text-[14px]">

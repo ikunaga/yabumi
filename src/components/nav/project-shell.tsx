@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { MyAvatar } from "@/components/account/my-avatar";
 import { Brand } from "@/components/brand";
 import { QuickNote, QuickNoteFab } from "@/components/notes/quick-note";
 import { AccountMenu } from "./account-menu";
@@ -45,7 +46,7 @@ export function ProjectShell({
         <Brand href="/projects" size="sm" />
         <div className="flex min-w-0 items-center gap-4 max-[359px]:gap-3">
           <ProjectSwitcher current={project} projects={projects} variant="header" />
-          <ProjectMobileMenu projectId={project.id} email={email} projects={projects} glossary={glossary} />
+          <ProjectMobileMenu projectId={project.id} email={email} projects={projects} avatar={<MyAvatar email={email} size={32} />} glossary={glossary} />
         </div>
       </header>
 

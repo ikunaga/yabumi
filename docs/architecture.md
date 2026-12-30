@@ -3311,3 +3311,19 @@ yabumi のコンセプトは、使って SNS を運用するうちに、マー�
 | 設定の欄（段 2） | プロジェクトの設定のいちばん上の「アイコンと名前」（src/components/projects/project-icon-card.tsx）。ふだんはアイコンと名前だけで、「アイコンを変更」を押すと同じ箱の中に開く。画像を選ぶ・App Store のアイコンを取り込む（アプリで URL があるときだけ）・頭文字の色（画像がないときだけ）・画像を削除して頭文字に戻す。どれも（削除も）上のアイコンで形を見せてから「保存する」で決める |
 | 画像を選ぶ部品 | プロジェクトに縛らない。src/lib/media/square-jpeg.ts の squareJpeg（真ん中で正方形に切り、256 四方の JPEG にする。10MB まで）と、ボタンの部品 src/components/ui/square-image-picker.tsx（選んだ JPEG を onPicked に渡すだけで、保存はしない）。個人のアカウントの画像でも使い回す |
 | 規約 | ②（新しく預かる情報と、App Store からの取り込み）。版は 2026-12-30（docs/legal.md の「プロジェクトのアイコン」）。プライバシーポリシーの預かる情報・使い道・外部のサービスに送るもの・保存期間・消し方に書き足した |
+
+### 4.88 アカウントの画像（2026-12-30 オーナーの依頼「個人のアカウントにも画像を設定できるようにして」・PM の了承。feat/account-avatar）
+
+| 項目 | 決めたこと |
+|---|---|
+| 出す場所 | ① PC の上の帯の右端の丸（AccountMenu。プロジェクトの中の帯と外の帯の両方）② スマホのメニュー（ProjectMobileMenu・TopBarMenu）の「アカウント設定」の行の左に 32px の丸 ③ アカウント設定のいちばん上の欄（src/components/account/account-avatar-card.tsx。ふだんは画像とメールアドレスだけで、「アカウントの画像を変更」を押すと開く。選んだ形・削除した形を見せてから「保存する」で決める）。画像がないときはメールアドレスの頭文字 |
+| 出さない所 | AI との相談・ヘルプのチャットの自分の発言（もとから印がない）、SNS のコメント（「あなた」の札はつないだ SNS のアカウントのこと）、通知のメール・プッシュ、運営の画面 |
+| 見せる範囲 | 本人だけ。チーム・共有・メンバーの機能はない（プロジェクトは持ち主 1 人）。将来チームの機能を作るときに、見せる範囲を決める |
+| 置き場所 | 非公開のバケット `account-avatars`（512KB・image/jpeg）。場所は `<user_id>/<avatar_key>.jpg`。上げるのも読むのもサーバー（secret キー）だけで、利用者向けの storage.objects のポリシーは作らない |
+| 鍵の表 | account_avatars（user_id が主キー・auth.users のカスケード、avatar_key uuid、updated_at）。RLS は本人の行の select と restrictive の mfa_required。authenticated には select だけを grant し、insert・update・delete はサーバーのアクションがファイルを置いたあとに secret キーで書く（本人がブラウザから鍵を書けると、置いていない鍵や古い鍵を指せて、片付けの前提が崩れるため。2026-12-30 PM）。マイグレーション 20261230130000 |
+| 画面の読み方 | `/settings/avatar?v=<avatar_key>` の route（src/app/(app)/settings/avatar/route.ts）。ログインしている本人の画像だけを返し、他人の画像を指す引数を持たない。ないとき・ログインしていないときは 404。?v= がいまの鍵と同じなら 1 年キャッシュ（4.87 と同じ）。帯とメニューの丸は src/components/account/my-avatar.tsx が 1 回の表示で 1 回だけ鍵を読む（送り先を変えない。2 段階認証の 6 桁がまだのときは RLS で読めず、頭文字になる） |
+| 中身の確かめ | ブラウザで squareJpeg（4.87 の部品）で 256 四方の JPEG にして送る。サーバーで sanitizeJpeg を通し、JPEG であること・256×256 であることを確かめ、Exif などを消してから置く。200KB まで |
+| 消すとき | 変えた・外したときは、その場で前のファイルを消す。退会のとき（withdrawUser）は、本人のフォルダを消す（失敗しても続ける）。毎日の片付け（/api/jobs/cleanup-media）で、いまの画像でないファイルを 1 日後に消す（cleanup_account_avatar_candidates。service_role だけ） |
+| 費用 | 1 人 20〜30KB。1,000 人で約 30MB。読み出しはブラウザに 1 年残すので、ほぼ初回だけ。増える費用はほぼ 0 円 |
+| 規約 | ②（新しく預かる情報）。版は 2026-12-30 に書き足した（docs/legal.md の「アカウントの画像」）。プライバシーポリシーの預かる情報・使い道・保存期間・消し方 |
+| テスト | tests/account-avatar.integration.test.ts（本人だけが読める・利用者のキーでは insert・update・delete できない・バケットを直接読めない・置き換えと削除で前のファイルが消える・片付け・退会）、tests/account-avatar-legal.test.ts |

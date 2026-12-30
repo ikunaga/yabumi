@@ -7,7 +7,15 @@ export function GithubCard({ projectId, repo, configured }: { projectId: string;
   return (
     <div id="github" className="scroll-mt-20">
       <Card>
-        <CardHeader title="GitHub" action="つながなくても使えます" />
+        {/* 「つながなくても使えます」は見出しのすぐ横に（右の端に離すと、どの区分の話か遠くて読みにくい。2026-12-30 オーナーの指摘） */}
+        <CardHeader
+          title={
+            <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              GitHub
+              <span className="text-[13px] font-normal text-muted">つながなくても使えます</span>
+            </span>
+          }
+        />
         <div className="flex flex-col items-start gap-3 px-6 pb-5 text-sm max-sm:px-4 max-sm:pb-4">
           {repo ? (
             <p>

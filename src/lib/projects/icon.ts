@@ -18,6 +18,9 @@ export const PROJECT_ICON_COLORS: readonly { bg: string; fg: string }[] = [
   { bg: "bg-project-6", fg: "text-on-project-6" },
 ];
 
+// 色の名前（色を選ぶ丸の読み上げに使う。並びは PROJECT_ICON_COLORS と同じ）
+export const PROJECT_ICON_COLOR_NAMES = ["鶯色", "小豆色", "鼠色", "黄土色", "葡萄色", "青磁色"] as const;
+
 export function isProjectIconColor(v: unknown): v is number {
   return typeof v === "number" && Number.isInteger(v) && v >= 0 && v < PROJECT_ICON_COLOR_COUNT;
 }

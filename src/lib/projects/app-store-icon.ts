@@ -7,7 +7,7 @@ import { ProjectIconError } from "./icon-store";
 import { MAX_PROJECT_ICON_BYTES, PROJECT_ICON_SIZE } from "./icon";
 
 // App Store のアイコンを、プロジェクトのアイコンの候補として取ってくる（2026-12-30 オーナーの了承。docs/architecture.md の 4.87）。
-// 「App Store のアイコンを使う」を押したときだけ呼ぶ。Apple に送るのはアプリの ID と国だけ。
+// 「App Store のアイコンを取り込む」を押したときだけ呼ぶ。Apple に送るのはアプリの ID と国だけ。
 // 取りに行く画像は Apple の画像のホスト（*.mzstatic.com）の https だけに絞り、転送（redirect）も断る（SSRF を防ぐ）。
 // 候補は画面に見せるだけで、利用者が「使う」を押したら、上げた画像と同じ道（saveProjectIcon）で置く
 
@@ -20,11 +20,20 @@ const TIMEOUT_MS = 8_000;
 const MAX_DOWNLOAD_BYTES = MAX_PROJECT_ICON_BYTES;
 
 export const APP_STORE_ICON_ERRORS = {
-  noUrl: "App Store の URL を入れてから使えます",
-  limit: "少し時間をおいてから、もう一度お試しください",
-  notFound: "App Store のアイコンが見つかりませんでした",
-  failed: "App Store から読めませんでした。時間をおいてお試しください",
+  noUrl: "下の「App Store の URL」を入れて保存すると、使えます。",
+  // 上限は 3 つ（reserve_project_icon_fetch）。どれだけ待てばよいかを分けて書く（ja-copy-reviewer）
+  limitGlobal: "混み合っています。1 分ほどおいてお試しください。",
+  limitHour: "取り込める回数を超えました。1 時間後にお試しください。",
+  limitDay: "今日はもう取り込めません。明日またお試しください。",
+  notFound: "App Store のアイコンが見つかりませんでした。URL を確認してください。",
+  failed: "App Store から取り込めませんでした。時間をおいてお試しください。",
 } as const;
+
+const LIMIT_ERRORS: Record<string, string> = {
+  global: APP_STORE_ICON_ERRORS.limitGlobal,
+  user_hour: APP_STORE_ICON_ERRORS.limitHour,
+  user_day: APP_STORE_ICON_ERRORS.limitDay,
+};
 
 // App Store の URL の国（apps.apple.com/jp/app/… の jp）。ないときは jp
 export function appStoreCountry(url: string): string {
@@ -66,7 +75,7 @@ export async function fetchAppStoreIcon(db: Db, admin: Db, projectId: string, fe
   // 本人ごとと全体の上限（通った呼び出しだけを数える。断った分は数えない）
   const { data: reserved, error: reserveError } = await admin.rpc("reserve_project_icon_fetch", { p_owner_id: project.owner_id });
   if (reserveError) throw reserveError;
-  if (reserved !== "ok") throw new ProjectIconError(APP_STORE_ICON_ERRORS.limit);
+  if (reserved !== "ok") throw new ProjectIconError(LIMIT_ERRORS[reserved] ?? APP_STORE_ICON_ERRORS.limitGlobal);
 
   let artwork: string | null;
   try {

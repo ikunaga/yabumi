@@ -23,6 +23,7 @@ export function DeleteProjectButton({ projectId, projectName }: { projectId: str
         <Button
           type="button"
           variant="danger"
+          size="sm"
           disabled={!matches || pending}
           onClick={() =>
             startTransition(async () => {
@@ -31,7 +32,7 @@ export function DeleteProjectButton({ projectId, projectName }: { projectId: str
               if (res?.error) setError(res.error);
             })
           }
-          className="max-sm:h-13 max-sm:w-full"
+          className="max-sm:h-13 max-sm:w-full max-sm:text-base"
         >
           {pending ? "削除中…" : "削除する"}
         </Button>

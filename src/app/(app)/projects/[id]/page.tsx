@@ -6,9 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { ConsultClosedBanner } from "@/components/ai/consult-closed-banner";
 import { notFound } from "next/navigation";
 import { ChartEmpty, DailyBars } from "@/components/overview/daily-chart";
-import { TodayTermBand } from "@/components/learning/today-term-band";
-import { ConceptHintBand } from "@/components/plan/concept-hint-band";
-import { GithubLine } from "@/components/overview/now-band";
+import { TodayTermCard } from "@/components/learning/today-term-card";
 import { HomeNow } from "@/components/overview/home-now";
 import { HomeProgress, HomeUpcoming, SnsMenu } from "@/components/overview/home-sections";
 import { loadNewCommentSummary, snsNeedingCommentsReconnect } from "@/lib/sns/comments/queries";
@@ -29,11 +27,10 @@ import { loadGoalReview } from "@/lib/goals/review";
 import { goalRisk } from "@/lib/goals/risk";
 import { cycleMergedIntoGoal, kpiCardKeys, metricLabel } from "@/lib/goals/view";
 import { DEFAULT_BEHIND_WEEKDAY } from "@/lib/coach/pace";
-import { githubConfigured } from "@/lib/github/config";
 import { chosenKpis, clickLabel } from "@/lib/metrics/kpis";
 import type { WeekValue } from "@/lib/metrics/queries";
 import { compareLabel, NOT_ARRIVED, notComparedNote, periodLabel } from "@/lib/metrics/store-period";
-import { isAppProject, isDevProject } from "@/lib/projects/product-types";
+import { isAppProject } from "@/lib/projects/product-types";
 import { loadOverviewNumbers } from "@/lib/overview/load";
 import { CHART_DAYS, CHART_DAYS_MOBILE, chartWindow, compareDays, latestAside, pctChange, shortDay, type Daily } from "@/lib/overview/numbers";
 import { loadTodayTerm } from "@/lib/learning/today";
@@ -82,14 +79,13 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
   const kpis = kpiCardKeys(goals.active?.kpis ?? [], project.product_type, chosenKpis(plan?.plan.first_month.kpis, plan?.plan.goal.goalType, project.product_type));
   // 要確認の帯で閉じた項目（4.71）。予約を過ぎた投稿・手で投稿する番・予定日を過ぎたタスクから除く（送れなかった投稿は読むときに除く）
   const dismissalsP = loadAttentionDismissals(supabase, project.id);
-  const [numbers, upcoming, snsAccounts, attention, overdue, manualDue, { data: repoLink }, { data: manualChannels }, roadmap, stepStates, coach, goalReview, dismissals] = await Promise.all([
+  const [numbers, upcoming, snsAccounts, attention, overdue, manualDue, { data: manualChannels }, roadmap, stepStates, coach, goalReview, dismissals] = await Promise.all([
     loadOverviewNumbers(project.id, kpis, toYmd(new Date(project.created_at)), project.product_type),
     listUpcomingPosts(project.id, 8),
     listProjectSnsAccounts(project.id),
     listPostsNeedingAttention(project.id),
     dismissalsP.then((d) => listOverduePosts(project.id, { hide: (p) => isPostDismissed(d, "overdue", p) })),
     dismissalsP.then((d) => listDueManualPosts(project.id, { hide: (p) => isPostDismissed(d, "manual", p) })),
-    supabase.from("project_github_repos").select("full_name").eq("project_id", project.id).maybeSingle(),
     supabase.from("project_manual_channels").select("sns").eq("project_id", project.id),
     loadRoadmap(project.id),
     // いまのタスクの判定（一覧と同じ値。src/lib/projects/step-state.ts）
@@ -129,7 +125,7 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
   const base = `/projects/${project.id}`;
   const conceptHintClosed = parseConceptHintCookie((await cookies()).get(CONCEPT_HINT_COOKIE)?.value).includes(project.id);
 
-  // アプリのときだけストアの入口、アプリと Web のサービスのときだけ GitHub の案内を出す（決定 D34）
+  // アプリのときだけストアの入口を出す（決定 D34。GitHub はプロジェクトの設定から）
   const isApp = isAppProject(project);
   const clicks = clickLabel(project.product_type);
   const chartName = numbers.chart?.kind === "downloads" ? "ダウンロード" : clicks;
@@ -192,7 +188,7 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
       {/* スマホで、ホーム画面の yabumi から開いていないときだけ、1 回だけ出す（閉じたらこの端末では出さない） */}
       <AddToHomeBand pushReady={vapidPublicKey() !== null} />
 
-      {/* ① いますること（要確認とタスク。急ぐ順。src/lib/overview/now-order.ts）。カレンダーの「送れなかった投稿」から来たとき（?attention=open）もここ */}
+      {/* ① 今すること（要確認とタスク。急ぐ順。src/lib/overview/now-order.ts）。カレンダーの「送れなかった投稿」から来たとき（?attention=open）もここ */}
       <HomeNow
         projectId={project.id}
         aiEnabled={aiConfigured()}
@@ -205,6 +201,7 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
         brokenSns={brokenSns}
         commentsReconnect={commentsReconnect}
         newComments={newComments.total}
+        conceptMissing={stepIndex >= STEPS.length && plan !== null && !isSectionDone("concept", plan.plan.concept) && !conceptHintClosed}
         task={{
           stepIndex,
           coach,
@@ -282,14 +279,13 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
 
             {/* ④ これから: 自動投稿の状態と次の予約（PC は右の列。スマホは数字の下） */}
             <HomeUpcoming projectId={project.id} auto={autoBand} scheduled={scheduled} now={now} />
+
+            {/* 今日の用語（4.47）: 「これから」の下の小さなカード。横長の帯はいちばん下に置かない（2026-12-30 オーナーの指摘） */}
+            {todayTerm && <TodayTermCard projectId={project.id} term={todayTerm} />}
           </>
         }
       />
 
-      {/* おすすめ（急がないもの）: コンセプト（4.50）・GitHub をつなぐ（任意）・今日の用語（4.47） */}
-      {stepIndex >= STEPS.length && plan && !isSectionDone("concept", plan.plan.concept) && !conceptHintClosed && <ConceptHintBand projectId={project.id} />}
-      {isDevProject(project) && !repoLink && !project.github_prompt_dismissed_at && <GithubLine projectId={project.id} configured={githubConfigured()} />}
-      {todayTerm && <TodayTermBand projectId={project.id} term={todayTerm} />}
     </div>
   );
 }

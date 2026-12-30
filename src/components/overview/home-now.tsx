@@ -4,7 +4,6 @@ import { SkipPlanForm } from "@/components/projects/skip-plan-form";
 import { buttonClass, ButtonLink, NotReadyButton } from "@/components/ui/button";
 import { DisclosureBox, DisclosureChevron } from "@/components/ui/disclosure";
 import { rowTitleLinkClass } from "@/components/ui/row-link";
-import { attentionItems, type AttentionItem } from "@/lib/attention/dismissals";
 import type { OverviewAutoBand } from "@/lib/auto-post/entry";
 import { HOLD_TITLE } from "@/lib/auto-post/holds";
 import type { CoachView } from "@/lib/coach/load";
@@ -19,11 +18,11 @@ import { isManualSns, SNS, SNS_KEYS, type SnsKey } from "@/lib/sns";
 import { isByHand } from "@/lib/sns/by-hand";
 import { dayOfMonth, formatShort, monthOf, weekdayLabel } from "@/lib/time";
 import { TodoText } from "./now-band";
-import { NowRowFrame } from "./now-row-close";
+import { Term } from "@/components/ui/term";
 
-// ホームの「① いますること」（2026-12-30 オーナーの依頼）。前は 3 か所に散っていた要確認（目標の帯・送れなかった投稿の帯・自動投稿の帯）と
+// ホームの「① 今すること」（2026-12-30 オーナーの依頼）。前は 3 か所に散っていた要確認（目標の帯・送れなかった投稿の帯・自動投稿の帯）と
 // いまのタスクを、1 つの箱に急ぐ順（src/lib/overview/now-order.ts）で 1 行ずつ。行ごとにボタンは 1 つ。4 件をこえたら「ほか ○ 件」で畳む。
-// 説明の長い文は、行の先の画面か、開く欄に置く
+// 説明の長い文は、行の先の画面か、開く欄に置く。行に × は付けない（行の先の画面で片付ければ、行も消える。2026-12-30 オーナーの了承）
 
 type NowItem = {
   kind: NowKind;
@@ -35,8 +34,6 @@ type NowItem = {
   list?: { label: string; body: ReactNode; open?: boolean };
   // ボタンの代わりに置くもの（最初のステップの「方針はあとにして…」と主ボタンなど）
   actions?: ReactNode;
-  // × で閉じられる要確認の行（4.71）
-  close?: AttentionItem[];
 };
 
 export type HomeNowProps = {
@@ -52,6 +49,8 @@ export type HomeNowProps = {
   brokenSns: SnsKey[];
   commentsReconnect: SnsKey[];
   newComments: number;
+  // アカウント設計のコンセプトがまだ（最初のステップが済んでいるときだけ。前の「おすすめ」の帯）
+  conceptMissing: boolean;
   // いまのタスク（概要の前の帯と同じ判定。next-step.ts の nowBandKind・weekTodoPhase）
   task: {
     stepIndex: number;
@@ -69,28 +68,26 @@ export function HomeNow(props: HomeNowProps) {
   const items = sortNowItems(nowItems(props));
   const shown = items.slice(0, NOW_VISIBLE);
   const rest = items.slice(NOW_VISIBLE);
-  // × のある行と無い行で、ボタンの位置をそろえる
-  const hasClose = items.some((i) => i.close?.length);
   return (
     <section id="attention" className="scroll-mt-24 rounded-lg border border-border bg-surface px-5 py-4 max-sm:px-4">
       <h2 className="flex items-baseline gap-2 text-[16px] font-bold max-sm:text-[15px]">
-        いますること
+        今すること
         {items.length > 0 && <span className="num text-sm font-normal text-muted">{items.length} 件</span>}
       </h2>
       {items.length === 0 ? (
-        <p className="mt-2 text-sm text-muted">いますることはありません。</p>
+        <p className="mt-2 text-sm text-muted">今することはありません。</p>
       ) : (
         <>
           <ul className="mt-1">
             {shown.map((item, i) => (
-              <NowRow key={item.key} item={item} projectId={props.projectId} primary={i === 0} hasClose={hasClose} />
+              <NowRow key={item.key} item={item} primary={i === 0} />
             ))}
           </ul>
           {rest.length > 0 && (
             <DisclosureBox label={`ほか ${rest.length} 件を表示`} size="sm" className="mt-2" bodyClassName="mt-1">
               <ul>
                 {rest.map((item) => (
-                  <NowRow key={item.key} item={item} projectId={props.projectId} primary={false} hasClose={hasClose} />
+                  <NowRow key={item.key} item={item} primary={false} />
                 ))}
               </ul>
             </DisclosureBox>
@@ -110,7 +107,7 @@ function Dot({ kind }: { kind: NowKind }) {
   );
 }
 
-function NowRow({ item, projectId, primary, hasClose }: { item: NowItem; projectId: string; primary: boolean; hasClose: boolean }) {
+function NowRow({ item, primary }: { item: NowItem; primary: boolean }) {
   const text = (
     <span className="flex min-w-0 flex-1 items-start gap-2.5 max-sm:basis-full">
       <Dot kind={item.kind} />
@@ -142,20 +139,7 @@ function NowRow({ item, projectId, primary, hasClose }: { item: NowItem; project
       </span>
     </div>
   );
-  if (item.close?.length) {
-    return (
-      <NowRowFrame projectId={projectId} items={item.close} label="この要確認を閉じる">
-        {body}
-      </NowRowFrame>
-    );
-  }
-  return (
-    <li className="flex items-start gap-2 border-t border-line first:border-t-0">
-      <div className="min-w-0 flex-1">{body}</div>
-      {/* × の幅（BandCloseButton の幅から、外にはみ出す分を引いた幅） */}
-      {hasClose && <span aria-hidden className="w-[34px] shrink-0 sm:w-6" />}
-    </li>
-  );
+  return <li className="border-t border-line first:border-t-0">{body}</li>;
 }
 
 const labels = (sns: Iterable<SnsKey>) => {
@@ -223,7 +207,6 @@ function nowItems(p: HomeNowProps): NowItem[] {
           </ul>
         ),
       },
-      close: attentionItems({ failed: p.failed, overdue: [], manualDue: [], overdueTodos: [] }),
     });
   }
   if (p.brokenSns.length) {
@@ -278,7 +261,6 @@ function nowItems(p: HomeNowProps): NowItem[] {
           </>
         ),
       },
-      close: attentionItems({ failed: [], overdue: [], manualDue: p.manualDue, overdueTodos: [] }),
     });
   }
   if (p.overdue.length) {
@@ -308,7 +290,6 @@ function nowItems(p: HomeNowProps): NowItem[] {
           </>
         ),
       },
-      close: attentionItems({ failed: [], overdue: p.overdue, manualDue: [], overdueTodos: [] }),
     });
   }
   if (p.overdueTodos.length) {
@@ -341,10 +322,21 @@ function nowItems(p: HomeNowProps): NowItem[] {
           </>
         ),
       },
-      close: attentionItems({ failed: [], overdue: [], manualDue: [], overdueTodos: p.overdueTodos }),
     });
   }
   out.push(...taskItems(p));
+  if (p.conceptMissing) {
+    out.push({
+      kind: "concept",
+      key: "concept",
+      text: (
+        <>
+          <Term k="concept">コンセプト</Term>がまだ決まっていません。<span className="text-muted">誰のどんな悩みを解決するかを 1 文にします</span>
+        </>
+      ),
+      link: { label: "決める", href: `${base}/plan?open=concept#plan-concept-head` },
+    });
+  }
   if (p.newComments > 0) {
     out.push({
       kind: "new_comments",

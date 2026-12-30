@@ -132,7 +132,8 @@ function NowRow({ item, primary }: { item: NowItem; primary: boolean }) {
   ) : (
     <div className="flex items-center gap-3 py-2.5 max-sm:flex-wrap max-sm:gap-y-2">
       {text}
-      <span className="flex shrink-0 items-center gap-2 max-sm:ml-6 max-sm:flex-wrap">
+      {/* スマホは文の下の行に。ボタンが 2 つあるとき（最初のステップ・完了にする）は、画面の幅で折り返す */}
+      <span className="flex shrink-0 items-center gap-2 max-sm:ml-6 max-sm:w-[calc(100%-1.5rem)] max-sm:flex-wrap">
         {item.extra}
         {item.actions ??
           (item.link && (

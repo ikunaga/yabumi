@@ -8,7 +8,7 @@ paths: [/projects/[id]/edit, /projects/[id]/connect/x, /projects/[id]/connect/th
 yabumi から投稿する SNS は、プロジェクトごとにつなぎます。つなげるのは X・Threads・Instagram・Facebook ページ・TikTok・YouTube です。note と Substack は手動で投稿します。
 
 ## SNS をつなぎたい
-開く場所: More › プロジェクトの設定 ›「つないだ SNS」（スマホは「メニュー」›「プロジェクトの設定」）。ホームの「つないだ SNS ◯ つ」からも開けます。
+開く場所: More › プロジェクトの設定 ›「つないだ SNS」（スマホは「メニュー」›「プロジェクトの設定」）。ホームの「つないだ SNS ◯ つ」の「つなぐ・外す →」からも開けます。
 手順:
 1. つなぐ SNS の行の「つなぐ」を押す。
 2. できること・気をつけることの画面を読み、「X をつなぐ」などのボタンを押す。

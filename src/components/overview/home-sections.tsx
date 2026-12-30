@@ -129,11 +129,13 @@ function GoalRiskChip({ projectId, aiEnabled, risk, metric }: { projectId: strin
 }
 
 // ④ これから: 自動投稿の状態と次の予約。止まった回などの要確認は ① に出すので、ここは状態の 1 行だけ
-export function HomeUpcoming({ projectId, auto, scheduled, now }: { projectId: string; auto: OverviewAutoBand | null; scheduled: PostRow[]; now: Date }) {
+// autoNone: 自動投稿をまだ 1 つも作っていない（読めなかったときは false。「まだありません」と出さない）
+export function HomeUpcoming({ projectId, auto, autoNone = false, scheduled, now, className }: { projectId: string; auto: OverviewAutoBand | null; autoNone?: boolean; scheduled: PostRow[]; now: Date; className?: string }) {
   const base = `/projects/${projectId}`;
   return (
     <Panel
       title="これから"
+      className={className}
       aside={
         <ButtonLink href={`${base}/calendar`} variant="secondary" size="sm">
           カレンダー →
@@ -157,6 +159,15 @@ export function HomeUpcoming({ projectId, auto, scheduled, now }: { projectId: s
           <p className="text-sm text-muted">予約した投稿はまだありません。</p>
           <ButtonLink variant="secondary" size="sm" href={`${base}/compose`}>
             投稿をつくる →
+          </ButtonLink>
+        </div>
+      )}
+      {/* 自動投稿をまだ設定していないとき（予約の下。予約の空の欄と同じ形） */}
+      {!auto && autoNone && (
+        <div className="mt-3 flex flex-col items-start gap-2 border-t border-line pt-3">
+          <p className="text-sm text-muted">自動投稿は、まだ設定していません。曜日と時刻を決めると、AI が投稿を書いて送ります。</p>
+          <ButtonLink variant="secondary" size="sm" href={`${base}/auto/new`}>
+            自動投稿をはじめる →
           </ButtonLink>
         </div>
       )}

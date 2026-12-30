@@ -16,7 +16,6 @@ import { bandRange, overviewAutoBand } from "@/lib/auto-post/entry";
 import { countAutoReviewItems, getAutoPostHold, listAutoPlans, listUpcomingAutoRuns } from "@/lib/auto-post/queries";
 import { Panel, SnsClicks } from "@/components/overview/overview-panels";
 import { displayStatus } from "@/components/posts/post-chip";
-import { Columns } from "@/components/ui/columns";
 import { SnsMark } from "@/components/ui/marks";
 import { Delta } from "@/components/ui/metric";
 import { SuccessBanner } from "@/components/ui/feedback";
@@ -98,7 +97,7 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
   ]);
   // SNS のコメント（4.70）: 新しいコメントの数と、コメントの権限なしでつないだ SNS（使える状態のアカウントだけ）
   const activeAccounts = Object.fromEntries(snsAccounts.filter((a) => a.status === "active").map((a) => [a.sns, a.id])) as Partial<Record<SnsKey, string>>;
-  const [newComments, commentsReconnect, autoBand] = await Promise.all([loadNewCommentSummary(project.id), snsNeedingCommentsReconnect(activeAccounts), loadAutoBand(project.id)]);
+  const [newComments, commentsReconnect, autoBand, autoNone] = await Promise.all([loadNewCommentSummary(project.id), snsNeedingCommentsReconnect(activeAccounts), loadAutoBand(project.id)]).then(([a, b, c]) => [a, b, c.band, c.none] as const);
   const stepState = stepStates[project.id];
   const stepIndex = currentStepIndex(stepState);
   // 今週のまだのタスク（数字で達成したものは済みと同じに数える。帯の先頭・件数・残りの一覧はどれもこれから）
@@ -226,65 +225,64 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
 
       <OverviewCards cards={numbers.cards} draftsHref={`${base}/drafts`} />
 
-      {/* 2 列（xl から。左に日ごとの棒、右に SNS ごとのクリック）。docs/design/new_design/README.md の「中身の幅と 2 列」 */}
-      <Columns
-        main={
-          <Panel
-            className="max-sm:hidden"
-            title={numbers.chart ? `${chartName}の推移` : "毎日のクリック数"}
-            aside={win14 ? `${win14.until ? "" : `直近 ${CHART_DAYS} 日 / `}合計 ${total14.toLocaleString("ja-JP")} ${chartUnit} / ${latestAside(win14.rows, arrived, chartUnit)}` : undefined}
-          >
-            {win14 ? (
-              <DailyBars rows={win14.rows} note={win14.note} label={`${chartName}の日ごとの数・${periodLabel(CHART_DAYS, win14.until)}`} />
-            ) : (
-              <ChartEmpty>{numbers.chart ? NOT_ARRIVED : emptyChart}</ChartEmpty>
-            )}
+      {/* 数字の下の 2 段（xl から 2 列。左 1.62 : 右 1）。量で高さが変わる区分は、高さの近いものと同じ段に置き、段ごとに高さをそろえる（2026-12-30 オーナーの指摘）。
+          1 段め: 推移のグラフ（高さは一定）と、これから（予約は 3 本まで）。2 段め: SNS ごとのクリック（5 つをこえたら 2 列に並べる）と、今日の用語。
+          今日の用語が出ないとき・閉じたときは、SNS ごとのクリックが 2 段めの幅いっぱいに広がる（last:col-span-2。DOM の最後に置く）。
+          xl より狭いときは 1 列で、前と同じ順（グラフ・SNS ごとのクリック・いちばんクリックされた投稿・これから・今日の用語） */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-4 xl:grid-cols-[minmax(0,1.62fr)_minmax(0,1fr)]">
+        <Panel
+          className="max-sm:hidden max-xl:order-1"
+          title={numbers.chart ? `${chartName}の推移` : "毎日のクリック数"}
+          aside={win14 ? `${win14.until ? "" : `直近 ${CHART_DAYS} 日 / `}合計 ${total14.toLocaleString("ja-JP")} ${chartUnit} / ${latestAside(win14.rows, arrived, chartUnit)}` : undefined}
+        >
+          {win14 ? (
+            <DailyBars rows={win14.rows} note={win14.note} label={`${chartName}の日ごとの数・${periodLabel(CHART_DAYS, win14.until)}`} />
+          ) : (
+            <ChartEmpty>{numbers.chart ? NOT_ARRIVED : emptyChart}</ChartEmpty>
+          )}
+        </Panel>
+
+        {/* ④ これから: 自動投稿の状態と次の予約 */}
+        <HomeUpcoming projectId={project.id} auto={autoBand} autoNone={autoNone} scheduled={scheduled} now={now} className="max-xl:order-4" />
+
+        {numbers.topPost && (
+          <Panel title="いちばんクリックされた投稿" aside="30 日" className="order-3 sm:hidden">
+            <Link href={`${base}/posts/${numbers.topPost.postId}`} className={`flex min-w-0 items-center gap-1 font-bold text-fg ${rowLinkClass}`}>
+              <span className="truncate">{numbers.topPost.title}</span>
+              <RowChevron />
+            </Link>
+            <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted">
+              {numbers.topPost.sentAt && <span className="num">{shortDay(toYmd(new Date(numbers.topPost.sentAt)))}</span>}
+              {numbers.topPost.sns.map((s) => (
+                <SnsMark key={s} sns={s} />
+              ))}
+              <span className="num ml-auto">{numbers.topPost.clicks.toLocaleString("ja-JP")} クリック</span>
+            </p>
           </Panel>
-        }
-        side={
-          <>
-            <Panel
-              title={`SNS ごとの${clicks}`}
-              aside={numbers.clicksBySns.length ? numbers.clicksBySns.reduce((n, c) => n + c.last30d, 0).toLocaleString("ja-JP") : undefined}
-            >
-              {numbers.clicksBySns.length ? (
-                <SnsClicks rows={numbers.clicksBySns} />
-              ) : (
-                <div className="flex flex-col items-start gap-2">
-                  <p className="text-sm text-muted">
-                    {numbers.hasLinks ? "直近 30 日のクリックはまだありません。" : "SNS ごとに別の短縮リンクを付けると、どの SNS から来たかがわかります。"}
-                  </p>
-                  <ButtonLink variant="secondary" size="sm" href={`${base}/links`}>
-                    短縮リンクをつくる
-                  </ButtonLink>
-                </div>
-              )}
-            </Panel>
+        )}
 
-            {numbers.topPost && (
-              <Panel title="いちばんクリックされた投稿" aside="30 日" className="sm:hidden">
-                <Link href={`${base}/posts/${numbers.topPost.postId}`} className={`flex min-w-0 items-center gap-1 font-bold text-fg ${rowLinkClass}`}>
-                  <span className="truncate">{numbers.topPost.title}</span>
-                  <RowChevron />
-                </Link>
-                <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted">
-                  {numbers.topPost.sentAt && <span className="num">{shortDay(toYmd(new Date(numbers.topPost.sentAt)))}</span>}
-                  {numbers.topPost.sns.map((s) => (
-                    <SnsMark key={s} sns={s} />
-                  ))}
-                  <span className="num ml-auto">{numbers.topPost.clicks.toLocaleString("ja-JP")} クリック</span>
-                </p>
-              </Panel>
-            )}
+        <Panel
+          className="max-xl:order-2 xl:last:col-span-2"
+          title={`SNS ごとの${clicks}`}
+          aside={numbers.clicksBySns.length ? numbers.clicksBySns.reduce((n, c) => n + c.last30d, 0).toLocaleString("ja-JP") : undefined}
+        >
+          {numbers.clicksBySns.length ? (
+            <SnsClicks rows={numbers.clicksBySns} twoColumns />
+          ) : (
+            <div className="flex flex-col items-start gap-2">
+              <p className="text-sm text-muted">
+                {numbers.hasLinks ? "直近 30 日のクリックはまだありません。" : "SNS ごとに別の短縮リンクを付けると、どの SNS から来たかがわかります。"}
+              </p>
+              <ButtonLink variant="secondary" size="sm" href={`${base}/links`}>
+                短縮リンクをつくる
+              </ButtonLink>
+            </div>
+          )}
+        </Panel>
 
-            {/* ④ これから: 自動投稿の状態と次の予約（PC は右の列。スマホは数字の下） */}
-            <HomeUpcoming projectId={project.id} auto={autoBand} scheduled={scheduled} now={now} />
-
-            {/* 今日の用語（4.47）: 「これから」の下の小さなカード。横長の帯はいちばん下に置かない（2026-12-30 オーナーの指摘） */}
-            {todayTerm && <TodayTermCard projectId={project.id} term={todayTerm} />}
-          </>
-        }
-      />
+        {/* 今日の用語（4.47）。横長の帯はいちばん下に置かない（2026-12-30 オーナーの指摘） */}
+        {todayTerm && <TodayTermCard projectId={project.id} term={todayTerm} className="max-xl:order-5" />}
+      </div>
 
     </div>
   );
@@ -341,14 +339,15 @@ function MobileHero({ name, unit, win, arrived, hero, source, today, empty }: { 
 async function loadAutoBand(projectId: string) {
   try {
     const plans = await listAutoPlans(projectId);
-    if (plans.length === 0) return null;
+    if (plans.length === 0) return { band: null, none: true };
     const now = new Date();
     const { from, until } = bandRange(now);
     const [upcoming, review, hold] = await Promise.all([listUpcomingAutoRuns(projectId, from, until, { withLimited: true }), countAutoReviewItems(projectId), getAutoPostHold()]);
     const band = overviewAutoBand(plans, upcoming, review, now);
-    return band && { ...band, held: hold !== null, planNames: Object.fromEntries(plans.map((p) => [p.id, p.name])) };
+    return { band: band && { ...band, held: hold !== null, planNames: Object.fromEntries(plans.map((p) => [p.id, p.name])) }, none: false };
   } catch (e) {
     console.error("[overview] 自動投稿", e instanceof Error ? e.message : e);
-    return null;
+    // 読めなかったときは「まだありません」とは出さない
+    return { band: null, none: false };
   }
 }

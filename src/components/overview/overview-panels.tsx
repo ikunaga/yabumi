@@ -37,10 +37,15 @@ export function Panel({ title, help, aside, children, className = "" }: { title:
 }
 
 // SNS ごとのストアへのクリック（見本 A の「媒体別」。30 日）
-export function SnsClicks({ rows }: { rows: ClicksBySns[] }) {
+// twoColumns: 5 つをこえたら、sm から 2 列に並べて高さを抑える（ホームの 2 段め。上から下へ多い順）
+export function SnsClicks({ rows, twoColumns = false }: { rows: ClicksBySns[]; twoColumns?: boolean }) {
   const max = Math.max(1, ...rows.map((r) => r.last30d));
+  const split = twoColumns && rows.length > 5;
   return (
-    <div className="flex flex-col gap-2.5">
+    <div
+      className={split ? "flex flex-col gap-2.5 sm:grid sm:grid-flow-col sm:gap-x-10" : "flex flex-col gap-2.5"}
+      style={split ? { gridTemplateRows: `repeat(${Math.ceil(rows.length / 2)}, auto)` } : undefined}
+    >
       {rows.map((r) => (
         <BarRow key={r.label} label={r.sns ? SNS[r.sns].label : "SNS なし"} value={r.last30d} max={max} barClass={r.sns ? SNS_COLOR[r.sns].bg : "bg-faint"} />
       ))}

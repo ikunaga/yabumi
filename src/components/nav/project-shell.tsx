@@ -36,7 +36,7 @@ export function ProjectShell({
           </nav>
           <div className="ml-auto flex shrink-0 items-center gap-3">
             <QuickNote projects={projects} projectId={project.id} variant="topbar" />
-            <AccountMenu email={email} />
+            <AccountMenu email={email} avatar={<MyAvatar email={email} size={38} />} />
           </div>
         </div>
       </header>

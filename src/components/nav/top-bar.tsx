@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Brand } from "@/components/brand";
 import { QuickNoteEntry } from "@/components/notes/quick-note-entry";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { MyAvatar } from "@/components/account/my-avatar";
 import { AccountMenu } from "./account-menu";
 import { BarJa } from "./bar-ja";
 import { GLOSSARY_NAV } from "./project-nav-items";
@@ -48,13 +49,13 @@ export function TopBar({
           </Link>
           {quickNote && <QuickNoteEntry />}
           <span className="max-sm:hidden">
-            <AccountMenu email={email} />
+            <AccountMenu email={email} avatar={<MyAvatar email={email} size={38} />} />
           </span>
           <span className="sm:hidden">
             <ThemeToggle />
           </span>
           <span className="sm:hidden">
-            <TopBarMenu email={email} />
+            <TopBarMenu email={email} avatar={<MyAvatar email={email} size={32} />} />
           </span>
         </div>
       </div>

@@ -3,13 +3,15 @@ import { DismissableDetails } from "@/components/ui/dismissable-details";
 import { logout } from "@/lib/auth/actions";
 import { LogoutForm } from "@/components/notes/draft-owner";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { MyAvatar } from "@/components/account/my-avatar";
+import type { ReactNode } from "react";
+import { AccountAvatar } from "@/components/account/account-avatar";
 import { AvatarDot } from "./avatar-dot";
 import { GLOSSARY_NAV } from "./project-nav-items";
 
 // プロジェクトの外の上部バー（TopBar）の、スマホの「メニュー」。用語集・アカウント設定・ログアウトをまとめる
 // （320px の幅で、ロゴ・ダーク・メニューを 1 行に収めるため。PC ではメールアドレスとログアウトを並べる）
-export function TopBarMenu({ email }: { email: string }) {
+// avatar: 本人の画像（サーバーで読む MyAvatar を TopBar から渡す。渡さないときは頭文字。4.88）
+export function TopBarMenu({ email, avatar }: { email: string; avatar?: ReactNode }) {
   return (
     <DismissableDetails className="group relative shrink-0">
       <summary className="flex cursor-pointer list-none items-center gap-1 text-sm whitespace-nowrap text-muted hover:text-fg [&::-webkit-details-marker]:hidden">
@@ -21,9 +23,7 @@ export function TopBarMenu({ email }: { email: string }) {
           {GLOSSARY_NAV.label}
         </Link>
         <Link href="/settings" className="flex items-center gap-3 px-4 py-3 hover:bg-primary-soft hover:no-underline">
-          <AvatarDot>
-            <MyAvatar email={email} size={32} />
-          </AvatarDot>
+          <AvatarDot>{avatar ?? <AccountAvatar email={email} avatarKey={null} size={32} />}</AvatarDot>
           <span className="min-w-0">
             アカウント設定
             <span className="block truncate text-xs text-muted">{email}</span>

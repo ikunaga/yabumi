@@ -69,6 +69,19 @@
 | note | `sns-note` | #059669 | #34d399 | note |
 | Substack | `sns-substack` | #ea580c | #fb923c | SS |
 
+### プロジェクトのアイコンの色（2026-12-30 オーナーの了承）
+
+頭文字の丸（`src/components/projects/project-icon.tsx`）の地と字。番号（projects.icon_color の 0〜5）から色を出すのは `src/lib/projects/icon.ts` の PROJECT_ICON_COLORS だけ。藍（primary）・朱（signal）・SNS の色と紛らわしくないよう、くすんだ和の色にした。ライトは濃い地に白い字、ダークは明るい地に暗い字。字との差は 4.5:1 以上、画面の地・カード・一段下がった面との差は 3:1 以上（数字は docs/architecture.md の 4.87）。
+
+| 色 | トークン（地 / 字） | ライト | ダーク |
+|---|---|---|---|
+| 1 鶯 | `project-1` / `on-project-1` | #5b6b25 / #ffffff | #c9d59c / #1f2610 |
+| 2 小豆 | `project-2` / `on-project-2` | #8a3e31 / #ffffff | #e7b4aa / #2e1410 |
+| 3 鼠 | `project-3` / `on-project-3` | #41566d / #ffffff | #b6c6d8 / #141c25 |
+| 4 黄土 | `project-4` / `on-project-4` | #7a5a22 / #ffffff | #dcc08a / #2a1f0b |
+| 5 葡萄 | `project-5` / `on-project-5` | #743c64 / #ffffff | #d9b0cc / #2a1224 |
+| 6 青磁 | `project-6` / `on-project-6` | #3b6152 / #ffffff | #a9cdbd / #10221b |
+
 ### 字・数字・角丸・影
 
 | 項目 | 値 |

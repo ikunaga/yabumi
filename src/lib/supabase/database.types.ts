@@ -2584,6 +2584,24 @@ export type Database = {
           },
         ]
       }
+      project_icon_fetches: {
+        Row: {
+          created_at: string
+          id: number
+          owner_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: never
+          owner_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          owner_id?: string
+        }
+        Relationships: []
+      }
       project_manual_channels: {
         Row: {
           created_at: string
@@ -4032,6 +4050,10 @@ export type Database = {
         }[]
       }
       reserve_auto_sample: { Args: { p_owner_id: string }; Returns: string }
+      reserve_project_icon_fetch: {
+        Args: { p_now?: string; p_owner_id: string }
+        Returns: string
+      }
       reserve_sns_read: {
         Args: {
           p_budget_usd: number

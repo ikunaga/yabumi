@@ -8,14 +8,14 @@ export const MAX_PROJECT_ICON_BYTES = 200 * 1024;
 export const PROJECT_ICON_COLOR_COUNT = 6;
 
 // 頭文字の丸の色。番号（projects.icon_color、0〜5）から色を出すのはここだけ。
-// 色の値は仮（2026-12-30 PM の指示で、既存のトークンの 4 通りを当てた。4・5 は 0・1 と同じ。surface2 はダークでカードの地と同じに見えるので使わない）。新しいトークンが決まったら、ここだけを差し替える
+// トークンは globals.css の --project-1〜6（2026-12-30 オーナーの了承。docs/design/new_design/README.md の「プロジェクトのアイコンの色」）
 export const PROJECT_ICON_COLORS: readonly { bg: string; fg: string }[] = [
-  { bg: "bg-primary-soft", fg: "text-primary" },
-  { bg: "bg-info-soft", fg: "text-info" },
-  { bg: "bg-success-soft", fg: "text-success" },
-  { bg: "bg-primary", fg: "text-on-primary" },
-  { bg: "bg-primary-soft", fg: "text-primary" },
-  { bg: "bg-info-soft", fg: "text-info" },
+  { bg: "bg-project-1", fg: "text-on-project-1" },
+  { bg: "bg-project-2", fg: "text-on-project-2" },
+  { bg: "bg-project-3", fg: "text-on-project-3" },
+  { bg: "bg-project-4", fg: "text-on-project-4" },
+  { bg: "bg-project-5", fg: "text-on-project-5" },
+  { bg: "bg-project-6", fg: "text-on-project-6" },
 ];
 
 export function isProjectIconColor(v: unknown): v is number {

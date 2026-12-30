@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { AccountAvatarError, removeAccountAvatar, saveAccountAvatar } from "./avatar-store";
 
 // 個人のアカウントの画像を変える・外す（docs/architecture.md の 4.88）。アカウント設定の画面から呼ぶ
+// createClient() は Server Action のとき 2 段階認証を確かめる（6 桁がまだなら /login/mfa へ）。avatar-store は admin で書くので、必ず先に呼ぶ
 
 const FAILED = "画像を保存できませんでした。時間をおいて、もう一度お試しください。";
 

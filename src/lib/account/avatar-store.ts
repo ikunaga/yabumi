@@ -8,6 +8,9 @@ type Db = SupabaseClient<Database>;
 
 // 個人のアカウントの画像（docs/architecture.md の 4.88）。db は利用者のログインのクライアント（本人を決めるのと、RLS で本人の行を読むのに使う）、
 // admin は secret キーのクライアント（ファイルを置く・消す、account_avatars に書く。利用者には select しか grant していない）
+// 2 段階認証: admin で書くので RLS の mfa_required は通らない。呼ぶ側（avatar-actions.ts）は、Server Action の中で
+// createClient()（src/lib/supabase/server.ts）を呼び、6 桁がまだなら /login/mfa へ送って止めてから、ここを呼ぶこと。
+// 読む側（readAccountAvatar・accountAvatarKey）は、ログインのクライアントで読むので mfa_required で止まる
 
 // 利用者に見せる理由つきの失敗
 export class AccountAvatarError extends Error {

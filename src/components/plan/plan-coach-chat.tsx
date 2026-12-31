@@ -1,5 +1,7 @@
 "use client";
 
+import { AiName } from "@/components/ui/ai-name";
+import { Hato } from "@/components/ui/hato";
 import { callAction } from "@/lib/client-errors";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -99,7 +101,7 @@ export function PlanCoachChat({
       {messages.length === 0 && !pending && (
         <div className="flex flex-col items-start gap-3 rounded-lg border border-border bg-surface px-6 py-5 max-sm:px-4">
           <p className="text-[14px] leading-[1.8]">
-            AI が 1 つずつ質問します。答えにあわせて、案を 2〜3 個出します。長所・短所とおすすめの理由も付けます。選ぶか、変えたいところを伝えてください。選んだ案だけが、アカウントの方針に保存されます。
+            AI のふみが 1 つずつ質問します。答えにあわせて、案を 2〜3 個出します。長所・短所とおすすめの理由も付けます。選ぶか、変えたいところを伝えてください。選んだ案だけが、アカウントの方針に保存されます。
           </p>
           <Button disabled={aiBlocked} onClick={() => send({ kind: "start", focus: null })}>相談をはじめる</Button>
         </div>
@@ -112,6 +114,7 @@ export function PlanCoachChat({
               key={m.id}
               message={m}
               isLatest={m.id === lastAssistant?.id}
+              hato={m.id === lastAssistant?.id && !pending}
               disabled={locked}
               onChoice={(c) => send({ kind: "text", text: c })}
               onAdopt={(i, picks) => send({ kind: "adopt", messageId: m.id, optionIndex: i, ...(picks ? { picks } : {}) })}
@@ -130,7 +133,9 @@ export function PlanCoachChat({
           </li>
         )}
         {pending && (
-          <li>
+          <li className="flex items-start gap-2.5">
+            {/* 考えている間は、キャラクター（考える）をここに。返事が届いたら、いちばん新しい返事の横に移る */}
+            <Hato mood="thinking" size={24} className="mt-1.5" />
             <AiThinking kind="chat" variant="chat" note="10〜30 秒ほどかかることがあります" />
           </li>
         )}
@@ -207,6 +212,7 @@ function UserBubble({ message }: { message: Extract<StoredMessage, { role: "user
 function AssistantBubble({
   message,
   isLatest,
+  hato,
   disabled,
   onChoice,
   onAdopt,
@@ -214,6 +220,8 @@ function AssistantBubble({
 }: {
   message: Extract<StoredMessage, { role: "assistant" }>;
   isLatest: boolean;
+  // キャラクターを出すのは、いちばん新しい返事だけ（1 つの画面に 1 か所）
+  hato: boolean;
   disabled: boolean;
   onChoice: (choice: string) => void;
   onAdopt: (index: number, picks?: number[]) => void;
@@ -223,7 +231,7 @@ function AssistantBubble({
   return (
     <li className="flex flex-col gap-3">
       <div className="max-w-[88%] rounded-lg border border-border bg-surface px-4 py-3 max-sm:max-w-full">
-        <p className="mb-1 text-xs font-bold text-primary">AI</p>
+        <AiName hato={hato} />
         <p className="text-[14px] leading-[1.8] whitespace-pre-wrap">{c.message}</p>
       </div>
       {c.proposal && <ProposalCard content={c} disabled={disabled} onAdopt={onAdopt} onRevise={onRevise} />}

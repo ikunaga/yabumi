@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes } from "react";
 
-// 概要の小さな帯（要確認・おすすめ・今日の用語）の「×」。形と大きさをそろえる。
+// 概要の小さな帯（要確認・おすすめ）の「×」。形と大きさをそろえる。
 // 押せる範囲はスマホで 44×44（PC は 32×32）。帯の高さを変えないよう、負の余白で外にはみ出させる
 export function BandCloseButton({ label, className = "", ...rest }: { label: string } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type" | "aria-label" | "children">) {
   return (

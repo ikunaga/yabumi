@@ -2545,7 +2545,7 @@ yabumi のコンセプトは、使って SNS を運用するうちに、マー�
 
 マーケティングの素人が、yabumi を使ううちに用語と考え方が身につくように、4.45 の用語集につなぐ入口を 2 つ置く。どちらも窓で割り込まず、画面の中に小さく出す
 
-- **今日の用語**（概要。いまやることの帯（と GitHub の 1 行）の下の小さな 1 行）: 「今日の用語　ファネル：…　くわしく →　×」。「くわしく」は用語集の詳細ページ（/glossary/<key>）。「×」でその日は出さない
+- **今日の用語**（概要。いまやることの帯（と GitHub の 1 行）の下の小さな 1 行）: 「今日の用語　ファネル：…　くわしく →」。「くわしく」は用語集の詳細ページ（/glossary/<key>）。毎日変わるので「×」は置かない（2026-12-31 オーナーの指示。前は「×」でその日は出さなかった）。出さないときは設定の学びの表示でオフにする
   - 語を選ぶのはアプリ（src/lib/learning/today-term.ts の pickTodayTerm。純粋な関数でテストする）。用語集にある key だけを DB の learning_today_term に渡し、DB は日本時間の日ごとに覚える（今日もう決めていれば、その語を返す。状況が変わっても同じ日は同じ語）
   - 選び方: その人の状況に合う語を、まだ読んでいない語から（設計がまだ → ペルソナ・投稿の柱・トンマナ、短縮リンクを作った → ファネル・コンバージョン、ロードマップがある → KGI・KPI、Instagram をつないだ → SNS ごとの特徴）。なければ、まだ読んでいない語を用語集の順に。全部読んだら、読んだのが古い順
 - **ひとこと**（作業のあと・書いている途中に、その画面の中に 1 行。「×」で消せるが、閉じなくても邪魔にならない）。文は src/lib/learning/tips.ts（用語集とは別。1 つに用語の key を 1 つ。2 文まで）
@@ -2553,7 +2553,7 @@ yabumi のコンセプトは、使って SNS を運用するうちに、マー�
   - 1 日 1 回まで（どの画面でも合わせて）。同じひとことは繰り返さず、全部出したら出したのが古い順。オフなら出さない。決めるのは DB の関数 claim_learning_tip（同じ人の同時の呼び出しは advisory lock で順に並べる）
 - **読んだ記録**: 用語集の詳細ページを開いたら record_learning_term_read。一覧の見出しに「読んだ語 n / 32」、読んだ語のカードに小さな ✓
 - **設定**: お知らせの設定の画面に「学びの表示（今日の用語・ひとこと）」の出す・出さない。初期は出す
-- **DB**（20261103150000_learning）: learning_term_reads（用語 1 つに 1 行）・learning_tip_shows（ひとこと 1 つに 1 行を上書き）、notification_prefs に learning_enabled・learning_term_key・learning_term_on・learning_term_dismissed_on
+- **DB**（20261103150000_learning）: learning_term_reads（用語 1 つに 1 行）・learning_tip_shows（ひとこと 1 つに 1 行を上書き）、notification_prefs に learning_enabled・learning_term_key・learning_term_on・learning_term_dismissed_on（「×」をなくしたので、2026-12-31 からアプリは読み書きしない。列と dismiss_learning_today_term は残っている）
   - RLS は本人の select だけ。表に直接は書けず、書き込みは security definer の関数（auth.uid() で本人、now() と日本時間の日付をサーバーが決める。revoke と authenticated への grant をセット）。利用者が直接変えられるのは learning_enabled だけ（列の grant）
   - key の形は英数字と _ で 64 文字まで。用語とひとことの種類は、1 人 64 までしか増えない
   - 保存期間: 行が人ごとに増え続けないので purge_expired_data には入れず、退会まで（on delete cascade）
@@ -2964,7 +2964,7 @@ yabumi のコンセプトは、使って SNS を運用するうちに、マー�
 | 項目 | 内容 |
 |---|---|
 | 背景 | 配信先が failed のままだと、送り直すか投稿を消すまで「送れなかった投稿」がずっと出ていた（SNS のチェックを外して保存しても、save_post は pending しか消さない） |
-| 画面 | 概要の「● 要確認」の帯の右に ×（「?」は付けない。aria-label「要確認を閉じる」。形と大きさは「おすすめ」「今日の用語」の × とそろえる（src/components/ui/band-close.tsx。押せる範囲はスマホで 44×44、PC で 32×32、色は text-muted）。閉じる通信が失敗しても画面全体はエラーにせず、帯の中に「閉じられませんでした。…」。開いたときのやることの日付は朱にしない（朱は「● 要確認」の印だけ））。押すと、画面に出していた項目を閉じて、帯ごと消す。新しい項目が出たら帯がまた出て、新しい項目だけが並ぶ。投稿の画面の「! 失敗」・送り直し・手で投稿はそのまま。カレンダーの「送れなかった投稿」も閉じたものを数えない（帯と揃える） |
+| 画面 | 概要の「● 要確認」の帯の右に ×（「?」は付けない。aria-label「要確認を閉じる」。形と大きさは「おすすめ」の × とそろえる（src/components/ui/band-close.tsx。押せる範囲はスマホで 44×44、PC で 32×32、色は text-muted）。閉じる通信が失敗しても画面全体はエラーにせず、帯の中に「閉じられませんでした。…」。開いたときのやることの日付は朱にしない（朱は「● 要確認」の印だけ））。押すと、画面に出していた項目を閉じて、帯ごと消す。新しい項目が出たら帯がまた出て、新しい項目だけが並ぶ。投稿の画面の「! 失敗」・送り直し・手で投稿はそのまま。カレンダーの「送れなかった投稿」も閉じたものを数えない（帯と揃える） |
 | 送れなかった投稿 | post_targets.failed_at（失敗した時刻）と attention_closed_at（閉じた時刻）。トリガー post_targets_mark_failed が、failed に変わるたびに failed_at = now()、attention_closed_at = null にする（同じ配信先がまた失敗したら、新しい失敗としてまた出る）。帯とカレンダーは「failed で、X の手で投稿でなく、attention_closed_at is null」で数える。2 列とも利用者には書かせない（列ごとの update の grant に入れない）。BEFORE のトリガーは名前の順（clear_removed_refs → lock_sent → mark_failed → set_updated_at）で、ほかは status と 2 列に触らないので順に左右されない |
 | ほかの 3 種類 | 予約を過ぎた投稿・手で投稿する番・予定日を過ぎたやることは attention_dismissals（項目と、閉じたときの予定時刻 ref_at・予定日 ref_on の組。予定を動かすとまた出る）。本人だけ select（列は project_id・kind・post_id・roadmap_item_id・ref_at・ref_on）。insert・update・delete は grant しない。投稿・やること・プロジェクト・退会で cascade で消える。閉じても、送られれば消え、送れなければ「送れなかった投稿」として新しく出る。手で投稿する番の push のお知らせ・伴走の声かけは変えない |
 | 閉じる | close_attention(project, items)（security definer。authenticated だけ）。items は画面に出していた項目（failed は post_target の id、ほかは kind・id・stamp）で 200 件まで。本人のプロジェクトでなければ 42501。1 件ずつ、本人のプロジェクトのものか・いま要確認か（failed で X の手で投稿でない／予約中で予定時刻が一致して過ぎている／まだのやることで予定日が一致して今日（日本時間）より前。やることは kind で絞らない（帯に出すかは画面の overdueItems が決め、kind が空のものも投稿と推して出すため。推し方を SQL に写すと食い違う））を確かめ、合わないものは黙って飛ばす。時刻は now()。開いてから × を押すまでに新しく出たものは閉じない |

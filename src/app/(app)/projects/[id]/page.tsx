@@ -6,7 +6,7 @@ import { ConsultClosedBanner } from "@/components/ai/consult-closed-banner";
 import { notFound } from "next/navigation";
 import { ChartEmpty, DailyBars } from "@/components/overview/daily-chart";
 import { TodayTermCard } from "@/components/learning/today-term-card";
-import { HomeNow } from "@/components/overview/home-now";
+import { HomeNow, hasNowItems, type HomeNowProps } from "@/components/overview/home-now";
 import { HomeProgress, HomeUpcoming, SnsMenu } from "@/components/overview/home-sections";
 import { loadNewCommentSummary, snsNeedingCommentsReconnect } from "@/lib/sns/comments/queries";
 import { SNS_KEYS, type SnsKey } from "@/lib/sns";
@@ -162,6 +162,33 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
   const activeSns = new Set(snsAccounts.filter((a) => a.status === "active").map((a) => a.sns));
   const brokenSns = SNS_KEYS.filter((k) => snsAccounts.some((a) => a.sns === k && a.status !== "active") && !activeSns.has(k));
 
+  // ① 今することの中身。空のときは、そこにキャラクターを出し、今日の用語のカードには出さない（1 つの画面に 1 か所）
+  const nowProps: HomeNowProps = {
+    projectId: project.id,
+    aiEnabled: aiConfigured(),
+    openFailed: attentionParam === "open",
+    auto: autoBand,
+    failed: attention,
+    overdue,
+    manualDue,
+    overdueTodos: overdueItems(roadmap.items, roadmap.today, roadmap.daily),
+    brokenSns,
+    commentsReconnect,
+    newComments: newComments.total,
+    conceptMissing: stepIndex >= STEPS.length && plan !== null && !isSectionDone("concept", plan.plan.concept),
+    task: {
+      stepIndex,
+      coach,
+      todos,
+      progress: Object.fromEntries(todos.map((t) => [t.id, itemProgress(t, roadmap.daily)])),
+      doneCount: weekCounts.finished,
+      carriedCount: weekCounts.carried,
+      goalReview,
+      cycleMerged: cycleMergedIntoGoal(activeGoal, coach?.cycle?.ended ? coach.cycle.endsOn : null),
+    },
+  };
+  const nowEmpty = !hasNowItems(nowProps);
+
   return (
     <div className="flex flex-col gap-4 max-sm:gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -186,30 +213,7 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
       <AddToHomeBand pushReady={vapidPublicKey() !== null} />
 
       {/* ① 今すること（要確認とタスク。急ぐ順。src/lib/overview/now-order.ts）。カレンダーの「送れなかった投稿」から来たとき（?attention=open）もここ */}
-      <HomeNow
-        projectId={project.id}
-        aiEnabled={aiConfigured()}
-        openFailed={attentionParam === "open"}
-        auto={autoBand}
-        failed={attention}
-        overdue={overdue}
-        manualDue={manualDue}
-        overdueTodos={overdueItems(roadmap.items, roadmap.today, roadmap.daily)}
-        brokenSns={brokenSns}
-        commentsReconnect={commentsReconnect}
-        newComments={newComments.total}
-        conceptMissing={stepIndex >= STEPS.length && plan !== null && !isSectionDone("concept", plan.plan.concept)}
-        task={{
-          stepIndex,
-          coach,
-          todos,
-          progress: Object.fromEntries(todos.map((t) => [t.id, itemProgress(t, roadmap.daily)])),
-          doneCount: weekCounts.finished,
-          carriedCount: weekCounts.carried,
-          goalReview,
-          cycleMerged: cycleMergedIntoGoal(activeGoal, coach?.cycle?.ended ? coach.cycle.endsOn : null),
-        }}
-      />
+      <HomeNow {...nowProps} />
 
       {/* ② 今週の投稿と目標の 1 行（最初のステップの間は出さない。目標の振り返りの間は、届かない見込みを出さない） */}
       {kind !== "step" && (coach || (stepState.planDone && stepIndex >= STEPS.length) || goalLine) && (
@@ -279,7 +283,7 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
         </Panel>
 
         {/* 今日の用語（4.47）。横長の帯はいちばん下に置かない（2026-12-30 オーナーの指摘） */}
-        {todayTerm && <TodayTermCard term={todayTerm} className="max-xl:order-5" />}
+        {todayTerm && <TodayTermCard term={todayTerm} hato={!nowEmpty} className="max-xl:order-5" />}
       </div>
 
     </div>

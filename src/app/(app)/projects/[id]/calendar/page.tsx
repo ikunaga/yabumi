@@ -103,7 +103,7 @@ export default async function CalendarPage(props: PageProps<"/projects/[id]/cale
         navLabel="週の切り替え"
       />
 
-      {done && <SuccessBanner>{done}</SuccessBanner>}
+      {done && <SuccessBanner hato={done === DONE.scheduled ? "happy" : undefined}>{done}</SuccessBanner>}
       {showAutoPostStopped({ enabledEnv: process.env.AUTO_POST_ENABLED, hasPlanned: planned.length > 0 }) && <AutoPostStoppedBanner />}
       {/* 予約したあとの「ひとこと」（4.47。1 日 1 回まで） */}
       {done === DONE.scheduled && <LearningTip trigger="post_scheduled" />}
@@ -355,7 +355,7 @@ async function MonthView({ projectId, productType, base, ym, today, done }: { pr
         navLabel="月の切り替え"
       />
 
-      {done && <SuccessBanner>{done}</SuccessBanner>}
+      {done && <SuccessBanner hato={done === DONE.scheduled ? "happy" : undefined}>{done}</SuccessBanner>}
       {showAutoPostStopped({ enabledEnv: process.env.AUTO_POST_ENABLED, hasPlanned: planned.length > 0 }) && <AutoPostStoppedBanner />}
       {/* 予約したあとの「ひとこと」（4.47。1 日 1 回まで） */}
       {done === DONE.scheduled && <LearningTip trigger="post_scheduled" />}

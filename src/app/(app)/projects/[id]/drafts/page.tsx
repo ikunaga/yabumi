@@ -31,7 +31,7 @@ export default async function DraftsPage(props: PageProps<"/projects/[id]/drafts
       <Card className="overflow-hidden">
         {drafts.length === 0 ? (
           <EmptyState
-            title="下書きはありません"
+            hato="normal" title="下書きはありません"
             description="投稿をつくるで「下書きに保存する」を押すと、ここに並びます。"
             action={<ButtonLink href={`${base}/compose`}>投稿をつくる</ButtonLink>}
           />

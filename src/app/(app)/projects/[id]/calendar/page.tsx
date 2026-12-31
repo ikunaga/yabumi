@@ -26,11 +26,10 @@ import { loadCoachView } from "@/lib/coach/load";
 import { loadTimeTrends } from "@/lib/metrics/time-trends";
 import { createClient } from "@/lib/supabase/server";
 import { ButtonLink } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
 import { LearningTip } from "@/components/learning/learning-tip";
 import { SuccessBanner } from "@/components/ui/feedback";
-import { SnsMark, SnsMarksCompact, StatusMark } from "@/components/ui/marks";
-import { countPostsByDay, listPostsBetween, listUndatedDrafts, postTitle, type PostRow } from "@/lib/posts/queries";
+import { SnsMark, StatusMark } from "@/components/ui/marks";
+import { countPostsByDay, listPostsBetween, postTitle, type PostRow } from "@/lib/posts/queries";
 import { CALENDAR_VIEW_COOKIE, resolveCalendarView } from "@/lib/calendar-view";
 import { getProject } from "@/lib/projects/queries";
 import { addDays, addMonths, dayOfMonth, formatTime, isYm, isYmd, monthGrid, monthOf, startOfYmd, toYmd, weekOf, weekdayLabel, ymOf } from "@/lib/time";
@@ -68,9 +67,8 @@ export default async function CalendarPage(props: PageProps<"/projects/[id]/cale
   // 数字と右の列の「SNS ごと」は、表示している週で数える（下書きと送れなかったは、いつのものでも）。
   // 前は今週なら今月、ほかの週は木曜の月で数え、週の中の予約が数に入らないことがあった（2026-11-13 PMO2 の確かめ）
   const [weekFrom, weekTo] = [startOfYmd(days[0]).toISOString(), startOfYmd(addDays(days[6], 1)).toISOString()];
-  const [posts, undated, { bands, milestones }, stats, upcoming, side, autoRuns] = await Promise.all([
+  const [posts, { bands, milestones }, stats, upcoming, side, autoRuns] = await Promise.all([
     listPostsBetween(project.id, weekFrom, weekTo),
-    listUndatedDrafts(project.id),
     loadCalendarRoadmap(project.id, [days[0]], today, project.product_type),
     loadCalendarStatsBetween(project.id, days[0], addDays(days[6], 1)),
     listUpcoming(project.id),
@@ -158,7 +156,6 @@ export default async function CalendarPage(props: PageProps<"/projects/[id]/cale
           </ol>
 
           <TimeTrendsCard trends={side.trends} />
-          <UndatedDrafts posts={undated} base={base} />
         </div>
         <CalendarSide stats={stats} period="この週" upcoming={upcoming} base={base} week={side.week} />
       </div>
@@ -277,31 +274,6 @@ function Legend({ hasPlanned }: { hasPlanned: boolean }) {
   );
 }
 
-function UndatedDrafts({ posts: undated, base }: { posts: PostRow[]; base: string }) {
-  return (
-    <>
-      {undated.length > 0 && (
-        <Card>
-          <CardHeader title="日付のない下書き" action={`${undated.length} 本`} />
-          <ul>
-            {undated.map((p) => (
-              <li key={p.id} className="border-b border-line last:border-b-0">
-                <Link
-                  href={`${base}/posts/${p.id}`}
-                  className="grid grid-cols-[1fr_auto] items-center gap-3 px-6 py-3 text-[15px] hover:bg-surface2 hover:no-underline max-sm:px-4"
-                >
-                  <span className="truncate">{postTitle(p.body, 40)}</span>
-                  <SnsMarksCompact sns={p.targets.map((t) => t.sns)} />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-    </>
-  );
-}
-
 function MobileComposeButton({ base }: { base: string }) {
   return (
     <div className="md:hidden">
@@ -319,10 +291,9 @@ async function MonthView({ projectId, productType, base, ym, today, done }: { pr
   const grid = monthGrid(ym);
   const [from, to] = [startOfYmd(grid[0]).toISOString(), startOfYmd(addDays(grid[41], 1)).toISOString()];
   const weekStarts = Array.from({ length: grid.length / 7 }, (_, i) => grid[i * 7]);
-  const [posts, counts, undated, { bands: bandMap, milestones }, stats, upcoming, side, autoRuns] = await Promise.all([
+  const [posts, counts, { bands: bandMap, milestones }, stats, upcoming, side, autoRuns] = await Promise.all([
     listPostsBetween(projectId, from, to, MONTH_POST_LIMIT),
     countPostsByDay(projectId, from, to),
-    listUndatedDrafts(projectId),
     loadCalendarRoadmap(projectId, weekStarts, today, productType),
     loadCalendarStats(projectId, ym),
     listUpcoming(projectId),
@@ -400,7 +371,6 @@ async function MonthView({ projectId, productType, base, ym, today, done }: { pr
             <MonthMobile key={ym} days={days} base={base} initial={isThisMonth ? today : `${ym}-01`} bands={bands} today={today} />
           </div>
           <TimeTrendsCard trends={side.trends} />
-          <UndatedDrafts posts={undated} base={base} />
         </div>
         <CalendarSide stats={stats} period={`${month} 月`} upcoming={upcoming} base={base} week={side.week} />
       </div>

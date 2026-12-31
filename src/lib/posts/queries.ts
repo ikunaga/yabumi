@@ -111,19 +111,6 @@ export async function countPostsByDay(projectId: string, fromIso: string, toIso:
   return new Map((data ?? []).map((r) => [r.day, r.posts]));
 }
 
-export async function listUndatedDrafts(projectId: string) {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("posts")
-    .select(POST_SELECT)
-    .eq("project_id", projectId)
-    .is("planned_at", null)
-    .order("updated_at", { ascending: false })
-    .limit(20);
-  if (error) throw error;
-  return (data as RawPost[]).map(normalize);
-}
-
 // 下書きの一覧（まだどこにも送っていない下書き。直した日の新しい順。src/lib/posts/drafts.ts の決め方）
 export const DRAFTS_LIMIT = 200;
 export type DraftRow = { id: string; body: string; plannedAt: string | null; updatedAt: string; sns: SnsKey[]; overrides: (string | null)[]; titles: (string | null)[]; images: number };

@@ -89,6 +89,13 @@ export function formatShort(iso: string): string {
   return `${Number(p.m)}/${Number(p.d)} ${p.hh}:${p.mm}`;
 }
 
+// "10/14 20:00"。今日と年が違う日時は "2027/1/3 11:11"（docs/design/ui-words.md の nenmatagi）
+export function formatShortYear(iso: string, now: Date = new Date()): string {
+  const p = parts(new Date(iso));
+  const short = `${Number(p.m)}/${Number(p.d)} ${p.hh}:${p.mm}`;
+  return p.y === parts(now).y ? short : `${p.y}/${short}`;
+}
+
 // "20:00"
 export function formatTime(iso: string): string {
   const p = parts(new Date(iso));

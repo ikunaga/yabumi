@@ -57,11 +57,12 @@ function TrendBlock({
   unit: string;
   display: (b: { value: number; count: number }) => ReactNode;
 }) {
-  const head = (
+  // best: いちばんの時間帯を見出しの横に出すか（数字がどれも 0 なら出さない）
+  const head = (best: boolean) => (
     <div className="flex flex-col gap-0.5">
       <p className="flex flex-wrap items-baseline gap-x-2 text-[15px]">
         <b>{title}</b>
-        {side.ready && (
+        {best && side.ready && (
           <span className="text-muted">
             {BAND_INFO[side.best].label}（{BAND_INFO[side.best].hours}）
           </span>
@@ -73,7 +74,7 @@ function TrendBlock({
   if (!side.ready) {
     return (
       <div className="flex flex-col gap-1.5">
-        {head}
+        {head(false)}
         <p className="text-[14px] text-faint">まだ判断できる数がありません</p>
         <p className="num text-[13px] text-faint">
           あと {side.need} {unit}ほどで出ます
@@ -81,16 +82,26 @@ function TrendBlock({
       </div>
     );
   }
-  const max = Math.max(...side.bands.map((b) => b.value));
+  // 棒の長さは、出す数字（丸めたあと）で決める。0 回と出る帯に棒を出さない（前は 0.4 回が 0 回と出て、棒がほぼいっぱいに伸びていた。2026-12-31 オーナーのスクショ）
+  const bands = side.bands.map((b) => ({ ...b, shown: Math.round(b.value) }));
+  const max = Math.max(0, ...bands.map((b) => b.shown));
+  if (max === 0) {
+    return (
+      <div className="flex flex-col gap-1.5">
+        {head(false)}
+        <p className="text-[14px] text-faint">見られた数が入ると、時間帯ごとに出ます</p>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-2.5">
-      {head}
+      {head(true)}
       <div className="flex flex-col gap-2 [&>div]:grid-cols-[3rem_1fr_8.5rem] [&>div]:text-[14px]">
-        {side.bands.map((b) => (
+        {bands.map((b) => (
           <BarRow
             key={b.band}
             label={BAND_INFO[b.band].label}
-            value={b.value}
+            value={b.shown}
             max={max}
             barClass={b.band === side.best ? "bg-info" : "bg-info/40"}
             display={<span className="text-[15px]">{display(b)}</span>}

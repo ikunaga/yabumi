@@ -23,6 +23,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { ComposePreview } from "./compose/preview";
 import { useComposer, type ComposerProps } from "./compose/use-composer";
 import { DisclosureBox } from "@/components/ui/disclosure";
+import { ComposeRecentDrafts } from "./compose/compose-recent-drafts";
 
 export type { ComposerInitial } from "./compose/use-composer";
 
@@ -95,6 +96,11 @@ export function PostComposer(props: ComposerProps) {
         setNotesOpen(false);
       }} />;
 
+  // 新しい投稿の ① だけに、直した日の新しい下書き（PC は右の列の上、狭い幅は書く欄の下）
+  const drafts = !postId && composeStep === 1 && (props.recentDrafts?.length ?? 0) > 0 && (
+    <ComposeRecentDrafts projectId={projectId} drafts={props.recentDrafts ?? []} total={props.draftsCount ?? 0} unsaved={c.resetChanges.length > 0} />
+  );
+
   return (
     <>
       {/* 止めている間は画面が読み上げの対象から外れるので、進み具合はここで知らせる */}
@@ -115,11 +121,6 @@ export function PostComposer(props: ComposerProps) {
         )}
         {/* 送った投稿の「送った SNS には送り直さない」は、読むだけの画面の「ほかの SNS にも送る」の横に出す（2026-11-10 PM の指摘） */}
         {postId && !sentAny && props.savedStatus !== "scheduled" && !waitingReview && <span className="text-[15px] text-faint">保存済み</span>}
-        {!postId && (props.draftsCount ?? 0) > 0 && (
-          <ButtonLink variant="secondary" size="sm" href={`/projects/${projectId}/drafts`}>
-            下書きから続ける・<span className="num">{props.draftsCount}</span> 本
-          </ButtonLink>
-        )}
         {steps && (
           <span className="ml-auto flex items-center gap-3">
             <ComposeResetControl c={c} />
@@ -144,7 +145,7 @@ export function PostComposer(props: ComposerProps) {
       ) : steps ? (
         <div ref={stepsTopRef} className="relative flex flex-col gap-4">
           <ComposeDraftBar c={c} />
-          <StepsLayout c={c} wide={wide} start={start} notePicker={notePicker} headingRef={headingRef} />
+          <StepsLayout c={c} wide={wide} start={start} notePicker={notePicker} headingRef={headingRef} drafts={drafts} />
         </div>
       ) : (
         <ComposeSentView
@@ -163,7 +164,7 @@ export function PostComposer(props: ComposerProps) {
 }
 
 // ステップの画面（compose-steps.md の 3.）
-function StepsLayout({ c, wide, start, notePicker, headingRef }: { c: ReturnType<typeof useComposer>; wide: boolean; start: ReactNode; notePicker: ReactNode; headingRef: ReturnType<typeof useComposer>["headingRef"] }) {
+function StepsLayout({ c, wide, start, notePicker, headingRef, drafts }: { c: ReturnType<typeof useComposer>; wide: boolean; start: ReactNode; notePicker: ReactNode; headingRef: ReturnType<typeof useComposer>["headingRef"]; drafts: ReactNode }) {
   const { composeStep, body, chosen } = c;
   const step = COMPOSE_STEPS[composeStep - 1];
   // スマホの下に留めた帯の高さぶん空ける（「次へ」が押せない理由の 1 行が出るときは、その分も）
@@ -203,6 +204,7 @@ function StepsLayout({ c, wide, start, notePicker, headingRef }: { c: ReturnType
               <ComposeStepSend c={c} steps previewBelow={inlinePreview} />
             </div>
           </section>
+          {!wide && drafts}
           {inlinePreview && (
             <div id="compose-preview" className="scroll-mt-4">
               <ComposePreview c={c} />
@@ -217,6 +219,7 @@ function StepsLayout({ c, wide, start, notePicker, headingRef }: { c: ReturnType
         </div>
         {wide && (
           <div className="flex min-w-0 flex-col gap-3">
+            {drafts}
             <ComposePreview c={c} />
           </div>
         )}

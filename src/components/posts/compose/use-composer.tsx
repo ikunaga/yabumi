@@ -1,5 +1,6 @@
 "use client";
 
+import type { RecentDraft } from "./compose-recent-drafts";
 import type { FormatUse } from "../post-format-picker";
 import { callAction } from "@/lib/client-errors";
 import { getReloadSaver, setReloadSaver, type ReloadSaver } from "@/lib/reload-saver";
@@ -90,8 +91,9 @@ export type ComposerProps = {
   savedStatus?: "draft" | "scheduled" | null;
   // 自動の投稿でつくった投稿のとき、その回と回し方（予約済みの投稿の詳細に「どこから来たか」と「この日の投稿を飛ばす」を出す）
   autoRun?: AutoRunOrigin | null;
-  // 新しい投稿のとき、保存した下書きの数（見出しの横に「下書きから続ける（n 件）」を出す）
+  // 新しい投稿のとき、保存した下書きの数と、直した日の新しい数本（① に「下書きから続ける」を出す。compose-recent-drafts.tsx）
   draftsCount?: number;
+  recentDrafts?: RecentDraft[];
   initial: ComposerInitial;
   // つないでいて、送信もできる SNS
   connected: SnsKey[];

@@ -19,7 +19,11 @@ export function CalendarSide({ stats, period, upcoming, base, week }: { stats: C
     <div className="flex min-w-0 flex-col gap-4">
       <WeekSlotsCard week={week} base={base} />
       <Card>
-        <CardHeader title="SNS ごと" action={`${period}の予約と送信済み`} />
+        {/* 見出しは折らずに、数えた範囲は下の行に（幅の狭い右の列で「SNS ご／と」と折れ、横の説明と押し合っていた。2026-12-31 オーナーのスクショ） */}
+        <div className="flex flex-col gap-0.5 px-6 pt-5 pb-2 max-sm:px-4 max-sm:pt-4">
+          <h2 className="text-[18px] font-bold whitespace-nowrap max-sm:text-[16px]">SNS ごと</h2>
+          <p className="text-[13px] text-faint">{period}の予約と送信済みを合わせた本数</p>
+        </div>
         {stats.bySns.length ? (
           <div className="flex flex-col gap-3 px-6 pt-2 pb-5 [&>div]:grid-cols-[5.5rem_1fr_2.5rem] [&>div]:text-[15px]">
             {stats.bySns.map((s) => (

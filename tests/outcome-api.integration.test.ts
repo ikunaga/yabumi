@@ -623,7 +623,7 @@ describe("手で記録した成果との関係（種類ごとにどちらか一�
         {},
         form({ day: today, action: "signup", count: "9" }),
       ),
-    ).toEqual({ error: expect.stringContaining("サーバーから届いています") });
+    ).toEqual({ error: expect.stringContaining("自動で届く設定になっています") });
     const d = await loadOutcomeData(alice, projectId, today);
     expect(d.autoTypes).toEqual(["signup", "subscribe"]);
     const apiSignups = await sum("signup");

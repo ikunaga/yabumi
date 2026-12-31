@@ -23,9 +23,9 @@ export function WithdrawForm() {
           onChange={(e) => setUnderstood(e.target.checked)}
           className="mt-1.5 size-4 accent-[var(--primary)]"
         />
-        上のデータが消え、元に戻せないことを確認しました
+        上のデータが削除され、元に戻せないことを確認しました
       </label>
-      <Field label="パスワード（本人の確認のため）" htmlFor="withdraw-password">
+      <Field label="パスワード" hint="本人の確認に使います。" htmlFor="withdraw-password">
         <Input id="withdraw-password" name="password" type="password" autoComplete="current-password" required />
       </Field>
       <Turnstile resetKey={state} />

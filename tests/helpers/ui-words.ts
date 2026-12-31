@@ -91,6 +91,16 @@ export const UI_WORD_RULES: UiWordRule[] = [
   { id: "kengentsuki", pattern: /権限つきでつな/ },
   // 日時の名札の「編集 12/31」（ボタンの「編集」と同じ字になる。「編集した日」と書く。2026-12-31 ja-copy-reviewer・PM）
   { id: "henshubi", pattern: /(^|\s)編集 (\d|\{…\})/ },
+  // 投稿の「ID」（何のことかわからない。「投稿を開くリンク」か「X で見る ↗」で書く。2026-12-31 ja-copy-reviewer・PM）
+  { id: "postid", pattern: /投稿の ID/ },
+  // SNS から数字を「読んだ」（「取り込んだ」にそろえる。2026-12-31 ja-copy-reviewer・PM）
+  { id: "torikomu", pattern: /から読んだ/ },
+  // 手順の区切りの「›」（› は一覧の行を開く印。「〜を押し、「〜」を選びます」と書く。ui-writing.md の決まり 9。2026-12-31 ja-copy-reviewer・PM）
+  { id: "tejun", pattern: /\S ›\s?「/ },
+  // 「Meta」で SNS をまとめない（Threads・Instagram・Facebook と名前を並べる。2026-12-31 ja-copy-reviewer・PM）
+  { id: "meta", pattern: /Meta の/ },
+  // X の料金の呼び方（「X に払う料金」にそろえる。2026-12-31 ja-copy-reviewer）
+  { id: "xryokin", pattern: /X に払う費用|X に送る料金/ },
   // 端末のメニューの名前を写す「ホーム画面に追加」（かぎかっこ）と「スマホのホーム画面」は使ってよい
   { id: "homegamen", pattern: /(?<!スマホの|「)ホーム画面/ },
   // 窓口・窓辺・窓際は使ってよい
@@ -104,4 +114,4 @@ export const UI_WORD_RULES: UiWordRule[] = [
 ];
 
 // 表にあるが、見つける形を決められない行（確認役が文の意味から見る）
-export const UI_WORD_RULES_WITHOUT_PATTERN = ["unei", "project", "term", "okane", "hazusu", "moji", "tsunageru", "nini", "yakuwari", "komiai", "hinagata", "dnswords", "kuuran", "browser", "imayaru", "kasanaru", "xprofile", "urllink", "honbun", "uketori", "naoru", "nenmatagi", "tanni"];
+export const UI_WORD_RULES_WITHOUT_PATTERN = ["server", "api", "githubapp", "unei", "project", "term", "okane", "hazusu", "moji", "tsunageru", "nini", "yakuwari", "komiai", "hinagata", "dnswords", "kuuran", "browser", "imayaru", "kasanaru", "xprofile", "urllink", "honbun", "uketori", "naoru", "nenmatagi", "tanni"];

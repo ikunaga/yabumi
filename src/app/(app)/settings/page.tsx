@@ -21,12 +21,15 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
   const user = await requireUser();
   const searchParams = await props.searchParams;
   const supabase = await createClient();
-  const [{ count: snsCount }, { count: githubCount }, { data: authUser }, avatarKey] = await Promise.all([
-    supabase.from("social_accounts").select("id", { count: "exact", head: true }).in("sns", ["threads", "instagram", "facebook"]),
+  const [{ data: snsRows }, { count: githubCount }, { data: authUser }, avatarKey] = await Promise.all([
+    supabase.from("social_accounts").select("sns").in("sns", ["x", "threads", "instagram", "facebook"]),
     supabase.from("github_installations").select("installation_id", { count: "exact", head: true }),
     supabase.auth.getUser(),
     myAvatarKey(),
   ]);
+  // 退会の説明は、つないでいる SNS・GitHub の分だけ出す（2026-12-31 ja-copy-reviewer）
+  const connected = new Set((snsRows ?? []).map((r) => r.sns as string));
+  const hasGithub = (githubCount ?? 0) > 0;
   // 2 段階認証（4.84）。運営の画面から送られてきた運営者には、有効にするよう案内する
   // 認証アプリは 2 つまで（なくしたときの予備）。古い順
   const factors = verifiedTotpFactors(authUser.user?.factors).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
@@ -148,22 +151,26 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
             <Card className="overflow-hidden">
               <CardHeader title="退会する" />
               <div className="flex flex-col gap-4 px-6 pt-1 pb-5 text-[14px] leading-7">
-                <p>退会すると、yabumi に保存しているあなたのデータをすべて消します。元に戻せません。</p>
+                <p>退会すると、yabumi に保存しているあなたのデータをすべて削除します。元に戻せません。</p>
                 <ul className="list-disc pl-5">
-                  <li>消えるもの: アカウント・プロジェクト・アカウントの方針・投稿</li>
-                  <li>投稿は、下書き・予約・送信の記録がすべて消えます</li>
-                  <li>AI との会話・SNS につなぐための情報・GitHub のつながりも消えます</li>
-                  <li>X は、X の側でも yabumi を外します。GitHub は、yabumi の GitHub App を外します</li>
+                  <li>削除するのは、yabumi のアカウントと、登録した商品やサービスです。「アカウントの方針」と投稿も削除します</li>
+                  <li>Instagram などの SNS のアカウントは、削除されません</li>
+                  <li>yabumi の下書き・予約・送信済みの投稿を、すべて削除します。予約していた投稿は、送られなくなります</li>
+                  <li>AI との会話と、SNS につなぐための情報も削除します{hasGithub && "。GitHub のつながりも削除します"}</li>
                   <li>
-                    SNS への送信済みの投稿は消しません。消したい投稿があれば、退会の前に、投稿の画面の「SNS から取り消す」を使ってください
+                    SNS に送信済みの投稿は、退会しても SNS に残ります。取り消したい投稿は、退会の前に「送信済みの投稿」から開いてください。「X から取り消す」のように、SNS の名前のボタンを押します
+                    {connected.has("instagram") && "。Instagram の投稿は、Instagram のアプリで取り消してください"}
                   </li>
-                  {(snsCount ?? 0) > 0 && (
+                  {connected.has("x") && <li>X の設定に出ている yabumi は、退会のときに自動で外れます</li>}
+                  {(connected.has("threads") || connected.has("instagram")) && (
                     <li>
-                      Threads・Instagram・Facebook の側から yabumi を外すことは、yabumi からはできません。それぞれのアプリの設定の「ウェブサイトのアクセス許可」（Facebook は「ビジネス統合」）から yabumi を削除してください
+                      Threads と Instagram は、各アプリで yabumi を外してください。アプリの「設定」の「ウェブサイトのアクセス許可」から外せます
                     </li>
                   )}
-                  {(githubCount ?? 0) > 0 && <li>GitHub App を外せなかったときは、GitHub の Settings → Applications から外せます</li>}
-                  <li>AI と SNS の API にかかった費用の記録（会話や投稿の中身は含みません）は、あなたとの紐づけを外して 13 か月残します</li>
+                  {connected.has("facebook") && <li>Facebook も、アプリで yabumi を外してください。アプリの「設定」の「ビジネス統合」から外せます</li>}
+                  {hasGithub && <li>GitHub につないだ yabumi は、退会のときに自動で外れます</li>}
+                  {hasGithub && <li>GitHub に yabumi が残っていたら、「Settings」を開きます。「Applications」から yabumi を外せます</li>}
+                  <li>退会しても、yabumi の運営が払った費用の記録は 13 か月残します。AI や SNS を使ったときの費用です。あなたの名前やメールアドレスとは結びつけません。会話や投稿の中身は残しません</li>
                 </ul>
                 <WithdrawForm />
               </div>

@@ -29,7 +29,7 @@ export const KPIS: Record<KpiKey, KpiDef> = {
   // 手で記録する成果（決定 D34。project_outcomes_daily）。アプリ以外は、買った・予約などをストアのように自動では読めない
   outcomes: {
     label: "成果",
-    meaning: "買ってもらった・申し込み・予約・問い合わせ・来店の数。お店の帳簿や予約の画面を見て、日ごとに入れた分です。自分のサーバーから自動で送った会員登録も入ります。",
+    meaning: "買ってもらった・申し込み・予約・問い合わせ・来店の数。お店の帳簿や予約の画面を見て、日ごとに入れた分です。自分のサイトから自動で送った会員登録も入ります。",
     availability: "partial",
     howToGet: "分析の画面の「成果」で、日ごとに入れると出ます",
   },
@@ -52,7 +52,7 @@ export const KPIS: Record<KpiKey, KpiDef> = {
     term: "impression",
     availability: "connect",
     connectTo: "sns",
-    howToGet: "SNS をつなぐときに、数字を見ることも許可すると出ます。Threads・Instagram・Facebook・X が対象です。note・Substack は手で記録します。X は読むたびに費用がかかるので、月の上限まで読みます",
+    howToGet: "SNS をつなぐときに、数字を見ることも許可すると出ます。Threads・Instagram・Facebook・X が対象です。note・Substack の数字は取り込めないので、自分で記録します。X は読むたびに費用がかかるので、月の上限まで読みます",
   },
   followers: {
     label: "フォロワーの増え方",

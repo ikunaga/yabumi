@@ -102,7 +102,7 @@ describe("認証アプリがあるのに aal1（パスワードだけを知っ�
   });
   it("rpc（security definer の関数も）は 401", async () => {
     expectMfaRequired(await aal1.rpc("ai_budget_status", { p_purpose: "consult" }), "ai_budget_status");
-    expectMfaRequired(await aal1.rpc("dismiss_learning_today_term"), "dismiss_learning_today_term");
+    expectMfaRequired(await aal1.rpc("learning_today_term", { p_term_key: "persona" }), "learning_today_term");
   });
   it("Storage にも上げられない（restrictive のポリシー）", async () => {
     expect(await uploadAs(aal1, aal2.id)).toBe(false);

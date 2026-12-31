@@ -1626,7 +1626,6 @@ export type Database = {
           comment_push: string
           email_mode: string
           learning_enabled: boolean
-          learning_term_dismissed_on: string | null
           learning_term_key: string | null
           learning_term_on: string | null
           push_mode: string
@@ -1641,7 +1640,6 @@ export type Database = {
           comment_push?: string
           email_mode?: string
           learning_enabled?: boolean
-          learning_term_dismissed_on?: string | null
           learning_term_key?: string | null
           learning_term_on?: string | null
           push_mode?: string
@@ -1656,7 +1654,6 @@ export type Database = {
           comment_push?: string
           email_mode?: string
           learning_enabled?: boolean
-          learning_term_dismissed_on?: string | null
           learning_term_key?: string | null
           learning_term_on?: string | null
           push_mode?: string
@@ -3680,7 +3677,6 @@ export type Database = {
         Args: { p_plan_id: string; p_to_draft?: boolean }
         Returns: undefined
       }
-      dismiss_learning_today_term: { Args: never; Returns: undefined }
       due_account_metric_accounts: {
         Args: {
           p_insights: Json

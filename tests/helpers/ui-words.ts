@@ -99,6 +99,8 @@ export const UI_WORD_RULES: UiWordRule[] = [
   { id: "tejun", pattern: /\S ›\s?「/ },
   // 「Meta」で SNS をまとめない（Threads・Instagram・Facebook と名前を並べる。2026-12-31 ja-copy-reviewer・PM）
   { id: "meta", pattern: /Meta の/ },
+  // X の料金の呼び方（「X に払う料金」にそろえる。2026-12-31 ja-copy-reviewer）
+  { id: "xryokin", pattern: /X に払う費用|X に送る料金/ },
   // 端末のメニューの名前を写す「ホーム画面に追加」（かぎかっこ）と「スマホのホーム画面」は使ってよい
   { id: "homegamen", pattern: /(?<!スマホの|「)ホーム画面/ },
   // 窓口・窓辺・窓際は使ってよい
@@ -112,4 +114,4 @@ export const UI_WORD_RULES: UiWordRule[] = [
 ];
 
 // 表にあるが、見つける形を決められない行（確認役が文の意味から見る）
-export const UI_WORD_RULES_WITHOUT_PATTERN = ["server", "api", "unei", "project", "term", "okane", "hazusu", "moji", "tsunageru", "nini", "yakuwari", "komiai", "hinagata", "dnswords", "kuuran", "browser", "imayaru", "kasanaru", "xprofile", "urllink", "honbun", "uketori", "naoru", "nenmatagi", "tanni"];
+export const UI_WORD_RULES_WITHOUT_PATTERN = ["server", "api", "githubapp", "unei", "project", "term", "okane", "hazusu", "moji", "tsunageru", "nini", "yakuwari", "komiai", "hinagata", "dnswords", "kuuran", "browser", "imayaru", "kasanaru", "xprofile", "urllink", "honbun", "uketori", "naoru", "nenmatagi", "tanni"];

@@ -161,16 +161,16 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
                     SNS に送信済みの投稿は、退会しても SNS に残ります。取り消したい投稿は、退会の前に「送信済みの投稿」から開いてください。「X から取り消す」のように、SNS の名前のボタンを押します
                     {connected.has("instagram") && "。Instagram の投稿は、Instagram のアプリで取り消してください"}
                   </li>
-                  {connected.has("x") && <li>X の設定に出ている yabumi も、あわせて外します</li>}
+                  {connected.has("x") && <li>X の設定に出ている yabumi は、退会のときに自動で外れます</li>}
                   {(connected.has("threads") || connected.has("instagram")) && (
                     <li>
-                      Threads と Instagram は、アプリで yabumi を外してください。設定の「ウェブサイトのアクセス許可」で外せます
+                      Threads と Instagram は、各アプリで yabumi を外してください。アプリの「設定」の「ウェブサイトのアクセス許可」から外せます
                     </li>
                   )}
-                  {connected.has("facebook") && <li>Facebook は、設定の「ビジネス統合」で yabumi を外してください</li>}
-                  {hasGithub && <li>GitHub では、yabumi の GitHub App も外します</li>}
-                  {hasGithub && <li>外せなかったときは、GitHub の「Settings」を開きます。「Applications」から外せます</li>}
-                  <li>AI や SNS を使うために、yabumi の運営が払った費用があります。その記録は 13 か月残します。あなたの名前やメールアドレスとは結びつけません。会話や投稿の中身は残しません</li>
+                  {connected.has("facebook") && <li>Facebook も、アプリで yabumi を外してください。アプリの「設定」の「ビジネス統合」から外せます</li>}
+                  {hasGithub && <li>GitHub につないだ yabumi は、退会のときに自動で外れます</li>}
+                  {hasGithub && <li>GitHub に yabumi が残っていたら、「Settings」を開きます。「Applications」から yabumi を外せます</li>}
+                  <li>退会しても、yabumi の運営が払った費用の記録は 13 か月残します。AI や SNS を使ったときの費用です。あなたの名前やメールアドレスとは結びつけません。会話や投稿の中身は残しません</li>
                 </ul>
                 <WithdrawForm />
               </div>

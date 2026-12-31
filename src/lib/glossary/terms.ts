@@ -180,9 +180,9 @@ export const glossary = {
     related: ["newsletter", "ownedMedia"],
   },
   payPerUse: {
-    label: "X に払う費用",
+    label: "X に払う料金",
     summary:
-      `X は、yabumi のようなツールから投稿するとき、1 本ごとにお金がかかります。使った分だけ払う方式です。本文に URL がない投稿は、1 本 約 ${xPostYen(false)} 円です。URL がある投稿は、1 本 約 ${xPostYen(true)} 円です。X に送る料金には、月の上限があります。上限は、1 人ごとと、yabumi を使う人みんなの分があります。上限に達すると、その月は yabumi から X に送れません。X のアプリで、手動で投稿してください。`,
+      `X は、yabumi のようなツールから投稿するとき、1 本ごとにお金がかかります。使った分だけ払う方式です。本文に URL がない投稿は、1 本 約 ${xPostYen(false)} 円です。URL がある投稿は、1 本 約 ${xPostYen(true)} 円です。X に払う料金には、月の上限があります。上限は、1 人ごとと、yabumi を使う人みんなの分があります。上限に達すると、その月は yabumi から X に送れません。X のアプリで、手動で投稿してください。`,
     example: `例: 月 30 本、すべて URL なしなら約 ${xMonthYen(30, false)} 円です。すべて URL ありなら約 ${xMonthYen(30, true)} 円です。`,
     related: ["snsTraits", "shortLink"],
   },

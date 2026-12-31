@@ -45,6 +45,21 @@ export function goalMetricScreenLabel(ref: { metric: GoalMetric | null; action: 
   return ref.sns ? `${SNS[ref.sns].label} の${base}` : base;
 }
 
+// 画面に出す数と単位（「30 件」「20 人」。売上は formatGoalValue が「円」を付ける。2026-12-31 ja-copy-reviewer）
+const GOAL_UNIT: Record<GoalMetric, string> = {
+  posts: " 本",
+  link_clicks: " 回",
+  downloads: " 件",
+  store_page_views: " 回",
+  revenue: "",
+  outcomes: " 件",
+  followers: " 人",
+  views: " 回",
+};
+export function formatGoalValueWithUnit(metric: GoalMetric | null, v: number): string {
+  return formatGoalValue(metric, v) + (metric ? GOAL_UNIT[metric] : "");
+}
+
 export function formatGoalValue(metric: GoalMetric | null, v: number): string {
   const n = Math.round(v * 10) / 10;
   return metric === "revenue" ? `${n.toLocaleString("ja-JP")} 円` : n.toLocaleString("ja-JP");

@@ -499,7 +499,7 @@ export function PlanWizard(p: Props) {
               <fieldset className="flex flex-col gap-2 rounded-md border border-border px-4 py-3">
                 <legend className="px-1 text-[14px] font-bold">X の投稿に、商品のページのリンクを付けますか</legend>
                 <p className="text-xs text-muted">
-                  X は、リンクがあると、<Term k="payPerUse">X に払う料金</Term>が高くなります。
+                  リンクを付けると、<Term k="payPerUse">X に払う料金</Term>が上がります。料金が月の上限に達すると、その月は X に送れません。
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Chip on={xLink === "never" || !canXLink} onClick={() => setXLink("never")}>
@@ -702,7 +702,7 @@ export function PlanWizard(p: Props) {
                 <Estimate label="投稿" value={`約 ${monthly}`} unit="本" />
                 <Estimate label="AI の料金" value={`約 ${aiYen}`} unit="円" />
                 {image && <Estimate label="画像をつくる料金" value={`約 ${imageYen}`} unit="円" />}
-                {targets.x && <Estimate label="X に送る料金" value={`約 ${xYen}`} unit="円" />}
+                {targets.x && <Estimate label="X に払う料金" value={`約 ${xYen}`} unit="円" />}
               </div>
               <p className="num text-xs text-muted">1 本あたり {perPostText}</p>
               {targets.x && <p className="text-xs text-muted">X に送るたびに、X の料金がかかります。</p>}

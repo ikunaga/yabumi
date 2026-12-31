@@ -1,7 +1,7 @@
 // AI と相談の目標の部分（段階 ③。docs/design/goals-model.md の 6.）: 「いまの状況」の目標の文、終えたときの知らせ、アカウント設計の相棒の指示。本物の AI は呼ばない
 import { describe, expect, it } from "vitest";
 import { consultClosedText } from "@/lib/ai/consult-closed";
-import { goalContextLines, goalMetricLabel, goalMetricScreenLabel, type GoalContext } from "@/lib/ai/consult-goals";
+import { formatGoalValueWithUnit, goalContextLines, goalMetricLabel, goalMetricScreenLabel, type GoalContext } from "@/lib/ai/consult-goals";
 import { PLAN_COACH_SYSTEM } from "@/lib/ai/plan-coach-prompt";
 
 const base: GoalContext = { active: null, past: [], candidates: [] };
@@ -84,5 +84,11 @@ describe("画面に出す目標の数字の名前（かっこ書きをしない�
     expect(goalMetricScreenLabel({ metric: "revenue", action: null, sns: null })).toBe("課金の売上");
     expect(goalMetricScreenLabel({ metric: null, action: null, sns: null })).toBe("まだ決めていない");
     expect(goalMetricLabel({ metric: "outcomes", action: "booking", sns: null })).toBe("予約（手で記録）");
+  });
+
+  it("画面の数には単位を付ける", () => {
+    expect(formatGoalValueWithUnit("outcomes", 30)).toBe("30 件");
+    expect(formatGoalValueWithUnit("followers", 20)).toBe("20 人");
+    expect(formatGoalValueWithUnit("revenue", 5000)).toBe("5,000 円");
   });
 });

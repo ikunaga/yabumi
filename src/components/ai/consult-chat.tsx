@@ -20,7 +20,7 @@ import { KPIS } from "@/lib/metrics/kpis";
 import { describeSection } from "@/lib/plan/describe";
 import { formatValue, kpiLabel } from "@/lib/roadmap/schema";
 import { SNS, checkTarget, type SnsKey } from "@/lib/sns";
-import { formatGoalValue, goalMetricScreenLabel } from "@/lib/ai/consult-goals";
+import { formatGoalValueWithUnit, goalMetricScreenLabel } from "@/lib/ai/consult-goals";
 import type { ProposalKind } from "@/lib/ai/consult-schema";
 import { useCloseThread } from "./close-thread";
 import { StyleNotice } from "@/components/posts/style-notice";
@@ -534,8 +534,8 @@ function ActionBodyView({ body: a }: { body: ActionBody }) {
         <div className="flex flex-col gap-1.5">
           <p className="font-bold">{a.goal.statement}</p>
           <p className="text-xs text-muted">
-            {goalMetricScreenLabel({ metric: a.goal.metric, action: a.goal.action, sns: a.goal.sns })}を {formatGoalValue(a.goal.metric, a.goal.target)}、{a.goal.weeks} 週
-            {a.goal.provisional && "（仮の目標）"}
+            {a.goal.weeks} 週で、{goalMetricScreenLabel({ metric: a.goal.metric, action: a.goal.action, sns: a.goal.sns })}を {formatGoalValueWithUnit(a.goal.metric, a.goal.target)}
+            {a.goal.provisional && "。仮の目標です"}
           </p>
           {a.milestones.some((m) => m !== null) && (
             <table className="text-xs">
@@ -546,7 +546,7 @@ function ActionBodyView({ body: a }: { body: ActionBody }) {
                     <th scope="row" className="pr-3 text-left font-normal text-muted">
                       {i * 4 + 1}〜{Math.min((i + 1) * 4, a.goal.weeks)} 週目
                     </th>
-                    <td className="num">{m === null ? "目標なし" : formatGoalValue(a.goal.metric, m)}</td>
+                    <td className="num">{m === null ? "目標なし" : formatGoalValueWithUnit(a.goal.metric, m)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -562,7 +562,7 @@ function ActionBodyView({ body: a }: { body: ActionBody }) {
         <ul className="text-xs">
           {a.kpis.map((k) => (
             <li key={`${k.metric}:${k.action ?? ""}:${k.sns ?? ""}`}>
-              ・{goalMetricScreenLabel(k)}: 1 週に {formatGoalValue(k.metric, k.per_week)}
+              ・{goalMetricScreenLabel(k)}: 1 週に {formatGoalValueWithUnit(k.metric, k.per_week)}
             </li>
           ))}
         </ul>

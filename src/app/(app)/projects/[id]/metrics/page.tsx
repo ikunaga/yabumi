@@ -491,7 +491,7 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
                 aside={`直近 ${days} 日`}
                 help={
                   <HelpTip label="成果の数え方">
-                    買ってもらった・申し込み・予約・問い合わせ・来店の数は、SNS からは読めません。お店の帳簿や予約の画面を見て、日ごとに入れてください。同じ日・同じ種類は上書きされ、0 を入れると消えます。入れていない日は数えません。自分のサイトから自動で送っている種類は、届いた数だけを数えます。その種類の、手で入れた数は数えません。
+                    買ってもらった・申し込み・予約・問い合わせ・来店の数は、SNS からは読めません。お店の帳簿や予約の画面を見て、日ごとに入れてください。同じ日・同じ種類は上書きされ、0 を入れると消えます。入れていない日は数えません。会員登録など、自分のサイトから自動で送っている成果は、届いた数だけを数えます。その種類の、手で入れた数は数えません。
                   </HelpTip>
                 }
               >
@@ -509,10 +509,10 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
             {!showOutcomes && (
               // アプリで成果のカードを出さないときも、会員登録の数を送る画面への入口を置く（キーはその画面でしか作れないため）
               <Panel title="会員登録の数">
-                <p className="text-sm text-muted">会員登録や有料の会員になった数を、自分のサイトから自動で送れます。</p>
+                <p className="text-sm text-muted">会員登録や有料の会員になった数を、自分のサイトから自動で送れます。ホームページの仕組みを、自分で変えられる人向けです。</p>
                 <div className="mt-3">
                   <ButtonLink href={`${base}/outcome-api`} variant="secondary" size="sm">
-                    自分のサイトから自動で送る →
+                    成果を自動で記録する →
                   </ButtonLink>
                 </div>
               </Panel>
@@ -627,7 +627,7 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
                   {kpis.includes("views") && "入れた数は、上の「投稿の見られた数」に加わります。"}
                 </HelpTip>
               }
-              aside="自分で記録"
+              aside="数字は自分で入れます"
             >
               {manual.length ? (
                 <ul>

@@ -1,5 +1,6 @@
 // Threads API の OAuth とトークン（https://developers.facebook.com/docs/threads/get-started）
 // Threads は Instagram・Facebook とは別の Meta アプリ（THREADS_APP_ID / THREADS_APP_SECRET）を使う。
+import { unreachableMessage } from "@/lib/sns/unreachable";
 import { requestedScopes } from "@/lib/sns/comments/scopes";
 
 export const THREADS_AUTHORIZE_URL = "https://threads.com/oauth/authorize";
@@ -46,7 +47,7 @@ async function call<T>(input: string, init?: RequestInit): Promise<T> {
     // 応答にトークンが含まれることはないが、念のためメッセージだけを残す
     const e = json.error ?? {};
     throw new ThreadsApiError(
-      e.message ?? `Threads API の呼び出しに失敗しました（${res.status}）`,
+      e.message ?? unreachableMessage("Threads"),
       res.status,
       e.code,
       Boolean(e.is_transient) || res.status >= 500,

@@ -1,3 +1,4 @@
+import { unreachableMessage } from "@/lib/sns/unreachable";
 import { createHmac } from "node:crypto";
 
 // Facebook ページへの投稿（Facebook Login for Business と Pages API。docs/architecture.md の 4.21）。
@@ -53,7 +54,7 @@ async function call<T>(input: string, init?: RequestInit): Promise<T> {
   if (!res.ok || json.error) {
     const e = json.error ?? {};
     throw new FacebookApiError(
-      e.message ?? `Facebook API の呼び出しに失敗しました（${res.status}）`,
+      e.message ?? unreachableMessage("Facebook"),
       res.status,
       e.code,
       e.error_subcode,

@@ -62,7 +62,9 @@ export function KgiCard({
           <>
             <p className="text-[19px] font-bold">{goal.statement}</p>
             <p className="flex flex-wrap items-center gap-2 text-[15px] text-muted">
-              {metricLabel({ metric, action: goal.action, sns: goal.sns }, productType)}を数えています
+              {metric === "outcomes" && goal.action
+                ? `${metricLabel({ metric, action: goal.action, sns: goal.sns }, productType)}は、自分で記録した数を数えます。`
+                : `${metricLabel({ metric, action: goal.action, sns: goal.sns }, productType)}を数えています`}
               {goal.provisional && <Badge tone="info">仮の目標</Badge>}
             </p>
             {p?.available ? (

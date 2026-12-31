@@ -117,6 +117,7 @@ src の画面の文（2026-11-20、main 5043fb5）から洗い出した。件数
 | meta | Meta の SNS | Threads・Instagram・Facebook と名前を並べる | Instagram などが Meta のものだと知らない人が多い（2026-12-31 ja-copy-reviewer・PM） | `Meta の` | | 決定（2026-12-31 PM） |
 | xryokin | X の API の費用・X に払う費用・X に送る料金 | X に払う料金（運営が払うお金をまとめて言うときは「運営が払った費用」） | 同じものが 3 つの名前に見えた（2026-12-31 ja-copy-reviewer） | `X に払う費用`・`X に送る料金` | | 決定（2026-12-31 ja-copy-reviewer。PM に報告） |
 | githubapp | GitHub App（利用者が読む文） | GitHub につないだ yabumi | 知らない言葉（2026-12-31 ja-copy-reviewer）。GitHub の画面の名前を写す手順は使ってよい | なし（確認役が見る） | | 決定（2026-12-31 ja-copy-reviewer。PM に報告） |
+| sokutsugou | （SNS の混雑・障害で）X につながりませんでした | X 側の都合で、送れませんでした。しばらくしてから、もう一度送ってください | 「つなぐ」はアカウントを登録する意味なので、アカウントが外れたと読まれ、「つなぐ」を押しに行く（2026-12-31 ja-copy-reviewer） | SNS・GitHub の名前のあとの `につながりませんでした` | | 決定（2026-12-31 ja-copy-reviewer。PM に報告） |
 
 ## 3. 表に載せず、確認役が見るもの
 

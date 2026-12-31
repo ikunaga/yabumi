@@ -1,3 +1,4 @@
+import { unreachableMessage } from "@/lib/sns/unreachable";
 import { createHash, randomBytes } from "node:crypto";
 
 // X API v2 の OAuth 2.0（Authorization Code + PKCE）と投稿（docs/architecture.md の 4.13）。
@@ -65,7 +66,7 @@ async function call<T>(input: string, init: RequestInit): Promise<T> {
   if (!res.ok) {
     // 応答にトークンが含まれることはないが、念のためメッセージだけを残す
     const first = json.errors?.[0];
-    const message = json.error_description ?? json.detail ?? first?.detail ?? first?.message ?? json.title ?? `X API の呼び出しに失敗しました（${res.status}）`;
+    const message = json.error_description ?? json.detail ?? first?.detail ?? first?.message ?? json.title ?? unreachableMessage("X");
     throw new XApiError(message, res.status, json.error ?? lastPart(json.type) ?? lastPart(first?.type) ?? first?.title);
   }
   return json;

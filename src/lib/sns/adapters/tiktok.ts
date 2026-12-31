@@ -28,7 +28,7 @@ function toError(e: unknown): never {
     const f = e.status === 429 ? failureOf("rate_limit_exceeded") : e.status >= 500 ? failureOf("internal") : failureOf(e.code);
     throw new SnsPublishError(f.kind, f.message, { cause: e });
   }
-  throw new SnsPublishError("retryable", "TikTok につながりませんでした。少しあとで送り直します。", { cause: e });
+  throw new SnsPublishError("retryable", "TikTok とのやりとりが、途中で切れました。時間をおいて、自動で送り直します。", { cause: e });
 }
 
 export function createTikTokAdapter(deps: TikTokAdapterDeps): SnsAdapter {

@@ -1,3 +1,4 @@
+import { sendUnreachableMessage, unreachableMessage } from "@/lib/sns/unreachable";
 import { consentHash } from "@/lib/sns/tiktok/send-check";
 import {
   fetchMyChannel,
@@ -111,6 +112,7 @@ export function toPublishError(e: unknown): SnsPublishError {
       return new SnsPublishError("auth", `YouTube に動画を上げる許可がありません。${RECONNECT}`, { cause: e });
     }
     if (e.status === 429 || e.status >= 500) return new SnsPublishError("retryable", "YouTube が混み合っています。少しあとで続きから送ります。", { cause: e });
+    if (e.status === 400 && e.message === unreachableMessage("YouTube")) return new SnsPublishError("permanent", sendUnreachableMessage("YouTube"), { cause: e });
     if (e.status === 400) return new SnsPublishError("permanent", `YouTube が動画の情報を受け付けませんでした（${e.message}）。投稿の画面で確認してください。`, { cause: e });
     return new SnsPublishError("permanent", `YouTube に送れませんでした（${e.status}）。`, { cause: e });
   }

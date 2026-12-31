@@ -7,9 +7,9 @@ import { nowBandKind, STEPS } from "@/lib/projects/next-step";
 
 describe("数字の名前と選択肢", () => {
   it("成果は種類を、SNS の数字は SNS を添える。クリックはアプリならストアへのクリック", () => {
-    expect(metricLabel({ metric: "outcomes", action: "booking", sns: null })).toBe("成果（予約）");
-    expect(metricLabel({ metric: "followers", action: null, sns: "instagram" })).toBe("フォロワーの増え方（Instagram）");
-    expect(metricLabel({ metric: "posts", action: null, sns: null })).toBe("投稿した回数（すべての SNS）");
+    expect(metricLabel({ metric: "outcomes", action: "booking", sns: null })).toBe("予約");
+    expect(metricLabel({ metric: "followers", action: null, sns: "instagram" })).toBe("Instagram のフォロワーの増え方");
+    expect(metricLabel({ metric: "posts", action: null, sns: null })).toBe("すべての SNS に投稿した本数");
     expect(metricLabel({ metric: "link_clicks", action: null, sns: null }, "app")).toBe("ストアへのクリック");
     expect(metricLabel({ metric: "link_clicks", action: null, sns: null }, "shop")).toBe("リンク先へのクリック");
     expect(formatMetric("revenue", 12345.6)).toBe("12,346 円");

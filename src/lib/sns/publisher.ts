@@ -336,7 +336,7 @@ async function publishOne(admin: Admin, t: ClaimedTarget, deps: PublisherDeps): 
       if ("over" in reserved) {
         return fail(
           reserved.over === "user"
-            ? `今月の ${label} の自動投稿の上限（1 人 $${userBudget}）に達しました。来月まで自動では送りません。送信の結果から、手動で投稿して記録できます。`
+            ? `${label} に自動で送れる量を、今月は使い切りました。${label} に払う料金の、1 人あたりの月の上限は $${userBudget} です。来月まで自動では送りません。「送信の結果」から、手動で投稿できます。「${label} に手動で投稿する」を押すと、投稿したことを yabumi に残せます。`
             : `yabumi を使う人みんなで、今月の ${label} の上限に達しました。来月 1 日まで、${label} には自動で送られません。この画面から、${label} のアプリで手動で投稿できます。`,
         );
       }

@@ -234,7 +234,7 @@ describe("費用と月の上限", () => {
     const { postId, targetId } = await scheduledPost(`本人の上限 ${randomUUID()}`);
     const [outcome] = await publishDueTargets(admin, deps(adapter, 1000, await postSpent(aliceId)), { postId });
     expect(outcome.result).toBe("failed");
-    expect(outcome.message).toContain("自動投稿の上限");
+    expect(outcome.message).toContain("自動で送れる量を、今月は使い切りました");
     expect(outcome.message).toContain("手動で投稿");
     expect(adapter.publishText).not.toHaveBeenCalled();
     expect(await usageOf(targetId)).toEqual([]);

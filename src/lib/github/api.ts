@@ -1,3 +1,5 @@
+import { unreachableMessage } from "@/lib/sns/unreachable";
+
 // GitHub の REST API（https://docs.github.com/en/rest）。トークンは呼ぶ側が渡す
 
 export const GITHUB_API = "https://api.github.com";
@@ -27,7 +29,7 @@ async function gh<T>(token: string, path: string, init: RequestInit & { accept?:
   });
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { message?: string };
-    throw new GitHubApiError(body.message ?? `GitHub API の呼び出しに失敗しました（${res.status}）`, res.status);
+    throw new GitHubApiError(body.message ?? unreachableMessage("GitHub"), res.status);
   }
   if (accept === "application/vnd.github.raw") return (await res.text()) as T;
   return (await res.json()) as T;

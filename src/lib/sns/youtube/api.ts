@@ -1,5 +1,6 @@
 // YouTube（Google）の API（docs/design/youtube.md）。窓口の URL はここだけに置く。
 // 出典は 2026-11-15 に読み直した公式の資料（OAuth 2.0 の Web サーバーの流れ、YouTube Data API v3 の videos.insert・再開できるアップロード・channels・videos）
+import { unreachableMessage } from "@/lib/sns/unreachable";
 import { createHash, randomBytes } from "node:crypto";
 
 export const GOOGLE_AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -56,7 +57,7 @@ export function authorizeUrl(config: YouTubeConfig, state: string, verifier: str
 
 async function readError(res: Response): Promise<YouTubeApiError> {
   let reason = "";
-  let message = `YouTube の API が ${res.status} を返しました`;
+  let message = unreachableMessage("YouTube");
   try {
     const body = (await res.json()) as {
       error?: string | { message?: string; errors?: { reason?: string }[] };

@@ -37,6 +37,14 @@ export function goalMetricLabel(ref: { metric: GoalMetric | null; action: Outcom
   return ref.sns ? `${base}（${SNS[ref.sns].label}）` : base;
 }
 
+// 画面に出す名前（かっこ書きをしない。「予約（手で記録）」→「予約」、「フォロワーの増え方（X）」→「X のフォロワーの増え方」。
+// AI に渡す文は goalMetricLabel のまま。2026-12-31 PM の判断）
+export function goalMetricScreenLabel(ref: { metric: GoalMetric | null; action: OutcomeAction | null; sns: SnsKey | null }): string {
+  if (!ref.metric) return "まだ決めていない";
+  const base = ref.metric === "outcomes" && ref.action ? OUTCOME_NOUN[ref.action] : ref.metric === "revenue" ? "課金の売上" : METRIC_NAME[ref.metric];
+  return ref.sns ? `${SNS[ref.sns].label} の${base}` : base;
+}
+
 export function formatGoalValue(metric: GoalMetric | null, v: number): string {
   const n = Math.round(v * 10) / 10;
   return metric === "revenue" ? `${n.toLocaleString("ja-JP")} 円` : n.toLocaleString("ja-JP");

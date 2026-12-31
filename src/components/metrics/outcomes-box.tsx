@@ -96,7 +96,7 @@ export function OutcomesBox({
       )}
       <div>
         <ButtonLink href={apiHref} variant="secondary" size="sm">
-          サーバーから自動で送る →
+          自分のサイトから自動で送る →
         </ButtonLink>
       </div>
     </div>
@@ -138,7 +138,7 @@ function AutoRow({ projectId, type, total }: { projectId: string; type: OutcomeA
           });
         }}
       >
-        <p>サーバーから届いた「{name}」の数を、すべて削除します。</p>
+        <p>自動で届いた「{name}」の数を、すべて削除します。</p>
         {type === "signup" ? (
           <>
             <p>届いた数を削除すると、この成果の数を自分で入れられます。</p>
@@ -147,7 +147,7 @@ function AutoRow({ projectId, type, total }: { projectId: string; type: OutcomeA
         ) : (
           <p>削除すると、有料の会員の数は出なくなります。</p>
         )}
-        <p>サーバーから送り続けると、次に届いた分からまた数えます。</p>
+        <p>自動で送り続けると、次に届いた分からまた数えます。</p>
         <p>止めるには、先にキーを使えなくしてください。</p>
       </ConfirmDialog>
     </li>

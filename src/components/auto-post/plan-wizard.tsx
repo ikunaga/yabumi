@@ -499,7 +499,7 @@ export function PlanWizard(p: Props) {
               <fieldset className="flex flex-col gap-2 rounded-md border border-border px-4 py-3">
                 <legend className="px-1 text-[14px] font-bold">X の投稿に、商品のページのリンクを付けますか</legend>
                 <p className="text-xs text-muted">
-                  X は、リンクがあると <Term k="payPerUse">API の料金</Term>が高くなります。
+                  X は、リンクがあると、<Term k="payPerUse">X に払う料金</Term>が高くなります。
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Chip on={xLink === "never" || !canXLink} onClick={() => setXLink("never")}>

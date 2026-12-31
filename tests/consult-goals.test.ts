@@ -1,7 +1,7 @@
 // AI と相談の目標の部分（段階 ③。docs/design/goals-model.md の 6.）: 「いまの状況」の目標の文、終えたときの知らせ、アカウント設計の相棒の指示。本物の AI は呼ばない
 import { describe, expect, it } from "vitest";
 import { consultClosedText } from "@/lib/ai/consult-closed";
-import { goalContextLines, goalMetricLabel, type GoalContext } from "@/lib/ai/consult-goals";
+import { goalContextLines, goalMetricLabel, goalMetricScreenLabel, type GoalContext } from "@/lib/ai/consult-goals";
 import { PLAN_COACH_SYSTEM } from "@/lib/ai/plan-coach-prompt";
 
 const base: GoalContext = { active: null, past: [], candidates: [] };
@@ -74,5 +74,15 @@ describe("アカウント設計の相棒の指示", () => {
     expect(PLAN_COACH_SYSTEM).not.toContain("4 週間で X に 8 回");
     expect(PLAN_COACH_SYSTEM).toContain("決めるのは weekly だけ");
     expect(PLAN_COACH_SYSTEM).toContain("3 か月の目標（KGI）の数字になる");
+  });
+});
+
+describe("画面に出す目標の数字の名前（かっこ書きをしない。2026-12-31 PM の判断）", () => {
+  it("成果は種類の名前だけ、SNS は前に付ける、売上はかっこを外す。AI に渡す名前は変えない", () => {
+    expect(goalMetricScreenLabel({ metric: "outcomes", action: "booking", sns: null })).toBe("予約");
+    expect(goalMetricScreenLabel({ metric: "followers", action: null, sns: "instagram" })).toBe("Instagram のフォロワーの増え方");
+    expect(goalMetricScreenLabel({ metric: "revenue", action: null, sns: null })).toBe("課金の売上");
+    expect(goalMetricScreenLabel({ metric: null, action: null, sns: null })).toBe("まだ決めていない");
+    expect(goalMetricLabel({ metric: "outcomes", action: "booking", sns: null })).toBe("予約（手で記録）");
   });
 });

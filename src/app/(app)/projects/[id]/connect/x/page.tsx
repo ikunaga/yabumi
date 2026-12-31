@@ -54,7 +54,7 @@ export default async function ConnectXPage(props: PageProps<"/projects/[id]/conn
               <h2 className="text-[16px] font-bold">費用と月の上限</h2>
               <ul className="list-disc pl-5">
                 <li>
-                  X は、投稿 1 本ごとに<Term k="payPerUse">API の料金</Term>がかかります。いまは yabumi が払うので、あなたの支払いはありません
+                  X は、投稿 1 本ごとに、<Term k="payPerUse">X に払う料金</Term>がかかります。いまは yabumi が払うので、あなたの支払いはありません
                 </li>
                 <li>
                   1 本 約 {xPostYen(false)} 円かかります。本文に URL があると、約 {xPostYen(true)} 円になります。URL は、X のプロフィールに置くのがおすすめです

@@ -37,7 +37,7 @@ export function toXPublishError(e: unknown, stage: "prepare" | "publish"): SnsPu
       console.warn("[x] API の上限、またはクレジット切れで断られました", e.status, e.code ?? "");
       return new SnsPublishError(
         "permanent",
-        `X の API の利用の上限に達したため、送れませんでした。時間をおいて、もう一度送ってください。${MANUAL}`,
+        `X の側の、送れる数の上限に達しました。そのため、送れませんでした。時間をおいて、もう一度送ってください。${MANUAL}`,
         { cause: e },
       );
     }

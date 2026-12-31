@@ -7,7 +7,8 @@ import { PostNumbersBand } from "@/components/posts/post-numbers-band";
 import { loadPostNumbers } from "@/lib/posts/numbers";
 import { loadTimeTrends } from "@/lib/metrics/time-trends";
 import { timeHintOf } from "@/lib/metrics/time-hint";
-import { connectedAccountNames, connectedAccounts } from "@/lib/posts/queries";
+import { connectedAccountNames, connectedAccounts, listDrafts } from "@/lib/posts/queries";
+import type { RecentDraft } from "@/components/posts/compose/compose-recent-drafts";
 import { projectLinkBase } from "@/lib/links/domains";
 import { getProject } from "@/lib/projects/queries";
 import { loadProfileLinkInfo } from "@/lib/posts/profile-link-info";
@@ -16,10 +17,10 @@ import { canPublish } from "@/lib/sns/adapters";
 import { getPlanHints } from "@/lib/plan/queries";
 import { snsNeedingImageReconnect } from "@/lib/media/queries";
 import { countSelfWrittenPosts, hasVoiceMemo } from "@/lib/plan/voice";
-import { countUnsentDrafts } from "@/lib/posts/drafts";
+import { countUnsentDrafts, draftHeadline } from "@/lib/posts/drafts";
 import { createClient } from "@/lib/supabase/server";
 import { isSnsKey } from "@/lib/sns";
-import { isYmd } from "@/lib/time";
+import { formatShortYear, isYmd } from "@/lib/time";
 
 export const metadata: Metadata = { title: "投稿をつくる" };
 
@@ -34,13 +35,15 @@ export default async function ComposePage(props: PageProps<"/projects/[id]/compo
   const profileLink = await loadProfileLinkInfo(await createClient(), project);
   // 「最初は自分で書く」のすすめに使う（docs/design/voice-from-posts.md の 3.4）
   const db = await createClient();
-  const [selfWrittenPosts, voiceMemo, accountNames, linkBase, draftsCount] = await Promise.all([
+  const [selfWrittenPosts, voiceMemo, accountNames, linkBase, draftsCount, recentDrafts] = await Promise.all([
     countSelfWrittenPosts(db, project.id),
     hasVoiceMemo(db, project.id),
     connectedAccountNames(project.id),
     projectLinkBase(db, project.id),
-    // 下書きの数（見出しの横の「下書きから続ける（n 件）」。2026-11-13 PMO2 の確かめ: Compose を押すと、いつも新しい空の投稿になった）
+    // 下書きの数と、直した日の新しい 3 本（① の「下書きから続ける」。2026-11-13 PMO2 の確かめ: Compose を押すと、いつも新しい空の投稿になった。
+    // 2026-12-31 オーナーの指示で、カレンダーの下にあった「日付のない下書き」をここに移した）
     countUnsentDrafts(db, project.id),
+    loadRecentDrafts(project.id, db),
   ]);
   const item = typeof searchParams.item === "string" && /^[0-9a-f-]{36}$/.test(searchParams.item) ? await loadItem(project.id, searchParams.item) : null;
   const date = isYmd(searchParams.date) ? searchParams.date : (item?.planned_on ?? null);
@@ -55,6 +58,7 @@ export default async function ComposePage(props: PageProps<"/projects/[id]/compo
       projectName={project.name}
       postId={null}
       draftsCount={draftsCount}
+      recentDrafts={recentDrafts}
       connected={connected}
       planHints={planHints}
       needImageReconnect={needImageReconnect}
@@ -81,4 +85,19 @@ async function loadItem(projectId: string, itemId: string) {
   const supabase = await createClient();
   const { data } = await supabase.from("roadmap_items").select("id, title, detail, sns, planned_on").eq("id", itemId).eq("project_id", projectId).maybeSingle();
   return data;
+}
+
+// ① に出す下書き（まだどこにも送っていないもの。直した日の新しい順に 3 本）。読めなくても投稿はつくれるようにする
+const RECENT_DRAFTS = 3;
+async function loadRecentDrafts(projectId: string, db: Awaited<ReturnType<typeof createClient>>): Promise<RecentDraft[]> {
+  try {
+    const drafts = await listDrafts(projectId, db);
+    return drafts.slice(0, RECENT_DRAFTS).map((d) => {
+      const head = draftHeadline({ body: d.body, overrides: d.overrides, titles: d.titles, images: d.images });
+      return { id: d.id, text: head.text, empty: head.empty, sns: d.sns, sendOn: d.plannedAt ? formatShortYear(d.plannedAt) : null, updatedOn: formatShortYear(d.updatedAt) };
+    });
+  } catch (e) {
+    console.error("[compose] 下書き", e instanceof Error ? e.message : e);
+    return [];
+  }
 }

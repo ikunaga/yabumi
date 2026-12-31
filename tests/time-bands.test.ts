@@ -1,5 +1,8 @@
 // 時間帯ごとの傾向（数字の段 4）: 時間帯の分け方、少ない帯を比べないしきい値、「この時間帯にする」で入る日時
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { TimeTrendsCard } from "@/components/calendar/time-trends-card";
 import { bandOfHour, plannedAtFor, summarizeTrends } from "@/lib/metrics/time-bands";
 import { timeHintOf } from "@/lib/metrics/time-hint";
 
@@ -40,6 +43,28 @@ describe("しきい値", () => {
     expect(timeHintOf(summarizeTrends([row("morning", 5, 1, 0), row("night", 5, 2, 0), row("noon", 0, null, 50), row("evening", 0, null, 60)]))).toEqual({ band: "night", kind: "views" });
     expect(timeHintOf(summarizeTrends([row("noon", 0, null, 50), row("evening", 0, null, 60)]))).toEqual({ band: "evening", kind: "clicks" });
     expect(timeHintOf(summarizeTrends([row("noon", 2, 10, 3)]))).toBeNull();
+  });
+
+  it("見られた数がどの帯も 0 回（丸めて）なら、閲覧では出さず、クリックか、なければ出さない", () => {
+    const zero = [row("evening", 40, 0.4, 0), row("night", 84, 0.3, 0)];
+    expect(timeHintOf(summarizeTrends(zero))).toBeNull();
+    expect(timeHintOf(summarizeTrends([...zero, row("noon", 0, null, 50), row("morning", 0, null, 60)]))).toEqual({ band: "morning", kind: "clicks" });
+  });
+});
+
+describe("時間帯の傾向のカード", () => {
+  const trends = (views: ReturnType<typeof row>[]) => summarizeTrends(views);
+  it("0 回と出る帯には棒を出さない", () => {
+    const html = renderToStaticMarkup(createElement(TimeTrendsCard, { trends: trends([row("evening", 40, 0.4, 0), row("night", 84, 3, 0)]) }));
+    expect(html).toContain("width:0%");
+    expect(html).toContain("width:100%");
+  });
+  it("どの帯も 0 回なら、棒も一番の時間帯も出さず「見られた数が入ると、時間帯ごとに出ます」", () => {
+    const html = renderToStaticMarkup(createElement(TimeTrendsCard, { trends: trends([row("evening", 40, 0.4, 0), row("night", 84, 0.3, 0)]) }));
+    expect(html).toContain("見られた数が入ると、時間帯ごとに出ます");
+    expect(html).not.toContain("width:");
+    expect(html).not.toContain("（20〜5 時）");
+    expect(html).not.toContain("（16〜20 時）");
   });
 });
 

@@ -58,7 +58,7 @@ export default async function CommentsPage(props: PageProps<"/projects/[id]/comm
       )}
       {shown.length === 0 ? (
         <Card>
-          <EmptyState title="まだコメントはありません" description="送ってから 7 日までの投稿のコメントを、3 時間ごとに読んで、ここに並べます。" />
+          <EmptyState hato="normal" title="まだコメントはありません" description="送ってから 7 日までの投稿のコメントを、3 時間ごとに読んで、ここに並べます。" />
         </Card>
       ) : (
         shown.map((p) => <PostCommentsCard key={p.targetId} projectId={project.id} p={p} now={now} />)

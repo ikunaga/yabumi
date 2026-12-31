@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { Hato } from "@/components/ui/hato";
 import { isStaleError } from "@/lib/client-errors";
 
 // 画面の読み込みや表示で思わぬエラーが起きたときの表示（error.tsx・global-error.tsx から使う）。
@@ -40,6 +41,7 @@ export function ErrorFallback({
 
   return (
     <div role="alert" className="flex flex-1 flex-col items-center justify-center gap-4 px-5 py-16 text-center">
+      <Hato mood="trouble" size={72} on="bg" />
       <h1 className="font-heading text-2xl font-bold">うまく表示できませんでした</h1>
       <p className="max-w-[480px] text-[14px] leading-7 text-muted">
         一時的な不具合の可能性があります。少し待ってから「もう一度読み込む」を押してください。入力の途中だった内容は、保存していなければ消えていることがあります。

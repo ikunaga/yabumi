@@ -76,6 +76,9 @@
   --on-project-5: #ffffff;
   --project-6: #3b6152;  /* 青磁 */
   --on-project-6: #ffffff;
+  /* キャラクター「伝書鳩」（docs/design/new_design/README.md の「キャラクター」）。体は藍、目と線は置く面の色で抜く。地・カードとの差は 3:1 以上 */
+  --chara-ink: #2c4170;
+  --chara-k: var(--surface);
   /* ホバー。ライトの黒は少し明るく、危険の赤は暗く寄せる */
   --primary-hover: color-mix(in oklch, var(--primary), white 18%);
   --danger-hover: color-mix(in oklch, var(--danger), black 12%);
@@ -142,6 +145,8 @@
     --on-project-5: #2a1224;
     --project-6: #a9cdbd;
     --on-project-6: #10221b;
+    --chara-ink: #aab3cf;
+    --chara-k: var(--surface);
     --primary-hover: color-mix(in oklch, var(--primary), black 14%);
     --danger-hover: color-mix(in oklch, var(--danger), white 14%);
     --subtle-hover: color-mix(in oklch, var(--subtle), white 7%);
@@ -207,6 +212,8 @@
   --on-project-5: #2a1224;
   --project-6: #a9cdbd;
   --on-project-6: #10221b;
+  --chara-ink: #aab3cf;
+  --chara-k: var(--surface);
   --primary-hover: color-mix(in oklch, var(--primary), black 14%);
   --danger-hover: color-mix(in oklch, var(--danger), white 14%);
   --subtle-hover: color-mix(in oklch, var(--subtle), white 7%);
@@ -272,6 +279,8 @@
   --color-on-project-5: var(--on-project-5);
   --color-project-6: var(--project-6);
   --color-on-project-6: var(--on-project-6);
+  --color-chara-ink: var(--chara-ink);
+  --color-chara-k: var(--chara-k);
   --color-scrim: rgb(0 0 0 / 0.45); /* スマホの下から出るシートの後ろを暗くする（ライト・ダーク共通） */
 
   /* 字体: 端末の字（Mac・iPhone はヒラギノ、Windows は游ゴシック・Segoe、Android は Noto）。見出しも本文と同じ字で、太さだけ変える */

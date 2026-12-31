@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Hato } from "@/components/ui/hato";
 import type { ReactNode } from "react";
 import { SkipPlanForm } from "@/components/projects/skip-plan-form";
 import { ButtonLink, NotReadyButton } from "@/components/ui/button";
@@ -78,7 +79,11 @@ export function HomeNow(props: HomeNowProps) {
         {items.length > 0 && <span className="num text-sm font-normal text-muted">{items.length} 件</span>}
       </h2>
       {items.length === 0 ? (
-        <p className="mt-2 text-sm text-muted">今することはありません。</p>
+        // 空のときだけ、キャラクター（喜ぶ）を文の左に。ホームで出すのはここ 1 か所
+        <div className="mt-2 flex items-center gap-3">
+          <Hato mood="happy" size={48} />
+          <p className="text-sm text-muted">今することはありません。</p>
+        </div>
       ) : (
         <>
           <ul className="mt-1">
@@ -157,6 +162,11 @@ const labels = (sns: Iterable<SnsKey>) => {
     .map((k) => SNS[k].label)
     .join("・");
 };
+
+// 「今すること」に行があるか（ホームで、キャラクターを出す場所を 1 か所に決めるのに使う）
+export function hasNowItems(p: HomeNowProps): boolean {
+  return nowItems(p).length > 0;
+}
 
 function nowItems(p: HomeNowProps): NowItem[] {
   const base = `/projects/${p.projectId}`;

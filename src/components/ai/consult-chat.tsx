@@ -4,6 +4,7 @@ import { callAction } from "@/lib/client-errors";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { AiThinking } from "@/components/ui/ai-thinking";
+import { Hato } from "@/components/ui/hato";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { VoiceInputButton } from "@/components/ui/voice-input";
 import { ErrorBanner } from "@/components/ui/feedback";
@@ -217,6 +218,7 @@ export function ConsultChat({
               key={m.id}
               message={m}
               isLatest={m.id === lastAssistant?.id}
+              hato={m.id === lastAssistant?.id && !waiting}
               topic={topic}
               readOnly={closed}
               disabled={locked || closer.pending}
@@ -237,7 +239,9 @@ export function ConsultChat({
           </li>
         )}
         {waiting && (
-          <li>
+          <li className="flex items-start gap-2.5">
+            {/* 考えている間は、キャラクター（考える）をここに。返事が届いたら、いちばん新しい返事の横に移る */}
+            <Hato mood="thinking" size={24} className="mt-1.5" />
             <AiThinking kind="chat" variant="chat" note="10〜30 秒ほどかかります。画面を離れても、返事は作り続けます。" />
           </li>
         )}
@@ -329,6 +333,7 @@ function UserBubble({ message }: { message: Extract<ConsultMessage, { role: "use
 function AssistantBubble({
   message,
   isLatest,
+  hato,
   topic,
   readOnly,
   disabled,
@@ -338,6 +343,8 @@ function AssistantBubble({
 }: {
   message: Extract<ConsultMessage, { role: "assistant" }>;
   isLatest: boolean;
+  // キャラクターを出すのは、いちばん新しい返事だけ（1 つの画面に 1 か所）
+  hato: boolean;
   topic: ConsultTopic | null;
   readOnly: boolean;
   disabled: boolean;
@@ -350,7 +357,10 @@ function AssistantBubble({
   return (
     <li className="flex flex-col gap-3">
       <div className="max-w-[88%] rounded-lg border border-border bg-surface px-4 py-3 max-sm:max-w-full">
-        <p className="mb-1 text-xs font-bold text-primary">AI</p>
+        <p className="mb-1 flex items-center gap-1.5 text-xs font-bold text-primary">
+          {hato && <Hato size={24} />}
+          AI
+        </p>
         <p className="text-[14px] leading-[1.8] whitespace-pre-wrap">{c.message}</p>
       </div>
       {c.proposal && <ProposalCard content={c} isLatest={isLatest} topic={topic} readOnly={readOnly} disabled={disabled} onAdopt={onAdopt} onRevise={onRevise} />}

@@ -162,7 +162,7 @@ export default async function AutoListPage(props: PageProps<"/projects/[id]/auto
         {plans.length === 0 ? (
           <Card>
             <EmptyState
-              title="まだ自動投稿はありません"
+              hato="normal" title="まだ自動投稿はありません"
               description="「何を」「どこに」「どのくらい」を選ぶだけで始められます。"
               action={<ButtonLink href={`${base}/new`}>自動投稿をはじめる</ButtonLink>}
             />

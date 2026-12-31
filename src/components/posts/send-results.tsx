@@ -1,5 +1,6 @@
 "use client";
 
+import { Hato } from "@/components/ui/hato";
 import { callAction } from "@/lib/client-errors";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -52,10 +53,13 @@ export function SendResults({ projectId, postId, results, video = false }: { pro
   const processing = rows.some(({ r }) => isProcessing(r.status));
   const pollEnded = useResultPolling(processing);
   if (rows.length === 0) return null;
+  // 全部の送り先に送れたときだけ、見出しの横にキャラクター（喜ぶ）を出す（手で投稿する SNS が残っているときは出さない）
+  const allSent = rows.every(({ sns, r }) => r.status === "published" && !((isManualSns(sns) || r.quote) && r.manual));
 
   return (
     <section aria-labelledby="send-results-heading" className="overflow-hidden rounded-lg border border-border bg-surface">
-      <h2 id="send-results-heading" className="border-b border-line px-5 py-3 text-[14px] font-bold max-sm:px-4">
+      <h2 id="send-results-heading" className={`flex items-center gap-3 border-b border-line px-5 text-[14px] font-bold max-sm:px-4 ${allSent ? "py-2" : "py-3"}`}>
+        {allSent && <Hato mood="happy" size={48} />}
         送信の結果
       </h2>
       <ul className="divide-y divide-line text-sm">

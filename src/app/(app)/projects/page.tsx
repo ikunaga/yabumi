@@ -57,7 +57,7 @@ export default async function ProjectsPage(props: PageProps<"/projects">) {
         {projects.length === 0 ? (
           <Card className="overflow-hidden">
             <EmptyState
-              title="まだプロジェクトがありません"
+              hato="normal" title="まだプロジェクトがありません"
               description="宣伝したいもの（お店・商品・サービス・作品・アプリなど）ごとに 1 つ作ります。名前だけで始められます。"
               action={
                 <ButtonLink href="/projects/new" className="max-sm:h-13 max-sm:w-full">

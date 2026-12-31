@@ -622,7 +622,6 @@
         "learning_enabled": "学びを出すか",
         "learning_term_key": "今日の用語",
         "learning_term_on": "今日の用語を出した日",
-        "learning_term_dismissed_on": "今日の用語を閉じた日",
         "comment_push": "コメントのスマホの通知",
         "auto_post_push": "自動の投稿のスマホの通知"
       }

@@ -73,7 +73,6 @@ describe("読んだ用語", () => {
     expect((await anonClient().rpc("record_learning_term_read", { p_term_key: "persona" })).error).not.toBeNull();
     expect((await anonClient().rpc("claim_learning_tip", { p_candidates: ["a"] })).error).not.toBeNull();
     expect((await anonClient().rpc("learning_today_term", { p_term_key: "persona" })).error).not.toBeNull();
-    expect((await anonClient().rpc("dismiss_learning_today_term")).error).not.toBeNull();
   });
 });
 
@@ -122,23 +121,21 @@ describe("ひとこと（1 日 1 回まで）", () => {
 });
 
 describe("今日の用語と、学びの設定", () => {
-  it("同じ日は同じ語。閉じたら、その日は出さない", async () => {
+  it("同じ日は同じ語。閉じる関数はない（2026-12-31 に「×」をなくした）", async () => {
     expect((await alice.rpc("learning_today_term", { p_term_key: "kgi" })).data).toBe("kgi");
     // 状況が変わってアプリが別の語を選んでも、今日は kgi のまま
     expect((await alice.rpc("learning_today_term", { p_term_key: "kpi" })).data).toBe("kgi");
-    expect((await alice.rpc("dismiss_learning_today_term")).error).toBeNull();
-    expect((await alice.rpc("learning_today_term", { p_term_key: "kpi" })).data).toBeNull();
-    // 閉じた日はサーバーが決める（日本時間の今日）
-    const { data } = await alice.from("notification_prefs").select("learning_term_dismissed_on, learning_term_key").single();
+    const { data } = await alice.from("notification_prefs").select("learning_term_key, learning_term_on").single();
     expect(data!.learning_term_key).toBe("kgi");
-    expect(data!.learning_term_dismissed_on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(data!.learning_term_on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    // @ts-expect-error 型からも消えた関数
+    expect((await alice.rpc("dismiss_learning_today_term")).error).not.toBeNull();
   });
 
   it("利用者が変えられるのは learning_enabled だけ。他人の設定は変えられない", async () => {
     expect((await alice.from("notification_prefs").update({ learning_enabled: false }).eq("user_id", aliceId)).error).toBeNull();
     expect((await alice.from("notification_prefs").update({ learning_term_key: "kpi" }).eq("user_id", aliceId)).error).not.toBeNull();
     expect((await alice.from("notification_prefs").update({ learning_term_on: "2020-01-01" }).eq("user_id", aliceId)).error).not.toBeNull();
-    expect((await alice.from("notification_prefs").update({ learning_term_dismissed_on: null }).eq("user_id", aliceId)).error).not.toBeNull();
     // bob からは alice の行は見えず、変わらない
     const { data: byBob } = await bob.from("notification_prefs").update({ learning_enabled: true }).eq("user_id", aliceId).select("user_id");
     expect(byBob ?? []).toEqual([]);

@@ -2553,7 +2553,7 @@ yabumi のコンセプトは、使って SNS を運用するうちに、マー�
   - 1 日 1 回まで（どの画面でも合わせて）。同じひとことは繰り返さず、全部出したら出したのが古い順。オフなら出さない。決めるのは DB の関数 claim_learning_tip（同じ人の同時の呼び出しは advisory lock で順に並べる）
 - **読んだ記録**: 用語集の詳細ページを開いたら record_learning_term_read。一覧の見出しに「読んだ語 n / 32」、読んだ語のカードに小さな ✓
 - **設定**: お知らせの設定の画面に「学びの表示（今日の用語・ひとこと）」の出す・出さない。初期は出す
-- **DB**（20261103150000_learning）: learning_term_reads（用語 1 つに 1 行）・learning_tip_shows（ひとこと 1 つに 1 行を上書き）、notification_prefs に learning_enabled・learning_term_key・learning_term_on・learning_term_dismissed_on（「×」をなくしたので、2026-12-31 からアプリは読み書きしない。列と dismiss_learning_today_term は残っている）
+- **DB**（20261103150000_learning）: learning_term_reads（用語 1 つに 1 行）・learning_tip_shows（ひとこと 1 つに 1 行を上書き）、notification_prefs に learning_enabled・learning_term_key・learning_term_on（閉じた日の learning_term_dismissed_on と dismiss_learning_today_term は、「×」をなくしたので 20261231100000_drop_learning_term_dismissed で消した）
   - RLS は本人の select だけ。表に直接は書けず、書き込みは security definer の関数（auth.uid() で本人、now() と日本時間の日付をサーバーが決める。revoke と authenticated への grant をセット）。利用者が直接変えられるのは learning_enabled だけ（列の grant）
   - key の形は英数字と _ で 64 文字まで。用語とひとことの種類は、1 人 64 までしか増えない
   - 保存期間: 行が人ごとに増え続けないので purge_expired_data には入れず、退会まで（on delete cascade）

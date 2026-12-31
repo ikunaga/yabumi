@@ -27,4 +27,9 @@ describe("一覧の 1 行の題", () => {
     expect(draftHeadline({ ...base, body: "", images: 2 })).toEqual({ text: "画像 2 枚・本文なし", empty: true });
     expect(draftHeadline({ ...base, body: "" })).toEqual({ text: "本文なし", empty: true });
   });
+
+  it("URL は題から外す。URL だけなら「URL だけ・本文なし」（2026-12-31 オーナーの指摘「文字がうるさい」）", () => {
+    expect(draftHeadline({ ...base, body: "新しい版を出しました。\nhttps://apps.apple.com/jp/app/id1 #家計簿" })).toEqual({ text: "新しい版を出しました。 #家計簿", empty: false });
+    expect(draftHeadline({ ...base, body: " https://example.com/a \n" })).toEqual({ text: "URL だけ・本文なし", empty: true });
+  });
 });

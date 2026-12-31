@@ -23,7 +23,7 @@ export function TimeTrendsCard({ trends }: { trends: TimeTrends }) {
       <div className="grid grid-cols-2 gap-x-10 gap-y-5 px-6 pb-5 max-md:grid-cols-1 max-sm:px-4">
         <TrendBlock
           title="よく見られる"
-          what="送った時間帯ごとの、1 本あたりの表示"
+          what="送った時間帯ごとの、1 本あたりの見られた数"
           side={trends.views}
           unit="本"
           display={(b) => (
@@ -34,7 +34,7 @@ export function TimeTrendsCard({ trends }: { trends: TimeTrends }) {
         />
         <TrendBlock
           title="クリックされる"
-          what="短縮リンクが押された時間帯ごとの回数（90 日の合計）"
+          what="短縮リンクが押された回数。時間帯ごとの、90 日分の合計"
           side={trends.clicks}
           unit="回"
           display={(b) => <>{b.value.toLocaleString("ja-JP")} 回</>}

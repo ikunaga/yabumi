@@ -16,7 +16,7 @@ import { ProjectIcon, type ProjectIconData } from "./project-icon";
 type Draft = { kind: "image"; blob: Blob; url: string; from: "file" | "appstore" } | { kind: "color"; color: number } | { kind: "remove" };
 
 // プロジェクトの設定のいちばん上の「アイコンと名前」（docs/architecture.md の 4.87）。ふだんはアイコンと名前だけを出し、
-// 「アイコンを変更」を押すと同じ箱の中に開く（2026-12-30 オーナーの了承）。画像を選ぶ・App Store のアイコンを取り込む・頭文字の丸の色・画像を削除して頭文字に戻す。
+// 「アイコンを変更」を押すと同じ箱の中に開く（2026-12-30 オーナーの了承）。画像を選ぶ・App Store のアイコンを取り込む・頭文字の丸の色・画像を削除して名前の 1 文字目に戻す。
 // どれも（削除も）、選んだ形を上のアイコンで見せてから「保存する」で決める
 export function ProjectIconCard({ project, appStore }: { project: ProjectIconData; appStore: boolean }) {
   const router = useRouter();
@@ -96,7 +96,7 @@ export function ProjectIconCard({ project, appStore }: { project: ProjectIconDat
           )}
           <div className="min-w-0 leading-[1.6]">
             <p className="truncate text-[18px] font-bold max-sm:text-[16px]">{project.name}</p>
-            {draft && <p className="text-[13px] text-muted">{draft.kind === "image" && draft.from === "appstore" ? "App Store のアイコンです。まだ保存していません。" : draft.kind === "remove" ? "画像を削除して、頭文字に戻します。まだ保存していません。" : "まだ保存していません。"}</p>}
+            {draft && <p className="text-[13px] text-muted">{draft.kind === "image" && draft.from === "appstore" ? "App Store のアイコンです。まだ保存していません。" : draft.kind === "remove" ? "画像を削除して、名前の 1 文字目に戻します。まだ保存していません。" : "まだ保存していません。"}</p>}
             {saved && !draft && (
               <p role="status" className="text-[13px] font-semibold text-success">
                 {saved}
@@ -137,7 +137,7 @@ export function ProjectIconCard({ project, appStore }: { project: ProjectIconDat
                     setDraft({ kind: "remove" });
                   }}
                 >
-                  画像を削除して頭文字に戻す
+                  画像を削除して名前の 1 文字目に戻す
                 </Button>
               )}
             </div>
@@ -145,7 +145,7 @@ export function ProjectIconCard({ project, appStore }: { project: ProjectIconDat
 
           {!project.icon_key && draft?.kind !== "image" && (
             <fieldset className="flex flex-col gap-2">
-              <legend className="mb-2 text-[14px] font-semibold">頭文字の色</legend>
+              <legend className="mb-2 text-[14px] font-semibold">1 文字目の丸の色</legend>
               <div className="flex flex-wrap gap-2">
                 {PROJECT_ICON_COLORS.map((c, i) => (
                   <label key={i} className="cursor-pointer rounded-full p-0.5 ring-2 ring-transparent has-checked:ring-fg has-focus-visible:outline-2 has-focus-visible:outline-offset-2">

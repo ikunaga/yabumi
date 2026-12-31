@@ -47,7 +47,7 @@ export const KPIS: Record<KpiKey, KpiDef> = {
     availability: "ready",
   },
   views: {
-    label: "投稿の閲覧数",
+    label: "投稿の見られた数",
     meaning: "投稿が画面に表示された回数。どれだけの人の目に届いたかの数字です。",
     term: "impression",
     availability: "connect",
@@ -67,7 +67,7 @@ export const KPIS: Record<KpiKey, KpiDef> = {
     term: "storeListing",
     availability: "connect",
     connectTo: "stores",
-    howToGet: "App Store の閲覧数のレポートを依頼すると出ます。Google Play をつないでも出ます",
+    howToGet: "App Store Connect でレポートを依頼すると、ページの閲覧数が出ます。Google Play をつないでも出ます",
   },
   downloads: {
     label: "ダウンロード",

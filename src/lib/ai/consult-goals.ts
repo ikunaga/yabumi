@@ -28,7 +28,7 @@ const METRIC_NAME: Record<GoalMetric, string> = {
   revenue: "課金（売上）",
   outcomes: "成果",
   followers: "フォロワーの増え方",
-  views: "投稿の閲覧数",
+  views: "投稿の見られた数",
 };
 
 export function goalMetricLabel(ref: { metric: GoalMetric | null; action: OutcomeAction | null; sns: SnsKey | null }): string {
@@ -256,7 +256,7 @@ export function goalRescueLines(args: { metric: GoalMetric | null; daysLeft: num
   const v = (row: RescueFlowRow, metric: GoalMetric | null = null) => (row.total === null ? "数えていない（推測で語らない）" : formatGoalValue(metric, row.total));
   const lines = [
     `届くのに要るペース: 残り ${args.daysLeft} 日で、1 週あたり ${formatGoalValue(args.metric, args.needPerWeek)}（いまは週 ${formatGoalValue(args.metric, args.nowPerWeek)}）`,
-    "直近 4 週の流れ（投稿 → 閲覧 → クリック → 成果。どこが細いかの見当に使う）:",
+    "直近 4 週の流れ。投稿 → 見られた数 → クリック → 成果のどこが細いかの見当に使う:",
     ...args.flow.map((r) => `- ${r.label}: ${v(r)}`),
   ];
   if (args.kpis.length) lines.push("KPI の直近 4 週（実績 / 4 週分の目標）:", ...args.kpis.map((r) => `- ${r.label}: ${v(r)}${r.target != null ? ` / ${formatGoalValue(null, r.target)}` : ""}`));

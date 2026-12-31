@@ -1,17 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { SnsMark } from "@/components/ui/marks";
-import { RowChevron, rowLinkClass } from "@/components/ui/row-link";
-import type { SnsKey } from "@/lib/sns";
+import { DraftRowLink, type DraftView } from "@/components/posts/draft-row";
 
-// 新しい投稿の ① に出す、編集した日の新しい下書き（まだどこにも送っていないもの）。日時の文字はサーバーで作る（年をまたぐときは年を付ける）
-export type RecentDraft = { id: string; text: string; empty: boolean; sns: SnsKey[]; sendOn: string | null; updatedOn: string };
+// 新しい投稿の ① に出す、編集した日の新しい下書き（まだどこにも送っていないもの）。行は下書きの一覧と同じ（draft-row.tsx）
+export type RecentDraft = DraftView;
 
 // 投稿をつくるの「下書きから続ける」（2026-12-31 オーナーの指示: カレンダーの下の「日付のない下書き」を、Compose に移す）。
 // 新しい順に数本だけ出して、押すとその下書きを開く。すべての下書きと、字数・画像などの詳しいことは下書きの一覧（/drafts）で見る。
@@ -27,32 +24,15 @@ export function ComposeRecentDrafts({ projectId, drafts, total, unsaved }: { pro
       <ul className="px-6 max-sm:px-4">
         {drafts.map((d) => (
           <li key={d.id} className="border-t border-line first:border-t-0">
-            <Link
+            <DraftRowLink
+              draft={d}
               href={`${base}/posts/${d.id}`}
               onClick={(e) => {
                 if (!unsaved) return;
                 e.preventDefault();
                 setAsking(`${base}/posts/${d.id}`);
               }}
-              className={`flex items-center gap-2 py-2.5 hover:no-underline ${rowLinkClass}`}
-            >
-              <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className={`truncate text-[15px] ${d.empty ? "text-muted" : "text-fg"}`}>{d.text}</span>
-                <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-                  {d.sns.length > 0 && (
-                    <span className="flex gap-1">
-                      {d.sns.map((s) => (
-                        <SnsMark key={s} sns={s} dotOnly />
-                      ))}
-                    </span>
-                  )}
-                  {/* 下書きの日時は「予定」と書かない（予約と区別がつかない）。予約していないことも添える */}
-                  <span className="num">{d.sendOn ? `送る日 ${d.sendOn}・まだ予約していません` : "送る日は未定"}</span>
-                  <span className="num">編集した日 {d.updatedOn}</span>
-                </span>
-              </span>
-              <RowChevron />
-            </Link>
+            />
           </li>
         ))}
       </ul>

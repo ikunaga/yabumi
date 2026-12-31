@@ -95,7 +95,7 @@ export function ComposeStepSend({ c, steps = false, previewBelow = false }: { c:
             {BAND_INFO[timeHint.band].label}（{BAND_INFO[timeHint.band].hours}）· {BAND_INFO[timeHint.band].at} {nowMain ? "に予約する" : "にする"}
           </button>
           <HelpTip label="時間帯の傾向">
-           直近 90 日の、あなたの投稿の数字です。{timeHint.kind === "views" ? "送った時間帯で分けた、1 本あたりの閲覧数です。" : "短縮リンクが押された時間帯です。"}この時間に送っても、必ず見られるわけではありません。
+           直近 90 日の、あなたの投稿の数字です。{timeHint.kind === "views" ? "送った時間帯で分けた、1 本あたりの見られた数です。" : "短縮リンクが押された時間帯です。"}この時間に送っても、必ず見られるわけではありません。
           </HelpTip>
         </div>
       )}

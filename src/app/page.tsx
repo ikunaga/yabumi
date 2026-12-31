@@ -62,7 +62,7 @@ const features: Feature[] = [
   { name: "compose", title: "まとめて予約", body: "1 つの本文を、選んだ SNS にまとめて予約します。SNS ごとの字数や画像の数は、yabumi が確認します。", shot: { name: "compose", alt: "投稿をつくる画面。下書きと、送り先の SNS ごとの字数と状態" } },
   { name: "calendar", title: "カレンダー", body: "週と月の表示で、予約・送信済み・下書きを一目で。空いている日から投稿をつくれます。", shot: { name: "calendar", alt: "カレンダーの週の表示。予約と送信済みの印" } },
   { name: "notes", title: "ネタ帳と AI のネタ出し", body: "思いついたことを写真 1 枚と一緒に残すと、AI がメモから投稿の案を出します。", shot: { name: "notes", alt: "ネタ帳の画面。まだ使っていないメモの一覧" } },
-  { name: "metrics", title: "数字を AI が読む", body: "見た人の数と、リンクを開いた人の数を、1 つの画面で見られます。数字の読み方と次に試すことを、やさしい言葉で添えます。", shot: { name: "metrics", alt: "分析の画面。投稿の閲覧と、リンク先へのクリックの数字" } },
+  { name: "metrics", title: "数字を AI が読む", body: "見た人の数と、リンクを開いた人の数を、1 つの画面で見られます。数字の読み方と次に試すことを、やさしい言葉で添えます。", shot: { name: "metrics", alt: "分析の画面。投稿の見られた数と、リンク先へのクリックの数字" } },
   { name: "plan", title: "方針を AI と整理", body: "誰に向けて何を発信するかを、AI が質問しながら一緒に整理します。", shot: { name: "plan", alt: "アカウントの方針の画面。項目ごとの決めたこと" } },
   { name: "coach", title: "投稿のペースのお知らせ", body: "週に何本出すかは、AI が案を出します。少ない週は、yabumi からお知らせが届きます。", shot: { name: "coach", alt: "yabumi の「ホーム」。今週のペースと「いまのタスク」が出ます" } },
 ];

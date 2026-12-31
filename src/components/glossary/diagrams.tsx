@@ -17,7 +17,7 @@ function Figure({ title, children, note }: { title: string; children: React.Reac
 
 // マーケティングファネル: じょうごの形で 5 段。各段の横に yabumi で見る数字
 const FUNNEL = [
-  { stage: "知る", metric: "インプレッション（閲覧数）" },
+  { stage: "知る", metric: "見られた数・インプレッション" },
   { stage: "興味を持つ", metric: "いいね・保存（各 SNS の画面）" },
   { stage: "比べる", metric: "短縮リンクのクリック" },
   { stage: "行動する", metric: "成果（予約・購入・ダウンロード）" },

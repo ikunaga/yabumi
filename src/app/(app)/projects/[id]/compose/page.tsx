@@ -17,10 +17,11 @@ import { canPublish } from "@/lib/sns/adapters";
 import { getPlanHints } from "@/lib/plan/queries";
 import { snsNeedingImageReconnect } from "@/lib/media/queries";
 import { countSelfWrittenPosts, hasVoiceMemo } from "@/lib/plan/voice";
-import { countUnsentDrafts, draftHeadline } from "@/lib/posts/drafts";
+import { countUnsentDrafts } from "@/lib/posts/drafts";
+import { toDraftViews } from "@/lib/posts/draft-rows";
 import { createClient } from "@/lib/supabase/server";
 import { isSnsKey } from "@/lib/sns";
-import { formatShortYear, isYmd } from "@/lib/time";
+import { isYmd } from "@/lib/time";
 
 export const metadata: Metadata = { title: "投稿をつくる" };
 
@@ -91,11 +92,7 @@ async function loadItem(projectId: string, itemId: string) {
 const RECENT_DRAFTS = 3;
 async function loadRecentDrafts(projectId: string, db: Awaited<ReturnType<typeof createClient>>): Promise<RecentDraft[]> {
   try {
-    const drafts = await listDrafts(projectId, db);
-    return drafts.slice(0, RECENT_DRAFTS).map((d) => {
-      const head = draftHeadline({ body: d.body, overrides: d.overrides, titles: d.titles, images: d.images });
-      return { id: d.id, text: head.text, empty: head.empty, sns: d.sns, sendOn: d.plannedAt ? formatShortYear(d.plannedAt) : null, updatedOn: formatShortYear(d.updatedAt) };
-    });
+    return await toDraftViews((await listDrafts(projectId, db)).slice(0, RECENT_DRAFTS));
   } catch (e) {
     console.error("[compose] 下書き", e instanceof Error ? e.message : e);
     return [];

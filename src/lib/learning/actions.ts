@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { glossary, isGlossaryKey } from "@/lib/glossary/terms";
-import { isUuid } from "@/lib/uuid";
 import { createClient } from "@/lib/supabase/server";
 import { isTipTrigger, tipByKey, TIPS } from "./tips";
 
@@ -42,14 +41,4 @@ export async function recordTermRead(key: unknown): Promise<void> {
   }
   // 入口と分類のページの「読んだ」の印を新しくする（4.49。/glossary の下を全部）
   revalidatePath("/glossary", "layout");
-}
-
-// 今日の用語を閉じる（その日は出さない）。ログインしていなければ何もしない（L4: 画面のキャッシュを消す前に確かめる）
-export async function dismissTodayTerm(projectId: string): Promise<void> {
-  const supabase = await createClient();
-  const { data: claims } = await supabase.auth.getClaims();
-  if (!claims?.claims?.sub) return;
-  const { error } = await supabase.rpc("dismiss_learning_today_term");
-  if (error) console.error("[dismissTodayTerm]", error.message);
-  if (typeof projectId === "string" && isUuid(projectId)) revalidatePath(`/projects/${projectId}`);
 }

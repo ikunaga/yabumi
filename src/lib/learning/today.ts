@@ -21,11 +21,11 @@ function toTodayTerm(key: GlossaryKey): TodayTerm {
 
 const isKey = (k: string | null | undefined): k is GlossaryKey => typeof k === "string" && isGlossaryKey(k);
 
-// 概要の「今日の用語」（4.47）。学びの表示がオフ・今日閉じた・用語集が空なら null。
+// 概要の「今日の用語」（4.47）。学びの表示がオフ・用語集が空なら null。
 // 語はアプリが選び（pickTodayTerm。用語集にある key だけ）、DB（learning_today_term）が日ごとに覚える。今日もう決めていれば、その語を返す
 export async function loadTodayTerm(db: Db, signals: LearningSignals, today: string): Promise<TodayTerm | null> {
-  const { data: prefs } = await db.from("notification_prefs").select("learning_enabled, learning_term_key, learning_term_on, learning_term_dismissed_on").maybeSingle();
-  if (prefs && (!prefs.learning_enabled || prefs.learning_term_dismissed_on === today)) return null;
+  const { data: prefs } = await db.from("notification_prefs").select("learning_enabled, learning_term_key, learning_term_on").maybeSingle();
+  if (prefs && !prefs.learning_enabled) return null;
   if (prefs?.learning_term_on === today && isKey(prefs.learning_term_key)) return toTodayTerm(prefs.learning_term_key);
 
   const { data: reads, error } = await db.from("learning_term_reads").select("term_key, last_read_at");

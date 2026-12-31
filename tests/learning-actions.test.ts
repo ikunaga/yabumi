@@ -1,4 +1,4 @@
-// 学びの記録の server action（src/lib/learning/actions.ts）: ログインを確かめてから進むこと（セキュリティ確認 2026-11-03 の L3・L4）と、
+// 学びの記録の server action（src/lib/learning/actions.ts）: ログインを確かめてから進むこと（セキュリティ確認 2026-11-03 の L3）と、
 // 用語集の詳細ページを描くだけでは「読んだ」を記録しないこと（L3）
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -13,28 +13,12 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ rpc, auth: { getClaims: async () => ({ data: sub ? { claims: { sub } } : null }) } }),
 }));
 
-const { dismissTodayTerm, recordTermRead } = await import("@/lib/learning/actions");
-const PROJECT = "11111111-1111-4111-8111-111111111111";
+const { recordTermRead } = await import("@/lib/learning/actions");
 
 beforeEach(() => {
   rpc.mockClear();
   revalidatePath.mockClear();
   sub = null;
-});
-
-describe("dismissTodayTerm（L4）", () => {
-  it("ログインしていなければ、DB も画面のキャッシュも触らない", async () => {
-    await dismissTodayTerm(PROJECT);
-    expect(rpc).not.toHaveBeenCalled();
-    expect(revalidatePath).not.toHaveBeenCalled();
-  });
-
-  it("ログインしていれば閉じて、その画面を描き直す", async () => {
-    sub = "u1";
-    await dismissTodayTerm(PROJECT);
-    expect(rpc).toHaveBeenCalledWith("dismiss_learning_today_term");
-    expect(revalidatePath).toHaveBeenCalledWith(`/projects/${PROJECT}`);
-  });
 });
 
 describe("recordTermRead（L3）", () => {

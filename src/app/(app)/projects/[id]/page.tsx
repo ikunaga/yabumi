@@ -225,7 +225,7 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
 
       {/* 数字の下の 2 段（xl から 2 列。左 1.62 : 右 1）。量で高さが変わる区分は、高さの近いものと同じ段に置き、段ごとに高さをそろえる（2026-12-30 オーナーの指摘）。
           1 段め: 推移のグラフ（高さは一定）と、これから（予約は 3 本まで）。2 段め: SNS ごとのクリック（5 つをこえたら 2 列に並べる）と、今日の用語。
-          今日の用語が出ないとき・閉じたときは、SNS ごとのクリックが 2 段めの幅いっぱいに広がる（last:col-span-2。DOM の最後に置く）。
+          今日の用語が出ないとき（学びの表示がオフ）は、SNS ごとのクリックが 2 段めの幅いっぱいに広がる（last:col-span-2。DOM の最後に置く）。
           xl より狭いときは 1 列で、前と同じ順（グラフ・SNS ごとのクリック・いちばんクリックされた投稿・これから・今日の用語） */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 max-sm:gap-4 xl:grid-cols-[minmax(0,1.62fr)_minmax(0,1fr)]">
         <Panel
@@ -279,7 +279,7 @@ export default async function ProjectPage(props: PageProps<"/projects/[id]">) {
         </Panel>
 
         {/* 今日の用語（4.47）。横長の帯はいちばん下に置かない（2026-12-30 オーナーの指摘） */}
-        {todayTerm && <TodayTermCard projectId={project.id} term={todayTerm} className="max-xl:order-5" />}
+        {todayTerm && <TodayTermCard term={todayTerm} className="max-xl:order-5" />}
       </div>
 
     </div>

@@ -78,8 +78,8 @@ describe("SNS ごとに数える（2026-10-12 の不具合: Instagram に送っ�
   });
 
   it("画面の名前と選択肢の値", () => {
-    expect(kpiLabel("posts", "instagram")).toBe("投稿した回数（Instagram）");
-    expect(kpiLabel("posts", null)).toBe("投稿した回数（すべての SNS）");
+    expect(kpiLabel("posts", "instagram")).toBe("Instagram に投稿した本数");
+    expect(kpiLabel("posts", null)).toBe("すべての SNS に投稿した本数");
     // 決定 D34 で、アプリ以外にも合う名前に（アプリの画面では clickLabel で「ストアへのクリック」）
     expect(kpiLabel("link_clicks", null)).toBe("リンク先へのクリック");
     expect(kpiChoiceValue("posts", "x")).toBe("posts:x");

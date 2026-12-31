@@ -276,10 +276,6 @@
   "投稿の本文の{…}の URL を短縮リンクにして送ると、どの投稿からクリックされたかが並びます。": [
    "long"
   ],
-  "note と Substack は数字を自動で読めないので、それぞれの画面で見た数字を入れてください（投稿して数日たってからが目安）。 {…}": [
-   "long",
-   "paren"
-  ],
   "DL {…}（Google Play が数えた）": [
    "paren"
   ],
@@ -2053,9 +2049,6 @@
   ]
  },
  "src/lib/github/api.ts": {
-  "GitHub API の呼び出しに失敗しました（{…}）": [
-   "paren"
-  ],
   "GitHub App のインストールを外せませんでした（{…}）": [
    "paren"
   ]
@@ -2308,9 +2301,6 @@
   ]
  },
  "src/lib/goals/view.ts": {
-  "成果（{…}）": [
-   "paren"
-  ],
   "（アプリのときだけ数えます）": [
    "paren"
   ]
@@ -2696,11 +2686,6 @@
    "paren"
   ]
  },
- "src/lib/sns/facebook/api.ts": {
-  "Facebook API の呼び出しに失敗しました（{…}）": [
-   "paren"
-  ]
- },
  "src/lib/sns/facebook/config.ts": {
   "環境変数 META_APP_ID / META_APP_SECRET / FACEBOOK_LOGIN_CONFIG_ID が設定されていません。": [
    "long"
@@ -2716,11 +2701,6 @@
  },
  "src/lib/sns/insights/index.ts": {
   "数字を読めませんでした（{…}）": [
-   "paren"
-  ]
- },
- "src/lib/sns/instagram/api.ts": {
-  "Instagram API の呼び出しに失敗しました（{…}）": [
    "paren"
   ]
  },
@@ -2745,15 +2725,6 @@
  },
  "src/lib/sns/publisher.ts": {
   "{…} 側の準備（画像・動画の処理）に時間がかかっています。最初から送り直します。": [
-   "paren"
-  ],
-  "今月の {…} の自動投稿の上限（1 人 ${…}）に達しました。来月まで自動では送りません。送信の結果から、手動で投稿して記録できます。": [
-   "kiroku",
-   "paren"
-  ]
- },
- "src/lib/sns/threads/api.ts": {
-  "Threads API の呼び出しに失敗しました（{…}）": [
    "paren"
   ]
  },
@@ -2807,11 +2778,6 @@
   ],
   "TikTok のタイトルか説明が、同意したあとに変わっていたので、送りませんでした。投稿の画面で確認してから、もう一度送ってください。": [
    "long"
-  ]
- },
- "src/lib/sns/x/api.ts": {
-  "X API の呼び出しに失敗しました（{…}）": [
-   "paren"
   ]
  },
  "src/lib/sns/x/config.ts": {

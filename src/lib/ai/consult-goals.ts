@@ -19,7 +19,7 @@ import { SNS, SNS_KEYS, type SnsKey } from "@/lib/sns";
 // 案の形の確かめと、「いまの状況」に書く目標の文。画面とサーバーの両方から読むので、サーバー専用のものを import しない
 
 // ===== 名前 =====
-const OUTCOME_NOUN: Record<OutcomeAction, string> = { purchase: "購入", signup: "申し込み・登録", booking: "予約", inquiry: "問い合わせ", visit: "来店" };
+export const OUTCOME_NOUN: Record<OutcomeAction, string> = { purchase: "購入", signup: "申し込み・登録", booking: "予約", inquiry: "問い合わせ", visit: "来店" };
 const METRIC_NAME: Record<GoalMetric, string> = {
   posts: "投稿した回数",
   link_clicks: "リンク先へのクリック",

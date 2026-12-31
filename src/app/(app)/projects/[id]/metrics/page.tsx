@@ -623,7 +623,7 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
               title="note・Substack の数字"
               help={
                 <HelpTip label="自分で記録する理由">
-                  note と Substack は数字を自動で読めないので、それぞれの画面で見た数字を入れてください（投稿して数日たってからが目安）。
+                  note と Substack の数字は、自動では取り込めません。note や Substack の画面で見た数字を、ここに入れてください。投稿して数日たってから入れるのが目安です。
                   {kpis.includes("views") && "入れた数は、上の「投稿の見られた数」に加わります。"}
                 </HelpTip>
               }

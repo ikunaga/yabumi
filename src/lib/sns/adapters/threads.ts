@@ -1,3 +1,4 @@
+import { sendUnreachableMessage, unreachableMessage } from "@/lib/sns/unreachable";
 import {
   createCarouselContainer,
   createImageContainer,
@@ -30,6 +31,8 @@ export function toPublishError(e: unknown, stage: "prepare" | "publish"): SnsPub
     if (e.transient) {
       return new SnsPublishError("retryable", "Threads 側で一時的なエラーが起きました。時間をおいて送り直します。", { cause: e });
     }
+    // 理由が返ってこなかったとき（混雑・障害など）は、何が起きたかとどうすればよいかだけを出す
+    if (e.message === unreachableMessage("Threads")) return new SnsPublishError("permanent", sendUnreachableMessage("Threads"), { cause: e });
     return new SnsPublishError("permanent", `Threads に送れませんでした（${e.message}）`, { cause: e });
   }
   // fetch 自体の失敗（通信エラー）
@@ -40,7 +43,7 @@ export function toPublishError(e: unknown, stage: "prepare" | "publish"): SnsPub
       { cause: e },
     );
   }
-  return new SnsPublishError("retryable", "Threads につながりませんでした。時間をおいて送り直します。", { cause: e });
+  return new SnsPublishError("retryable", "Threads とのやりとりが、途中で切れました。時間をおいて、自動で送り直します。", { cause: e });
 }
 
 type Options = { sleep?: (ms: number) => Promise<void>; pollIntervalMs?: number; maxPolls?: number; maxImagePolls?: number };

@@ -1,3 +1,4 @@
+import { sendUnreachableMessage, unreachableMessage } from "@/lib/sns/unreachable";
 import {
   appendVideoChunk,
   createPost,
@@ -18,7 +19,7 @@ import { xPostCostUsd, xPostOperation } from "@/lib/sns/x/pricing";
 import { SnsPublishError, type PrepareState, type SnsAdapter } from "./types";
 
 const RECONNECT = "プロジェクトの設定の「つないだ SNS」からつなぎ直してください。";
-const MANUAL = "「送信の結果」から、手動で投稿することもできます。投稿したことは、yabumi に残せます。";
+const MANUAL = "「送信の結果」から、手動で投稿することもできます。「X に手動で投稿する」を押すと、投稿したことを yabumi に残せます。";
 
 // X の上限・クレジット切れを表す problem の種類
 const CAP_CODES = new Set(["UsageCapExceeded", "CreditsDepleted", "client-not-enrolled", "ClientForbidden"]);
@@ -58,6 +59,8 @@ export function toXPublishError(e: unknown, stage: "prepare" | "publish"): SnsPu
     if (e.status === 403 && /duplicate/i.test(e.message)) {
       return new SnsPublishError("permanent", "X は同じ文面の投稿を続けて受け付けません。文面を変えてください。", { cause: e });
     }
+    // 理由が返ってこなかったとき（混雑・障害など）は、何が起きたかとどうすればよいかだけを出す
+    if (e.message === unreachableMessage("X")) return new SnsPublishError("permanent", sendUnreachableMessage("X"), { cause: e });
     return new SnsPublishError("permanent", `X に送れませんでした（${e.message}）`, { cause: e });
   }
   if (stage === "publish") {
@@ -67,7 +70,7 @@ export function toXPublishError(e: unknown, stage: "prepare" | "publish"): SnsPu
       { cause: e },
     );
   }
-  return new SnsPublishError("retryable", "X につながりませんでした。時間をおいて送り直します。", { cause: e });
+  return new SnsPublishError("retryable", "X とのやりとりが、途中で切れました。時間をおいて、自動で送り直します。", { cause: e });
 }
 
 // 使われないリフレッシュトークンが古くならないよう、最後の取り直しから 30 日で取り直す

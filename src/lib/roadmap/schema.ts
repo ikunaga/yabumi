@@ -100,9 +100,9 @@ function sumBetween(daily: DailyTotal[], kpi: "posts" | "link_clicks", from: str
     .reduce((n, d) => n + (kpi === "posts" && sns ? (d.postsBySns?.[sns] ?? 0) : d[kpi]), 0);
 }
 
-// 数字の名前。投稿した回数は数える SNS を添える（null は「すべての SNS」）
+// 数字の名前。投稿した回数は数える SNS を前に付ける（null は「すべての SNS」）。かっこ書きをしない（goals/view.ts の metricLabel とそろえる。2026-12-31 PM の判断）
 export function kpiLabel(kpi: KpiKey, sns: SnsKey | null | undefined): string {
-  return kpi === "posts" ? `${KPIS.posts.label}（${sns ? SNS[sns].label : "すべての SNS"}）` : KPIS[kpi].label;
+  return kpi === "posts" ? `${sns ? SNS[sns].label : "すべての SNS"} に投稿した本数` : KPIS[kpi].label;
 }
 
 // タスクに数える投稿（DB の roadmap_item_progress）。published・scheduled は、その週の投稿と結びついた投稿を重ならないように数えたもの。

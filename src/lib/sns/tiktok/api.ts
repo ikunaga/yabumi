@@ -1,3 +1,5 @@
+import { unreachableMessage } from "@/lib/sns/unreachable";
+
 // TikTok の API（docs/design/tiktok.md）。窓口の URL はここだけに置く。
 // トークンの取得・取り直し・取り消し、ユーザー情報の窓口は、2026-11-14 に PM が公式の資料で確かめた
 // （doc/oauth-get-a-user-access-token・oauth-user-access-token-management・oauth-revoke・user info）。
@@ -73,7 +75,7 @@ async function call(path: string, init: RequestInit): Promise<Record<string, unk
   const code = typeof err === "string" ? err : err && typeof err === "object" ? String((err as { code?: unknown }).code ?? "") : "";
   if (!res.ok || (code && code !== "ok")) {
     const message = typeof body.error_description === "string" ? body.error_description : err && typeof err === "object" ? String((err as { message?: unknown }).message ?? "") : "";
-    throw new TikTokApiError(res.status, code, message || `TikTok の API が ${res.status} を返しました`);
+    throw new TikTokApiError(res.status, code, message || unreachableMessage("TikTok"));
   }
   return body;
 }

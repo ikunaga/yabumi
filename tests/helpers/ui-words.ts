@@ -101,6 +101,8 @@ export const UI_WORD_RULES: UiWordRule[] = [
   { id: "meta", pattern: /Meta の/ },
   // X の料金の呼び方（「X に払う料金」にそろえる。2026-12-31 ja-copy-reviewer）
   { id: "xryokin", pattern: /X に払う費用|X に送る料金/ },
+  // SNS の混雑・障害を「X につながりませんでした」と書かない（アカウントが外れたと読まれる。2026-12-31 ja-copy-reviewer）
+  { id: "sokutsugou", pattern: /(X|Threads|Instagram|Facebook|YouTube|TikTok|GitHub|\{…\}) につながりませんでした/ },
   // 端末のメニューの名前を写す「ホーム画面に追加」（かぎかっこ）と「スマホのホーム画面」は使ってよい
   { id: "homegamen", pattern: /(?<!スマホの|「)ホーム画面/ },
   // 窓口・窓辺・窓際は使ってよい

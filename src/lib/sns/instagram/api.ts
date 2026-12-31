@@ -1,5 +1,6 @@
 // Instagram API with Instagram Login（Business Login for Instagram）の OAuth・トークン・投稿（docs/architecture.md の 4.21）。
 // Instagram・Facebook 用の Meta アプリの「Instagram app ID / secret」を使う（Meta の App ID とは別の値）
+import { unreachableMessage } from "@/lib/sns/unreachable";
 import { requestedScopes } from "@/lib/sns/comments/scopes";
 
 export const INSTAGRAM_AUTHORIZE_URL = "https://www.instagram.com/oauth/authorize";
@@ -51,7 +52,7 @@ async function call<T>(input: string, init?: RequestInit): Promise<T> {
   if (!res.ok || json.error) {
     // トークンの交換のエラーは { error_type, code, error_message } の形で来ることがある
     const e = typeof json.error === "object" && json.error ? json.error : {};
-    const message = e.message ?? json.error_message ?? (typeof json.error === "string" ? json.error : undefined) ?? `Instagram API の呼び出しに失敗しました（${res.status}）`;
+    const message = e.message ?? json.error_message ?? (typeof json.error === "string" ? json.error : undefined) ?? unreachableMessage("Instagram");
     throw new InstagramApiError(message, res.status, e.code, e.error_subcode, Boolean(e.is_transient) || res.status >= 500);
   }
   return json;

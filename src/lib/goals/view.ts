@@ -1,4 +1,5 @@
 import { clickLabel, isKpiKey, KPIS, kpiAllowed, type KpiKey } from "@/lib/metrics/kpis";
+import { OUTCOME_NOUN } from "@/lib/ai/consult-goals";
 import { SNS, type SnsKey } from "@/lib/sns";
 import { addDays } from "@/lib/time";
 import { OUTCOME_ACTIONS } from "@/lib/projects/product-types";
@@ -11,17 +12,18 @@ export const OUTCOME_LABEL: Record<OutcomeAction, string> = { purchase: "買っ�
 export const GOAL_STATUS_LABEL: Record<Exclude<GoalStatus, "active">, string> = { achieved: "達成", expired: "期限切れ", replaced: "見直し" };
 
 // 数字の名前（「成果（予約）」「投稿した回数（X）」「フォロワーの増え方（Instagram）」）
+// かっこ書きをしない。AI と相談の画面（goalMetricScreenLabel）と同じ呼び方にそろえる: 「予約」「Instagram のフォロワーの増え方」（2026-12-31 PM の判断）
 export function metricLabel(ref: Pick<MetricRef, "metric" | "action" | "sns">, productType?: string | null): string {
   const sns = ref.sns ? SNS[ref.sns].label : null;
   switch (ref.metric) {
     case "outcomes":
-      return ref.action ? `成果（${OUTCOME_LABEL[ref.action]}）` : KPIS.outcomes.label;
+      return ref.action ? OUTCOME_NOUN[ref.action] : KPIS.outcomes.label;
     case "link_clicks":
       return clickLabel(productType);
     case "posts":
-      return `${KPIS.posts.label}（${sns ?? "すべての SNS"}）`;
+      return `${sns ?? "すべての SNS"} に投稿した本数`;
     default:
-      return sns ? `${KPIS[ref.metric].label}（${sns}）` : KPIS[ref.metric].label;
+      return sns ? `${sns} の${KPIS[ref.metric].label}` : KPIS[ref.metric].label;
   }
 }
 

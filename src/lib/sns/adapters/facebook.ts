@@ -1,3 +1,4 @@
+import { sendUnreachableMessage, unreachableMessage } from "@/lib/sns/unreachable";
 import {
   deletePost,
   FacebookApiError,
@@ -45,6 +46,8 @@ export function toFacebookError(e: unknown, stage: "prepare" | "publish"): SnsPu
       }
       return new SnsPublishError("retryable", "Facebook 側で一時的なエラーが起きました。時間をおいて送り直します。", { cause: e });
     }
+    // 理由が返ってこなかったとき（混雑・障害など）は、何が起きたかとどうすればよいかだけを出す
+    if (e.message === unreachableMessage("Facebook")) return new SnsPublishError("permanent", sendUnreachableMessage("Facebook"), { cause: e });
     return new SnsPublishError("permanent", `Facebook ページに送れませんでした（${e.message}）`, { cause: e });
   }
   if (stage === "publish") {
@@ -54,7 +57,7 @@ export function toFacebookError(e: unknown, stage: "prepare" | "publish"): SnsPu
       { cause: e },
     );
   }
-  return new SnsPublishError("retryable", "Facebook につながりませんでした。時間をおいて送り直します。", { cause: e });
+  return new SnsPublishError("retryable", "Facebook とのやりとりが、途中で切れました。時間をおいて、自動で送り直します。", { cause: e });
 }
 
 // リールの準備の途中の状態（post_targets.sns_container）。finished: 公開（finish）を頼んだあと

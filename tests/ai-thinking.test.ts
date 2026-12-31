@@ -21,8 +21,8 @@ describe("段階の文", () => {
     expect(thinkingStage(s, 600)).toBe("もう少しかかっています");
   });
 
-  it("会話は「考えています」から始まり、長くかかると「もう少しかかっています」", () => {
-    expect(thinkingStage(THINKING_STAGES.chat, 12)).toBe("考えています");
+  it("会話は「ふみが考えています」から始まり、長くかかると「もう少しかかっています」（キャラクターの名前。2026-12-31）", () => {
+    expect(thinkingStage(THINKING_STAGES.chat, 12)).toBe("ふみが考えています");
     expect(thinkingStage(THINKING_STAGES.chat, 31)).toBe("もう少しかかっています");
   });
 
@@ -61,11 +61,11 @@ describe("表示", () => {
     expect(out).toMatch(/<span aria-hidden="true" class="num[^"]*">7 秒<\/span>/);
   });
 
-  it("会話: 3 つの点が順に弾み、「考えています」と秒数、目安を下に出す", () => {
+  it("会話: 3 つの点が順に弾み、「ふみが考えています」と秒数、目安を下に出す", () => {
     const out = html({ kind: "chat", variant: "chat", seconds: 12, note: "10〜30 秒ほどかかることがあります" });
     expect(out.match(/animate-\[ai-dot/g)).toHaveLength(3);
     expect(out).toContain("animation-delay:0.36s");
-    expect(out).toContain("考えています");
+    expect(out).toContain("ふみが考えています");
     expect(out).toContain("12 秒");
     expect(out).toContain("10〜30 秒ほどかかることがあります");
   });

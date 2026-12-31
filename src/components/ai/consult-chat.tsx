@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { AiThinking } from "@/components/ui/ai-thinking";
 import { Hato } from "@/components/ui/hato";
+import { AiName } from "@/components/ui/ai-name";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { VoiceInputButton } from "@/components/ui/voice-input";
 import { ErrorBanner } from "@/components/ui/feedback";
@@ -192,7 +193,7 @@ export function ConsultChat({
       {messages.length === 0 && !waiting && (
         <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface px-6 py-5 max-sm:px-4">
           <p className="text-[14px] leading-[1.8]">
-            運用の悩みを相談できます。AI は、アカウントの方針・最近の投稿と数字・目標と週ごとのタスクを見ます。そのうえで、案を 2〜3 個出します。「これにする」を押した案だけを追加します。追加する先は、アカウントの方針や、目標と週ごとのタスクです。
+            運用の悩みを相談できます。AI のふみが、アカウントの方針・最近の投稿と数字・目標と週ごとのタスクを見ます。そのうえで、案を 2〜3 個出します。「これにする」を押した案だけを追加します。追加する先は、アカウントの方針や、目標と週ごとのタスクです。
           </p>
           <div className="flex flex-wrap gap-2">
             {TOPIC_BUTTONS.map((t) => (
@@ -357,10 +358,7 @@ function AssistantBubble({
   return (
     <li className="flex flex-col gap-3">
       <div className="max-w-[88%] rounded-lg border border-border bg-surface px-4 py-3 max-sm:max-w-full">
-        <p className="mb-1 flex items-center gap-1.5 text-xs font-bold text-primary">
-          {hato && <Hato size={24} />}
-          AI
-        </p>
+        <AiName hato={hato} />
         <p className="text-[14px] leading-[1.8] whitespace-pre-wrap">{c.message}</p>
       </div>
       {c.proposal && <ProposalCard content={c} isLatest={isLatest} topic={topic} readOnly={readOnly} disabled={disabled} onAdopt={onAdopt} onRevise={onRevise} />}

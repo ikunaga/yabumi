@@ -1,5 +1,6 @@
 "use client";
 
+import { AiName } from "@/components/ui/ai-name";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import type { HelpAskResponse } from "@/app/api/help/ask/route";
@@ -100,7 +101,7 @@ export function HelpChat({ ready, contact }: { ready: boolean; contact: string |
         {items.length === 0 &&
           (ready ? (
             <div className="space-y-1 text-muted">
-              <p>yabumi の使い方を、AI が答えます。</p>
+              <p>yabumi の使い方を、AI のふみが答えます。</p>
               <p>質問と答えは保存しません。閉じると消えます。</p>
             </div>
           ) : (
@@ -119,7 +120,7 @@ export function HelpChat({ ready, contact }: { ready: boolean; contact: string |
             <Answer key={i} reply={it.reply} contact={contact} />
           ),
         )}
-        {pending && <p className="text-muted">答えを考えています…</p>}
+        {pending && <p className="text-muted">ふみが考えています…</p>}
       </div>
 
       <form
@@ -163,6 +164,7 @@ export function HelpChat({ ready, contact }: { ready: boolean; contact: string |
 function Answer({ reply, contact }: { reply: HelpReply; contact: string | null }) {
   return (
     <div className="mr-8 space-y-2">
+      <AiName className="" />
       <p className="whitespace-pre-wrap">{reply.answer}</p>
       {reply.links.length > 0 && (
         <div className="flex flex-wrap gap-2">

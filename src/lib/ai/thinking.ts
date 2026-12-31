@@ -8,7 +8,7 @@ const LONGER = "もう少しかかっています";
 export const THINKING_STAGES = {
   // 会話（相談・設計の相棒）。10〜30 秒
   chat: [
-    { at: 0, text: "考えています" },
+    { at: 0, text: "ふみが考えています" },
     { at: 30, text: LONGER },
   ],
   // 投稿に整える。20〜40 秒

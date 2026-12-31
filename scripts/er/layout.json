@@ -5,7 +5,7 @@
       "key": "project",
       "title": "プロジェクトと SNS",
       "color": "#2563EB",
-      "sub": "宣伝するもの・つないだ SNS・行き先・GitHub",
+      "sub": "宣伝するもの・アイコン・つないだ SNS・行き先・GitHub",
       "lead": "プロジェクト（宣伝するもの）を中心に、つないだ SNS アカウント・アカウント設計・行き先などがぶら下がる。SNS アカウントは利用者のもので、どのプロジェクトで使うかを結びつきの表で持つ。",
       "tables": [
         "projects",
@@ -19,7 +19,8 @@
         "project_github_repos",
         "github_installations",
         "project_outcomes_daily",
-        "project_events"
+        "project_events",
+        "project_icon_fetches"
       ],
       "figures": [
         {
@@ -118,7 +119,7 @@
       "color": "#7C3AED",
       "sub": "回し方と回。材料は jsonb の中で指す",
       "lead": "自動の回し方（設定）から、回（1 回ずつ）が作られ、回が投稿を作る。材料のフォーマット・行き先・メモ・予定は、回し方の材料の選び方（materials）と回の使った材料（material_ref）の jsonb の中で ID を持つだけで、外部キーではない。",
-      "tables": ["auto_plans", "auto_runs", "auto_samples", "auto_post_holds"],
+      "tables": ["auto_plans", "auto_runs", "auto_samples", "auto_post_holds", "auto_sample_runs"],
       "figures": [
         {
           "title": "自動の投稿",
@@ -148,8 +149,8 @@
       "key": "metrics",
       "title": "数字とコメント",
       "color": "#059669",
-      "sub": "投稿・アカウント・ストアの数字と、SNS のコメント",
-      "lead": "送った投稿の数字とコメントは送り先に、アカウントの数字は SNS アカウントに、ストアの数字はプロジェクトにぶら下がる。",
+      "sub": "投稿・アカウント・ストアの数字、SNS のコメント、成果の API",
+      "lead": "送った投稿の数字とコメントは送り先に、アカウントの数字は SNS アカウントに、ストアの数字はプロジェクトにぶら下がる。成果を受け取る API の鍵・使った数・受け取った成果もプロジェクトにぶら下がり、上限の数はサーバーだけが扱う。",
       "tables": [
         "post_metrics",
         "manual_post_metrics",
@@ -160,7 +161,13 @@
         "store_credentials",
         "app_store_report_requests",
         "play_connections",
-        "play_account_creations"
+        "play_account_creations",
+        "outcome_api_keys",
+        "outcome_api_usage",
+        "outcome_api_owner_daily",
+        "outcome_api_global_daily",
+        "outcome_event_receipts",
+        "outcome_events_daily"
       ],
       "figures": [
         {
@@ -280,11 +287,23 @@
     },
     {
       "key": "legal",
-      "title": "規約と運営",
+      "title": "ログインと規約",
       "color": "#64748B",
-      "sub": "規約への同意と知らせ、招待の申し込み、運営者への知らせ",
-      "lead": "規約への同意と、規約の変更の知らせを送った記録。招待の申し込みと運営者への知らせは、サーバーだけが扱う。",
-      "tables": ["legal_consents", "legal_notice_campaigns", "legal_notice_sends", "waitlist", "operator_notifications"],
+      "sub": "アカウントの画像、2 段階認証の見張り、規約への同意と知らせ、招待、運営者への知らせ",
+      "lead": "利用者ごとのアカウントの画像と、ログインした端末・2 段階認証の見張り（6 桁の失敗の数・通行券・悪い session）。規約への同意と、規約の変更の知らせを送った記録。2 段階認証の見張り・招待の申し込み・運営者への知らせは、サーバーだけが扱う。",
+      "tables": [
+        "legal_consents",
+        "legal_notice_campaigns",
+        "legal_notice_sends",
+        "waitlist",
+        "operator_notifications",
+        "account_avatars",
+        "known_devices",
+        "mfa_guard",
+        "mfa_known_factors",
+        "mfa_passes",
+        "mfa_poisoned_sessions"
+      ],
       "figures": [
         {
           "title": "規約と運営",
@@ -323,7 +342,7 @@
       "ai": "AI と API の費用・学び",
       "metrics": "数字とコメント",
       "link": "リンクとクリック",
-      "legal": "同意・招待・運営"
+      "legal": "ログイン・同意・運営"
     }
   },
   "notes": [

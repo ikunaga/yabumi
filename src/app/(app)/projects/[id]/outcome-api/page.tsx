@@ -94,7 +94,7 @@ create trigger notify_yabumi_signup
       <PageHeader title="成果を自動で記録する" />
       <div className="flex flex-col gap-1 text-sm leading-[1.8] text-muted">
         <p>会員登録や有料の会員になった数を、自分のサーバーから送れます。</p>
-        <p>サーバーを触らない方は、「分析」の「成果」で手で記録してください。</p>
+        <p>この設定がわからない方は、「分析」の「成果」で自分で記録してください。</p>
         <p>届いた数は、「分析」の「成果」に出ます。</p>
       </div>
 

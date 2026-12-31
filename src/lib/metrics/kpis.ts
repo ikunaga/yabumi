@@ -52,7 +52,7 @@ export const KPIS: Record<KpiKey, KpiDef> = {
     term: "impression",
     availability: "connect",
     connectTo: "sns",
-    howToGet: "SNS をつなぐときに、数字を見ることも許可すると出ます。Threads・Instagram・Facebook・X が対象です。note・Substack は手で記録します。X は読むたびに費用がかかるので、月の上限まで読みます",
+    howToGet: "SNS をつなぐときに、数字を見ることも許可すると出ます。Threads・Instagram・Facebook・X が対象です。note・Substack の数字は取り込めないので、自分で記録します。X は読むたびに費用がかかるので、月の上限まで読みます",
   },
   followers: {
     label: "フォロワーの増え方",

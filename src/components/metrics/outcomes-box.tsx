@@ -141,7 +141,7 @@ function AutoRow({ projectId, type, total }: { projectId: string; type: OutcomeA
         <p>サーバーから届いた「{name}」の数を、すべて削除します。</p>
         {type === "signup" ? (
           <>
-            <p>削除すると、手で記録できるようになります。</p>
+            <p>届いた数を削除すると、この成果の数を自分で入れられます。</p>
             <p>前に手で入れた数があれば、合計に戻ります。</p>
           </>
         ) : (

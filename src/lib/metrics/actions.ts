@@ -70,7 +70,7 @@ export async function saveOutcome(projectId: string, _prev: OutcomeState, formDa
   // 自分のサーバーから自動で送っている種類は、手では記録しない（種類ごとにどちらか一方だけを数える。docs/design/outcome-api.md の 5.2）
   const { data: auto, error: autoError } = await supabase.from("outcome_events_daily").select("event_type").eq("project_id", projectId).eq("event_type", action).limit(1);
   if (autoError) return { error: "記録できませんでした。時間をおいてもう一度お試しください。" };
-  if (auto?.length) return { error: "この種類は、サーバーから届いています。手で記録するには、先に「届いた数を削除する」を押してください。" };
+  if (auto?.length) return { error: "この成果は、自動で届く設定になっています。自分で記録するには、先に「届いた数を削除する」を押してください。" };
   const { error } =
     n === 0
       ? await supabase.from("project_outcomes_daily").delete().eq("project_id", projectId).eq("day", day).eq("action", action)

@@ -7,6 +7,7 @@ import type { HelpAskResponse } from "@/app/api/help/ask/route";
 import { Button, ButtonLink, NotReadyButton, buttonClass } from "@/components/ui/button";
 import type { HelpReply, HelpTurn } from "@/lib/help/help-chat";
 import { HELP_MAX_QUESTION } from "@/lib/help/rules";
+import { draftAfterFailure } from "@/lib/chat/draft";
 
 // 使い方のヘルプ（docs/design/help-chat.md）。ログイン後のどの画面でも、右下の「?」から yabumi の使い方を AI に聞ける。
 // 質問と答えはこの画面の中だけで持ち、保存しない。窓を閉じると消える（画面を移っても、閉じるまでは残る）
@@ -59,8 +60,11 @@ export function HelpChat({ ready, contact }: { ready: boolean; contact: string |
       const body = (await res.json().catch(() => ({}))) as HelpAskResponse;
       if (body.limited) setLimited(true);
       setItems((xs) => [...xs, body.reply ? { role: "assistant", reply: body.reply } : { role: "error", text: body.error ?? "うまくいきませんでした。時間をおいてもう一度お試しください。" }]);
+      // 答えられなかったときは、質問を入力欄へ戻す（もう一度送れるように）
+      if (!body.reply) setQuestion((cur) => draftAfterFailure(q, cur));
     } catch {
       setItems((xs) => [...xs, { role: "error", text: "つながりませんでした。通信の状態を確認して、もう一度お試しください。" }]);
+      setQuestion((cur) => draftAfterFailure(q, cur));
     } finally {
       setPending(false);
     }

@@ -23,6 +23,6 @@ describe("プロジェクトのアイコンの版", () => {
     expect(privacy).toContain('"Apple（App Store）",');
     expect(privacy).toContain("アプリの ID と国。利用者の名前やメールアドレスは送りません");
     expect(privacy).toContain('["App Store からアイコンを取り込んだ日時", "1 日で自動で消す"]');
-    expect(privacy).toContain("「画像を削除して頭文字に戻す」で消せます");
+    expect(privacy).toContain("「画像を削除して名前の 1 文字目に戻す」で消せます");
   });
 });

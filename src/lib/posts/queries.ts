@@ -113,13 +113,14 @@ export async function countPostsByDay(projectId: string, fromIso: string, toIso:
 
 // 下書きの一覧（まだどこにも送っていない下書き。直した日の新しい順。src/lib/posts/drafts.ts の決め方）
 export const DRAFTS_LIMIT = 200;
-export type DraftRow = { id: string; body: string; plannedAt: string | null; updatedAt: string; sns: SnsKey[]; overrides: (string | null)[]; titles: (string | null)[]; images: number };
+// thumbPath: いちばん前の画像の保存場所（一覧の小さな画像。整える前の元の画像は除く）
+export type DraftRow = { id: string; body: string; plannedAt: string | null; updatedAt: string; sns: SnsKey[]; overrides: (string | null)[]; titles: (string | null)[]; images: number; thumbPath: string | null };
 // client: テストから利用者の権限のクライアントを渡す（ふだんは cookie から作る）
 export async function listDrafts(projectId: string, client?: Awaited<ReturnType<typeof createClient>>): Promise<DraftRow[]> {
   const supabase = client ?? (await createClient());
   const { data, error } = await supabase
     .from("posts")
-    .select("id, body, planned_at, updated_at, status, post_targets(sns, status, title, body_override), media_files(count)")
+    .select("id, body, planned_at, updated_at, status, post_targets(sns, status, title, body_override), media_files(storage_path, kind, position, source_of, removed_at)")
     .eq("project_id", projectId)
     .eq("status", "draft")
     .order("updated_at", { ascending: false })
@@ -127,7 +128,9 @@ export async function listDrafts(projectId: string, client?: Awaited<ReturnType<
   if (error) throw error;
   return (data ?? [])
     .filter((p) => isUnsentDraft({ status: p.status, targetStatuses: p.post_targets.map((t) => t.status) }))
-    .map((p) => ({
+    .map((p) => {
+      const images = (p.media_files ?? []).filter((m) => m.kind === "image" && m.source_of === null && m.removed_at === null).sort((a, b) => a.position - b.position);
+      return {
       id: p.id,
       body: p.body,
       plannedAt: p.planned_at,
@@ -135,8 +138,10 @@ export async function listDrafts(projectId: string, client?: Awaited<ReturnType<
       sns: p.post_targets.map((t) => t.sns).filter(isSnsKey).sort((a, b) => SNS_KEYS.indexOf(a) - SNS_KEYS.indexOf(b)),
       overrides: p.post_targets.map((t) => t.body_override),
       titles: p.post_targets.map((t) => t.title),
-      images: (p.media_files as { count: number }[] | null)?.[0]?.count ?? 0,
-    }));
+      images: images.length,
+      thumbPath: images[0]?.storage_path ?? null,
+      };
+    });
 }
 
 export async function listUpcomingPosts(projectId: string, limit = 5) {

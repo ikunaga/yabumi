@@ -47,19 +47,19 @@ export const KPIS: Record<KpiKey, KpiDef> = {
     availability: "ready",
   },
   views: {
-    label: "投稿の閲覧数",
+    label: "投稿の見られた数",
     meaning: "投稿が画面に表示された回数。どれだけの人の目に届いたかの数字です。",
     term: "impression",
     availability: "connect",
     connectTo: "sns",
-    howToGet: "SNS を数字の権限つきでつなぐと出ます。Threads・Instagram・Facebook・X が対象です。note・Substack は手で記録します。X は読むたびに費用がかかるので、月の上限まで読みます",
+    howToGet: "SNS をつなぐときに、数字を見ることも許可すると出ます。Threads・Instagram・Facebook・X が対象です。note・Substack は手で記録します。X は読むたびに費用がかかるので、月の上限まで読みます",
   },
   followers: {
     label: "フォロワーの増え方",
     meaning: "アカウントをフォローした人の増え方。続けて見てくれる人の数です。",
     availability: "connect",
     connectTo: "sns",
-    howToGet: "SNS を数字の権限つきでつなぐと出ます。Threads・Instagram・Facebook・X が対象です。X は週に 1 回読みます",
+    howToGet: "SNS をつなぐときに、数字を見ることも許可すると出ます。Threads・Instagram・Facebook・X が対象です。X は週に 1 回読みます",
   },
   store_page_views: {
     label: "ストアのページの閲覧",
@@ -67,7 +67,7 @@ export const KPIS: Record<KpiKey, KpiDef> = {
     term: "storeListing",
     availability: "connect",
     connectTo: "stores",
-    howToGet: "App Store の閲覧数のレポートを依頼すると出ます。Google Play をつないでも出ます",
+    howToGet: "App Store Connect でレポートを依頼すると、ページの閲覧数が出ます。Google Play をつないでも出ます",
   },
   downloads: {
     label: "ダウンロード",

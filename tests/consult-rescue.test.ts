@@ -52,7 +52,7 @@ describe("いまの状況の、届かない見込み", () => {
       actions: [{ label: "投稿した回数（Threads）", total: 6, target: 8 }],
     });
     expect(text).toContain("届くのに要るペース: 残り 66 日で、1 週あたり 2（いまは週 0.9）");
-    expect(text).toContain("直近 4 週の流れ（投稿 → 閲覧 → クリック → 成果。どこが細いかの見当に使う）:");
+    expect(text).toContain("直近 4 週の流れ。投稿 → 見られた数 → クリック → 成果のどこが細いかの見当に使う:");
     expect(text).toContain("- 閲覧数: 数えていない（推測で語らない）");
     expect(text).toContain("- リンク先へのクリック: 40 / 60");
     expect(text).toContain("- 投稿した回数（Threads）: 6 / 8");
@@ -91,10 +91,10 @@ describe("指示の文", () => {
     expect(CONSULT_SYSTEM).toContain("① の前に一言、届かない見込みと差を数字で言う");
   });
 
-  it("立て直し: 差 → 詰まっている所の見当（投稿 → 閲覧 → クリック → 成果）→ 3 つの方向を choices で。最初の返事に proposal は出さない", () => {
+  it("立て直し: 差 → 詰まっている所の見当（投稿 → 見られた数 → クリック → 成果）→ 3 つの方向を choices で。最初の返事に proposal は出さない", () => {
     expect(CONSULT_SYSTEM).toContain("# 目標の立て直し（「いまの状況」に「目標の立て直し」があるとき）");
     expect(CONSULT_SYSTEM).toContain("最初の返事は、次の順に書き、proposal は出さない");
-    expect(CONSULT_SYSTEM).toContain("直近 4 週の流れ（投稿 → 閲覧 → クリック → 成果）のどこが細いか");
+    expect(CONSULT_SYSTEM).toContain("直近 4 週の流れ（投稿 → 見られた数 → クリック → 成果）のどこが細いか");
     expect(CONSULT_SYSTEM).toContain("choices に出す:「やり方を変える」「投稿を少し増やす」「目標を見直す」");
     expect(CONSULT_SYSTEM).toContain("増やすのは 1 SNS につき週 1 まで");
     expect(CONSULT_SYSTEM).toContain("目標の立て直し: 選んだ方向の案（タスク・週の本数・目標の見直し）を採用した");

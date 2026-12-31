@@ -265,7 +265,7 @@ function NoWinners({ view, base }: { view: WinnersView; base: string }) {
       <h2 className="text-[18px] font-bold">伸びた投稿は、まだありません</h2>
       {view.bySns.length === 0 ? (
         <p className="text-[14px] text-muted">
-          送って 7 日たった投稿で、数字が取れているものがまだありません。Threads・Instagram・Facebook を数字の権限つきでつなぐか、note・Substack の数字を記録すると、ここに出ます。
+          送って 7 日たち、見られた数がわかる投稿は、まだありません。「SNS をつなぐ」で、数字を見ることも許可してください。つないだあとでも、つなぎ直すと許可できます。対象は Threads・Instagram・Facebook です。note・Substack は、数字を自分で記録すると、ここに出ます。
         </p>
       ) : (
         <ul className="flex flex-col gap-1 text-[14px] text-muted">

@@ -41,7 +41,7 @@ export function DisconnectSnsButton({ projectId, accountId, sns, label }: { proj
         <span>
           {otherProjects > 0
             ? `このプロジェクトから ${label} を外します（ほかの ${otherProjects} 件のプロジェクトでは使い続けます）。`
-            : `${label} を外し、保存しているトークンと、${label} から読んだ数字（閲覧数・フォロワーなど）、${label} 上の投稿へのリンクを消します。yabumi で書いた投稿の本文と送った記録は残ります。`}
+            : `${label} を外し、${label} につなぐための情報を削除します。${label} から取り込んだ見られた数やフォロワーの数も削除します。送信済みの投稿の「${label} で見る ↗」は、押せなくなります。${label} に出した投稿は、${label} に残ります。yabumi で書いた本文と送った記録も残ります。`}
           {count > 0 && <b className="text-signal">予約中の投稿が {count} 本あり、送られなくなります。</b>}
         </span>
         <span className="flex justify-end gap-2">

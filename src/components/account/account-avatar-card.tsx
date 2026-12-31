@@ -65,7 +65,7 @@ export function AccountAvatarCard({ email, avatarKey }: { email: string; avatarK
         </span>
         <div className="min-w-0 leading-[1.6]">
           <p className="truncate text-[16px] font-bold break-all">{email}</p>
-          {draft && <p className="text-[13px] text-muted">{draft.kind === "remove" ? "「保存する」を押すと、画像を削除します。メールの最初の 1 文字に戻ります。" : "まだ保存していません。"}</p>}
+          {draft && <p className="text-[13px] text-muted">{draft.kind === "remove" ? "「保存する」を押すと、画像を削除します。メールアドレスの 1 文字目の丸に戻ります。" : "まだ保存していません。"}</p>}
           {saved && !draft && (
             <p role="status" className="text-[13px] font-semibold text-success">
               {saved}

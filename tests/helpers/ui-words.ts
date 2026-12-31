@@ -79,6 +79,18 @@ export const UI_WORD_RULES: UiWordRule[] = [
   { id: "kiroku", pattern: /記録できます/ },
   { id: "natsujikan", pattern: /夏時間/ },
   { id: "vercel", pattern: /Vercel/ },
+  // 投稿の見られた数の呼び方（2026-12-31 PM の依頼で、画面全体を「見られた数」にそろえた）。ストアの「ページの閲覧数」は確認役が見る
+  { id: "etsuran", pattern: /(?<!ページの)閲覧数|あたりの表示(?!名)|表示回数|アクセス数/ },
+  // 下書きに決めてある日を「予定」と書く（予約と区別がつかない。2026-12-31 ja-copy-reviewer・PM）
+  { id: "yotei", pattern: /^予定 ?(\d|\{|$)/ },
+  // 名前・メールアドレスの 1 文字目を出した丸を「頭文字」と書く（2026-12-31 PM の依頼・ja-copy-reviewer）
+  { id: "kashiramoji", pattern: /頭文字/ },
+  // SNS の「トークン」（2026-12-31 ja-copy-reviewer・PM。「SNS につなぐための情報」と書く）
+  { id: "token", pattern: /トークン/ },
+  // 「数字の権限つきでつなぐ」（どの操作かわからない。「つなぐときに〜を許可する」と書く。2026-12-31 ja-copy-reviewer・PM）
+  { id: "kengentsuki", pattern: /権限つきでつな/ },
+  // 日時の名札の「編集 12/31」（ボタンの「編集」と同じ字になる。「編集した日」と書く。2026-12-31 ja-copy-reviewer・PM）
+  { id: "henshubi", pattern: /(^|\s)編集 (\d|\{…\})/ },
   // 端末のメニューの名前を写す「ホーム画面に追加」（かぎかっこ）と「スマホのホーム画面」は使ってよい
   { id: "homegamen", pattern: /(?<!スマホの|「)ホーム画面/ },
   // 窓口・窓辺・窓際は使ってよい
@@ -92,4 +104,4 @@ export const UI_WORD_RULES: UiWordRule[] = [
 ];
 
 // 表にあるが、見つける形を決められない行（確認役が文の意味から見る）
-export const UI_WORD_RULES_WITHOUT_PATTERN = ["unei", "project", "term", "okane", "hazusu", "moji", "tsunageru", "nini", "etsuran", "yakuwari", "komiai", "hinagata", "dnswords", "kuuran", "browser", "imayaru", "kasanaru", "xprofile", "urllink", "honbun", "uketori", "naoru", "nenmatagi", "tanni"];
+export const UI_WORD_RULES_WITHOUT_PATTERN = ["unei", "project", "term", "okane", "hazusu", "moji", "tsunageru", "nini", "yakuwari", "komiai", "hinagata", "dnswords", "kuuran", "browser", "imayaru", "kasanaru", "xprofile", "urllink", "honbun", "uketori", "naoru", "nenmatagi", "tanni"];

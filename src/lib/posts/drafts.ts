@@ -28,12 +28,14 @@ export async function countUnsentDrafts(db: Db, projectId: string): Promise<numb
   return Math.max(0, (all.count ?? 0) - (sent.count ?? 0));
 }
 
-// 一覧の 1 行の題: 本文を 1 行にまとめたもの（長ければ画面で 2 行まで出して「…」）。本文が空なら、SNS ごとの文面・題、なければ画像の枚数
+// 一覧の 1 行の題: 本文を 1 行にまとめたもの（画面で 1 行に切って「…」）。URL は題から外す（長い URL で行がうるさくなる。2026-12-31 オーナーの指摘）。
+// 本文が空なら、SNS ごとの文面・題、なければ「URL だけ」・画像の枚数
 export function draftHeadline(p: { body: string; overrides: readonly (string | null)[]; titles: readonly (string | null)[]; images: number }): { text: string; empty: boolean } {
-  const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
+  const oneLine = (s: string) => s.replace(/https?:\/\/\S+/g, " ").replace(/\s+/g, " ").trim();
   const body = oneLine(p.body);
   if (body) return { text: body, empty: false };
   const other = [...p.overrides, ...p.titles].map((s) => oneLine(s ?? "")).find(Boolean);
   if (other) return { text: other, empty: false };
+  if (/https?:\/\//.test(p.body)) return { text: "URL だけ・本文なし", empty: true };
   return { text: p.images > 0 ? `画像 ${p.images} 枚・本文なし` : "本文なし", empty: true };
 }

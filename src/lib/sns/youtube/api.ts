@@ -90,7 +90,7 @@ export function readTokens(body: Record<string, unknown>, now: Date): YouTubeTok
   const accessToken = body.access_token;
   const expiresIn = Number(body.expires_in);
   if (typeof accessToken !== "string" || !accessToken || !Number.isFinite(expiresIn) || expiresIn <= 0) {
-    throw new YouTubeApiError(200, "invalid_token_response", "Google のトークンの答えの形が違います");
+    throw new YouTubeApiError(200, "invalid_token_response", "Google から受け取った、つなぐための情報の形が違います");
   }
   return {
     accessToken,

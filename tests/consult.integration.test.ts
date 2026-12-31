@@ -588,7 +588,7 @@ describe("目標の立て直し（goal_rescue。docs/design/goals-model.md の 1
     expect(ctx).toContain("届かない見込み: このままでは届かない");
     expect(ctx).toContain("# 目標の立て直し");
     expect(ctx).toMatch(/届くのに要るペース: 残り \d+ 日で、1 週あたり \d+（いまは週 [\d.]+）/);
-    expect(ctx).toContain("直近 4 週の流れ（投稿 → 閲覧 → クリック → 成果。どこが細いかの見当に使う）:");
+    expect(ctx).toContain("直近 4 週の流れ。投稿 → 見られた数 → クリック → 成果のどこが細いかの見当に使う:");
     expect(ctx).toContain("- 予約（手で記録）: 2");
     expect(ctx).toContain("KPI の直近 4 週（実績 / 4 週分の目標）:");
     expect(ctx).toMatch(/- リンク先へのクリック: [^\n]* \/ 60/);

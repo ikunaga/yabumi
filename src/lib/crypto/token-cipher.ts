@@ -30,7 +30,7 @@ export function encryptToken(plain: string, aad: string, key: Buffer = parseKey(
 export function decryptToken(sealed: string, aad: string, key: Buffer = parseKey(process.env.TOKEN_ENCRYPTION_KEY)): string {
   const [version, iv, tag, body] = sealed.split(".");
   if (version !== VERSION || !iv || !tag || body === undefined) {
-    throw new Error("暗号化されたトークンの形式が正しくありません");
+    throw new Error("暗号化された、SNS につなぐための情報の形が正しくありません");
   }
   const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"));
   decipher.setAAD(Buffer.from(aad, "utf8"));

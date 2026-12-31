@@ -11,10 +11,11 @@ const WEEKDAYS = ["月", "火", "水", "木", "金", "土", "日"];
 // PC の月の表示: 月曜はじまりの 6 週のマス。前後の月の日は薄く。
 // 日付を押すとその日の週の表示へ、投稿を押すとその投稿へ、空いているところか右上の「＋」を押すとその日の投稿をつくる。
 // タスクと投稿の札は合わせて 3 行まで。多い日は「ほか n 件」でその日の週の表示へ（4.39）。
-// 各週の行の上に、ロードマップのタスクと週の目標の帯を出す（bands は週の行の順）
+// 各週の行の上に、ロードマップのタスクと週の目標の帯を出す（bands は週の行の順）。
+// 親が高さをくれたときは（カレンダーの PC で、右の列のほうが長いとき）、余った高さを週の行の日のマスに等しく足す（週の帯は中身の高さのまま）
 export function MonthGrid({ days, base, bands, today }: { days: MonthDay[]; base: string; bands: (WeekBand | undefined)[]; today: string }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-surface">
+    <div className="flex flex-1 flex-col overflow-hidden rounded-lg border border-border bg-surface">
       <div className="grid grid-cols-7 border-b border-line bg-surface2">
         {WEEKDAYS.map((w) => (
           <div key={w} className="px-2 py-2 text-center text-[13px] text-faint">
@@ -23,9 +24,9 @@ export function MonthGrid({ days, base, bands, today }: { days: MonthDay[]; base
         ))}
       </div>
       {Array.from({ length: days.length / 7 }, (_, row) => (
-        <div key={row} className={row < days.length / 7 - 1 ? "border-b border-line" : ""}>
+        <div key={row} className={`flex flex-1 flex-col ${row < days.length / 7 - 1 ? "border-b border-line" : ""}`}>
           <WeekBandView band={bands[row]} base={base} today={today} compact />
-          <div className="grid grid-cols-7 border-t border-line first:border-t-0">
+          <div className="grid flex-1 grid-cols-7 border-t border-line first:border-t-0">
         {days.slice(row * 7, row * 7 + 7).map((d, col) => {
           const i = row * 7 + col;
           const { todos, items: shown, more } = monthCellLines(d.todos, d.items, d.count);

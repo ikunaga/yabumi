@@ -602,7 +602,7 @@ export default async function MetricsPage(props: PageProps<"/projects/[id]/metri
               ) : (
                 <div className="flex flex-col items-start gap-2">
                   <p className="text-sm text-muted">
-                    SNS をつなぐ画面で、数字を見ることも許可してください。対象は Threads・Instagram・Facebook・X です。送ってから 1・3・7・30 日目の見られた数が、ここに並びます。
+                    「SNS をつなぐ」で、数字を見ることも許可してください。つないだあとでも、つなぎ直すと許可できます。対象は Threads・Instagram・Facebook・X です。送ってから 1・3・7・30 日目の見られた数が、ここに並びます。
                   </p>
                   {!hasAutoSns && (
                     <ButtonLink variant="secondary" size="sm" href={projectSettingsHref(project.id, "sns")}>

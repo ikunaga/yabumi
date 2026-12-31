@@ -152,7 +152,7 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
                 <ul className="list-disc pl-5">
                   <li>消えるもの: アカウント・プロジェクト・アカウントの方針・投稿</li>
                   <li>投稿は、下書き・予約・送信の記録がすべて消えます</li>
-                  <li>AI との会話、つないだ SNS とそのトークン、GitHub のつながりも消えます</li>
+                  <li>AI との会話・SNS につなぐための情報・GitHub のつながりも消えます</li>
                   <li>X は、X の側でも yabumi を外します。GitHub は、yabumi の GitHub App を外します</li>
                   <li>
                     SNS への送信済みの投稿は消しません。消したい投稿があれば、退会の前に、投稿の画面の「SNS から取り消す」を使ってください

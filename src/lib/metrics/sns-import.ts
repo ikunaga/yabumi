@@ -101,7 +101,7 @@ export async function runSnsMetricsImport(admin: Admin, deps: SnsMetricsDeps): P
     }
     const account = await accountFor(t.social_account_id, t.account_external_id, t.sns);
     if (!account) {
-      outcomes.push({ ...base, result: "skipped", message: "トークンが切れている（つなぎ直しが要る）" });
+      outcomes.push({ ...base, result: "skipped", message: "つなぐための情報の期限が切れています。SNS をもう一度つないでください" });
       continue;
     }
     let usageId: string | null = null;
@@ -153,7 +153,7 @@ export async function runSnsMetricsImport(admin: Admin, deps: SnsMetricsDeps): P
     }
     const account = await accountFor(a.social_account_id, a.external_id, a.sns);
     if (!account) {
-      outcomes.push({ ...base, result: "skipped", message: "トークンが切れている（つなぎ直しが要る）" });
+      outcomes.push({ ...base, result: "skipped", message: "つなぐための情報の期限が切れています。SNS をもう一度つないでください" });
       continue;
     }
     let usageId: string | null = null;

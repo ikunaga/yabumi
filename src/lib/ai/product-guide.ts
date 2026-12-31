@@ -219,7 +219,7 @@ export const PLAN_EXAMPLES: Record<ProductType, PlanExamples> = {
     hashtag: { tag: "家計簿", why: "家計簿を探している人や続けている人が見ている。人が多すぎず、話題がはっきりしている", when: "「なぜそう作ったか」「使っている人の声」の柱のとき" },
     frequency: "週 3 回（月・水・金の 21 時）",
     firstMonthGoal: "12 本投稿する。フォロワー 50 人。ストアページへのアクセス 30 回",
-    firstMonthMetrics: "投稿ごとの見られた数と、ストアのページの閲覧数を、毎週日曜の夜に見る",
+    firstMonthMetrics: "投稿ごとの見られた数と、ストアのページが見られた数を、毎週日曜の夜に見る",
     roles: {
       x: "作っている裏側と小さな更新を短く",
       threads: "X と同じ内容を、少し丁寧な言葉で",

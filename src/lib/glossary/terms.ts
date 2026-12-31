@@ -46,7 +46,7 @@ export const glossary = {
     label: "KPI",
     reading: "ケーピーアイ",
     summary: "KGI に向かう途中で、日々追いかける小さな目標の数字。",
-    example: "例: 予約のページへのクリックを週 15 回、投稿の見られた数を週 2,000 回。KPI は 1〜3 個に絞って決めます。投稿の本数は KPI にしません。毎週何本出すかは、「週の回数」で別に決めます。",
+    example: "例: 予約のページへのクリックを週 15 回、投稿の見られた数を週 2,000 回。KPI は 1〜3 個に絞って決めます。投稿の本数は KPI にしません。毎週何本出すかは、「アカウントの方針」の「週の回数」で決めます。",
     related: ["kgi", "milestone", "roadmap", "marketingFunnel"],
   },
   milestone: {

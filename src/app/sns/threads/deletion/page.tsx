@@ -12,7 +12,7 @@ export default async function DeletionStatusPage(props: PageProps<"/sns/threads/
     <PublicFrame>
       <PublicCard title={`Threads のデータを削除しました`}>
         <p>
-         yabumi に保存していた Threads のアカウント情報とアクセストークン、Threads から読んだ投稿の数字とフォロワーの数、Threads 上の投稿の ID と URL を削除しました。
+         yabumi に保存していた Threads のデータを削除しました。アカウント情報と、つなぐための情報です。Threads から取り込んだ、投稿の数字とフォロワーの数も削除しました。yabumi から Threads の投稿を開くリンクも削除しました。Threads に出した投稿は、Threads に残ります。
         </p>
         <p className="text-muted">yabumi で書いた下書きや投稿の本文は残っています。不要であれば yabumi から削除してください。</p>
         {confirmation && (

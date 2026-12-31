@@ -15,7 +15,7 @@ export default async function DeletionStatusPage(props: PageProps<"/sns/deletion
     <PublicFrame>
       <PublicCard title={`${label} のデータを削除しました`}>
         <p>
-         yabumi に保存していた {label} のアカウント情報とアクセストークン、{label} から読んだ投稿の数字とフォロワーの数、{label} 上の投稿の ID と URL を削除しました。
+         yabumi に保存していた {label} のデータを削除しました。アカウント情報と、つなぐための情報です。{label} から取り込んだ、投稿の数字とフォロワーの数も削除しました。yabumi から {label} の投稿を開くリンクも削除しました。{label} に出した投稿は、{label} に残ります。
         </p>
         <p className="text-muted">yabumi で書いた下書きや投稿の本文は残っています。不要であれば yabumi から削除してください。</p>
         {confirmation && (

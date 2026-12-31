@@ -6,7 +6,7 @@ import { SNS, type SnsKey } from "@/lib/sns";
 
 // 下書きの 1 行（下書きの一覧と、投稿をつくるの「下書きから続ける」で同じ見た目。2026-12-31 オーナーの指摘「文字がうるさい」）。
 // 1 行目は題をふつうの太さで 1 行に切る。2 行目は薄い文字で、送り先（1 つ目の名前と「ほか n つ」）・送りたい日・編集した日だけ。
-// 画像のある下書きは、左に小さな画像。送りたい日を過ぎた下書きには、朱の短い印
+// 画像のある下書きは、左に小さな画像。送りたい日を過ぎた下書きには、朱の「●」と「送らずに過ぎました」
 export type DraftView = { id: string; text: string; empty: boolean; sns: SnsKey[]; sendOn: string | null; overdue: boolean; updatedOn: string; thumbUrl: string | null };
 
 export function DraftRowLink({ draft: d, href, onClick }: { draft: DraftView; href: string; onClick?: (e: MouseEvent<HTMLAnchorElement>) => void }) {
@@ -35,8 +35,14 @@ export function DraftRowLink({ draft: d, href, onClick }: { draft: DraftView; hr
           )}
           {d.sendOn ? (
             <span className="num">
+              {/* 過ぎた下書きは、朱の「●」の印だけ（朱は印だけの決まり。文は薄い文字のまま。2026-12-31 PM の判断） */}
+              {d.overdue && (
+                <span aria-hidden className="mr-1 text-signal">
+                  ●
+                </span>
+              )}
               送りたい日 {d.sendOn}
-              {d.overdue ? <span className="font-semibold text-signal">・送らずに過ぎました</span> : "・まだ予約していません"}
+              {d.overdue ? "・送らずに過ぎました" : "・まだ予約していません"}
             </span>
           ) : (
             d.sns.length > 0 && <span>送りたい日は未定</span>

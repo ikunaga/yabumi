@@ -92,7 +92,7 @@ export function readTokens(body: Record<string, unknown>, now: Date): TikTokToke
   const refreshToken = body.refresh_token;
   const expiresIn = Number(body.expires_in);
   if (typeof accessToken !== "string" || !accessToken || typeof refreshToken !== "string" || !refreshToken || !Number.isFinite(expiresIn) || expiresIn <= 0) {
-    throw new TikTokApiError(200, "invalid_token_response", "TikTok のトークンの答えの形が違います");
+    throw new TikTokApiError(200, "invalid_token_response", "TikTok から受け取った、つなぐための情報の形が違います");
   }
   const refreshIn = Number(body.refresh_expires_in);
   const scopes = typeof body.scope === "string" ? body.scope.split(/[,\s]+/).filter(Boolean) : [];

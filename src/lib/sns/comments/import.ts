@@ -126,7 +126,7 @@ async function importOne(
     return { ...base, result: "stopped", message: "権限がない（つなぎ直しが要る）", code: "permission" };
   }
   const token = await accountFor(t);
-  if (!token) return { ...base, result: "skipped", message: "トークンが切れている（つなぎ直しが要る）", code: "no_token" };
+  if (!token) return { ...base, result: "skipped", message: "つなぐための情報の期限が切れています。SNS をもう一度つないでください", code: "no_token" };
   const account: CommentsAccount = { ...token, handle: t.account_handle ?? "" };
 
   try {

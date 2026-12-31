@@ -439,16 +439,6 @@
    "paren"
   ]
  },
- "src/app/sns/deletion/page.tsx": {
-  "yabumi に保存していた {…} のアカウント情報とアクセストークン、{…} から読んだ投稿の数字とフォロワーの数、{…} 上の投稿の ID と URL を削除しました。": [
-   "long"
-  ]
- },
- "src/app/sns/threads/deletion/page.tsx": {
-  "yabumi に保存していた Threads のアカウント情報とアクセストークン、Threads から読んだ投稿の数字とフォロワーの数、Threads 上の投稿の ID と URL を削除しました。": [
-   "long"
-  ]
- },
  "src/app/waitlist/cancel/page.tsx": {
   "お預かりしたメールアドレスと一言は消しました。招待のメールは届きません。": [
    "azukaru"
@@ -597,9 +587,6 @@
   "変数の中身はあなたしか知らないこと（値段・日付など）なので、投稿をつくるときに自分で入れます。自動投稿では、設定で入れ方を選びます。": [
    "long",
    "paren"
-  ],
-  "送って 7 日たった投稿で、数字が取れているものがまだありません。Threads・Instagram・Facebook を数字の権限つきでつなぐか、note・Substack の数字を記録すると、ここに出ます。": [
-   "long"
   ],
   "あと {…} 本送ると、伸びた投稿がわかります（{…} 本から比べます）": [
    "paren"
@@ -2527,11 +2514,6 @@
    "paren"
   ]
  },
- "src/lib/metrics/sns-import.ts": {
-  "トークンが切れている（つなぎ直しが要る）": [
-   "paren"
-  ]
- },
  "src/lib/metrics/winners.ts": {
   "伸びた投稿を送った時間帯（{…}・{…}）にします": [
    "paren"
@@ -2730,9 +2712,6 @@
  },
  "src/lib/sns/comments/import.ts": {
   "権限がない（つなぎ直しが要る）": [
-   "paren"
-  ],
-  "トークンが切れている（つなぎ直しが要る）": [
    "paren"
   ]
  },

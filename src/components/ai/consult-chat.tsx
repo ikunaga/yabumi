@@ -24,6 +24,7 @@ import { formatGoalValueWithUnit, goalMetricScreenLabel } from "@/lib/ai/consult
 import type { ProposalKind } from "@/lib/ai/consult-schema";
 import { useCloseThread } from "./close-thread";
 import { StyleNotice } from "@/components/posts/style-notice";
+import { draftAfterFailure } from "@/lib/chat/draft";
 
 type Input = { kind: "start"; topic: ConsultTopic; itemId?: string; goalId?: string } | { kind: "text"; text: string } | { kind: "adopt"; messageId: string; actionIndex: number };
 
@@ -129,12 +130,18 @@ export function ConsultChat({
     setError(null);
     // 返事を待つ間も、何を頼んだかが見えるように、利用者の発言を先に吹き出しで出す（入口のボタンから始めたときも）
     setSentText(input.kind === "text" ? input.text : input.kind === "start" ? CONSULT_TOPIC_META[input.topic].button : null);
+    // 送った文は会話に出るので、入力欄はすぐ空にする（返事を待つ間に同じ文が残らないように）。
+    // 送れなかったら戻す（古い画面・通信が切れているときは、その理由を出す。4.35）
+    const restore = () => {
+      if (input.kind === "text") setText((cur) => draftAfterFailure(input.text, cur));
+    };
+    if (input.kind === "text") setText("");
     startTransition(async () => {
-      // 失敗しても書いた文は消さない（古い画面・通信が切れているときは、その理由を出す。4.35）
       const r = await callAction(() => sendConsultMessage(projectId, input.kind === "start" ? null : threadId, input));
       if (!r.ok) {
         setError(r.failure.message);
         setSentText(null);
+        restore();
         return;
       }
       const res = r.value;
@@ -147,10 +154,10 @@ export function ConsultChat({
         router.replace(`/projects/${projectId}/consult/${res.threadId}`, { scroll: false });
       }
       if (res.ok) {
-        if (input.kind === "text") setText("");
         if (res.replying) setAwaitFrom(input.kind === "start" ? 0 : messages.length);
       } else {
         setError(res.message ?? "うまくいきませんでした。");
+        restore();
       }
       setSentText(null);
       router.refresh();
@@ -296,7 +303,8 @@ export function ConsultChat({
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               // 日本語の変換を確定する Enter と区別するため、送るのは ⌘/Ctrl + Enter
-              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+              // 変換中（isComposing）は送らない。変換中に入力欄を空にすると、確定した文がまた入ってしまう
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 submitText();
               }

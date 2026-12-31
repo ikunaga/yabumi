@@ -5,6 +5,7 @@ import { Hato } from "@/components/ui/hato";
 import { callAction } from "@/lib/client-errors";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { draftAfterFailure } from "@/lib/chat/draft";
 import { AiThinking } from "@/components/ui/ai-thinking";
 import { Button } from "@/components/ui/button";
 import { VoiceInputButton } from "@/components/ui/voice-input";
@@ -53,20 +54,24 @@ export function PlanCoachChat({
   function send(input: Input, opts: { newThread?: boolean } = {}) {
     setError(null);
     setSentText(input.kind === "text" ? input.text : null);
+    // 送った文は会話に出るので、入力欄はすぐ空にする（返事を待つ間に同じ文が残らないように）。送れなかったら戻す（4.35）
+    const restore = () => {
+      if (input.kind === "text") setText((cur) => draftAfterFailure(input.text, cur));
+    };
+    if (input.kind === "text") setText("");
     startTransition(async () => {
-      // 失敗しても書いた文は消さない（4.35）
       const r = await callAction(() => sendCoachMessage(projectId, opts.newThread ? null : threadId, input));
       if (!r.ok) {
         setError(r.failure.message);
         setSentText(null);
+        restore();
         return;
       }
       const res = r.value;
       if (res.threadId) setThreadId(res.threadId);
-      if (res.ok) {
-        if (input.kind === "text") setText("");
-      } else {
+      if (!res.ok) {
         setError(res.message ?? "うまくいきませんでした。");
+        restore();
       }
       setSentText(null);
       router.refresh();
@@ -159,7 +164,8 @@ export function PlanCoachChat({
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               // 日本語の変換を確定する Enter と区別するため、送るのは ⌘/Ctrl + Enter
-              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+              // 変換中（isComposing）は送らない。変換中に入力欄を空にすると、確定した文がまた入ってしまう
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 submitText();
               }

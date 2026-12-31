@@ -118,7 +118,9 @@ export default async function CalendarPage(props: PageProps<"/projects/[id]/cale
               <WeekBandView band={band} base={base} today={today} />
             </div>
           )}
-          <div className="max-md:hidden">
+          {/* PC の 2 列（xl）で右の列のほうが長いときは、マス目を下へ伸ばして、左右の列の下の端をそろえる（2026-12-31 オーナーの指示）。
+              伸ばすのは時刻の行だけ（余った高さを等しく足す）。右の列のほうが短いときは、伸ばさず今までの高さ */}
+          <div className="max-md:hidden md:flex md:flex-1 md:flex-col">
             <WeekGrid days={days} today={today} posts={posts} planned={planned} hrefOf={(p) => postChipHref(p, base, firstReview)} todosByDay={todosByDay} base={base} />
           </div>
 
@@ -364,7 +366,8 @@ async function MonthView({ projectId, productType, base, ym, today, done }: { pr
 
       <div className="grid grid-cols-[minmax(0,1fr)_300px] gap-4 max-xl:grid-cols-1">
         <div className="flex min-w-0 flex-col gap-4">
-          <div className="max-md:hidden">
+          {/* 週の表示と同じく、右の列のほうが長いときは、週の行を下へ伸ばして下の端をそろえる */}
+          <div className="max-md:hidden md:flex md:flex-1 md:flex-col">
             <MonthGrid days={days} base={base} bands={bands} today={today} />
           </div>
           <div className="md:hidden">

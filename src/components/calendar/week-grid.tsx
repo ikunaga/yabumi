@@ -11,7 +11,9 @@ import { SnsLabel } from "./sns-label";
 const BASE_HOURS = [9, 12, 18, 21];
 
 // PC の週の表示: 時刻 × 曜日のマス目に、SNS の色の札を置く（見本 C）。空いているマスを押すと、その日の投稿をつくる。
-// planned は作る前の自動の回（情報の色の点線の札）。hrefOf は投稿の札の行き先（自動の回の確かめ待ちは確かめ待ちの画面へ）
+// planned は作る前の自動の回（情報の色の点線の札）。hrefOf は投稿の札の行き先（自動の回の確かめ待ちは確かめ待ちの画面へ）。
+// 親が高さをくれたときは（カレンダーの PC で、右の列のほうが長いとき）、余った高さを時刻の行に等しく足して下の端をそろえる。
+// 足すのは余った分だけ（flex-1）なので、高さがないときは今までどおり中身の高さ
 export function WeekGrid({
   days,
   today,
@@ -49,7 +51,7 @@ export function WeekGrid({
   const cols = "grid grid-cols-[64px_repeat(7,minmax(0,1fr))]";
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-surface">
+    <div className="flex flex-1 flex-col overflow-hidden rounded-lg border border-border bg-surface">
       <div className={`${cols} border-b border-line bg-surface2 text-[13px] text-faint`}>
         <div className="px-2 py-2 text-center">時刻</div>
         {days.map((d) => (
@@ -71,8 +73,9 @@ export function WeekGrid({
           ))}
         </div>
       )}
+      <div className="flex flex-1 flex-col">
       {rows.map((h, r) => (
-        <div key={h} className={`${cols} ${r < rows.length - 1 ? "border-b border-line" : ""}`}>
+        <div key={h} className={`${cols} flex-1 ${r < rows.length - 1 ? "border-b border-line" : ""}`}>
           <div className="num border-r border-line bg-surface2 px-1 py-3 text-center text-[13px] text-faint">{String(h).padStart(2, "0")}:00</div>
           {days.map((d, i) => {
             const list = cells.get(`${d}-${h}`) ?? [];
@@ -112,6 +115,7 @@ export function WeekGrid({
           })}
         </div>
       ))}
+      </div>
     </div>
   );
 }

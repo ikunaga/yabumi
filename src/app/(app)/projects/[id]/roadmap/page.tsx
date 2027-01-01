@@ -2,6 +2,7 @@ import { ConsultClosedBanner } from "@/components/ai/consult-closed-banner";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AddItemForm } from "@/components/roadmap/add-item-form";
+import { guideFor, productTypeOf } from "@/lib/ai/product-guide";
 import { ActionsCard, KgiCard, KpisCard, MilestonesCard, PastGoals } from "@/components/roadmap/goal-cards";
 import { GoalForm } from "@/components/roadmap/goal-form";
 import { RoadmapItemRow } from "@/components/roadmap/item-row";
@@ -183,7 +184,7 @@ export default async function RoadmapPage(props: PageProps<"/projects/[id]/roadm
                 ))
               )}
               <div className="border-t border-line">
-                <AddItemForm projectId={id} weeks={weeks} />
+                <AddItemForm projectId={id} weeks={weeks} example={`例: 「${guideFor(productTypeOf(project.product_type)).pillars[0]}」の投稿を 1 本書く`} />
               </div>
               {past.length > 0 && (
                 <DisclosureBox label="完了したこと・やらないことにしたことを表示" count={past.length} className="border-t border-line px-6 py-3 max-sm:px-4">
@@ -202,7 +203,7 @@ export default async function RoadmapPage(props: PageProps<"/projects/[id]/roadm
               productType={project.product_type}
               today={goals.today}
               footer={
-                <DisclosureBox label="目標と数字を手で決める欄を表示" id="goal-form" className="border-t border-line px-6 py-3 max-sm:px-4" bodyClassName="mt-3">
+                <DisclosureBox label="追いかける数字と目標を自分で決める欄を表示" id="goal-form" className="border-t border-line px-6 py-3 max-sm:px-4" bodyClassName="mt-3">
                   <GoalForm
                     projectId={id}
                     goal={goal}

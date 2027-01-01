@@ -158,11 +158,11 @@ function MilestoneRow({ m, metric, isCurrent, currentProgress, today, productTyp
   );
 }
 
-// KPI と週の目標（今週の数）
+// 追いかける数字（KPI）と週の目標（今週の数）。見出しは「追いかける数字と週の目標」（2026-12-31 ja-copy-reviewer・PM）
 export function KpisCard({ kpis, week, productType, today, footer }: { kpis: GoalKpi[]; week: Map<string, MetricTotal>; productType: string | null; today: string; footer?: ReactNode }) {
   return (
     <Card className="overflow-hidden">
-      <CardHeader title={<Term k="kpi">KPI と週の目標</Term>} action="今週" />
+      <CardHeader title={<><Term k="kpi">追いかける数字</Term>と週の目標</>} action="今週" />
       {kpis.length ? (
         <ul className="flex flex-col gap-4 px-6 pt-2 pb-5 max-sm:px-4">
           {kpis.map((k) => {

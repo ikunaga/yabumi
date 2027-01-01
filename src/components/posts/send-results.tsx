@@ -1,5 +1,6 @@
 "use client";
 
+import { isSendUnreachable } from "@/lib/sns/unreachable";
 import { Hato } from "@/components/ui/hato";
 import { callAction } from "@/lib/client-errors";
 import { useEffect, useState, useTransition } from "react";
@@ -223,7 +224,14 @@ function ResultRow({ sns, r, projectId, postId, video }: { sns: SnsKey; r: Targe
         )}
       </div>
       {(r.status === "failed" || r.status === "pending") && r.errorMessage && <p className="text-muted wrap-anywhere">{r.errorMessage}</p>}
-      {r.status === "failed" && !r.byHand && <p className="text-xs text-muted">理由を見て、必要なら投稿を編集してください。そのあと「今すぐ送る」か「予約する」で送り直せます。</p>}
+      {r.status === "failed" && !r.byHand && (
+        <p className="text-xs text-muted">
+          {/* SNS 側の都合のときは、投稿の中身は関係ないので「編集」を勧めない（2026-12-31 PM の指摘） */}
+          {isSendUnreachable(r.errorMessage)
+            ? "もう一度送るときは、下の「今すぐ送る」か「予約する」を押します。"
+            : "理由を見て、必要なら投稿を編集してください。そのあと「今すぐ送る」か「予約する」で送り直せます。"}
+        </p>
+      )}
       {r.status === "published" && (
         <RemovedOnSns label={label} onConfirm={() => markRemovedOnSns(projectId, postId, r.id)} />
       )}

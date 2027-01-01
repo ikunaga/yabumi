@@ -10,7 +10,8 @@ const input =
   "rounded-md border border-input bg-surface px-2.5 py-1.5 text-sm text-fg outline-none focus:border-primary focus:shadow-[0_0_0_1px_var(--primary)] max-sm:text-[16px]";
 
 // タスクを 1 つ足す。週は選べる週（今週から 8 週先まで）から
-export function AddItemForm({ projectId, weeks }: { projectId: string; weeks: { value: string; label: string }[] }) {
+// example: タスクの例。宣伝するものの種類の、投稿のテーマの例から作る（「柱」とは書かない。2026-12-31 ja-copy-reviewer・PM）
+export function AddItemForm({ projectId, weeks, example }: { projectId: string; weeks: { value: string; label: string }[]; example: string }) {
   const [state, action, pending] = useActionState<RoadmapFormState, FormData>(guardAction(addItemForm.bind(null, projectId), (m) => ({ error: m })), {});
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -21,7 +22,7 @@ export function AddItemForm({ projectId, weeks }: { projectId: string; weeks: { 
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-xs text-muted">
           タスク
-          <input name="title" required maxLength={MAX_ITEM_TITLE} placeholder="例: 投稿の柱「詰まった・直した」で 1 本書く" className={`${input} w-full`} />
+          <input name="title" required maxLength={MAX_ITEM_TITLE} placeholder={example} className={`${input} w-full`} />
         </label>
         <label className="flex flex-col gap-1 text-xs text-muted">
           週
@@ -34,7 +35,7 @@ export function AddItemForm({ projectId, weeks }: { projectId: string; weeks: { 
           </select>
         </label>
         <label className="flex min-w-0 flex-col gap-1 text-xs text-muted max-sm:w-full">
-          数字と結びつける（任意）
+          このタスクで増やしたい数字
           <span className="flex min-w-0 items-center gap-1">
             <select name="kpi" defaultValue="" className={`${input} min-w-0 max-sm:flex-1`}>
               <option value="">なし</option>
@@ -44,7 +45,7 @@ export function AddItemForm({ projectId, weeks }: { projectId: string; weeks: { 
                 </option>
               ))}
             </select>
-            <input name="target" inputMode="decimal" placeholder="目標" aria-label="目標の値" className={`${input} w-[72px] shrink-0`} />
+            <input name="target" inputMode="decimal" placeholder="増やす数" aria-label="目標の値" className={`${input} w-[72px] shrink-0`} />
           </span>
         </label>
         <Button type="submit" size="sm" variant="secondary" disabled={pending}>

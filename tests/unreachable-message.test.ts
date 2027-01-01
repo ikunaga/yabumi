@@ -5,7 +5,7 @@ import { toXPublishError } from "@/lib/sns/adapters/x";
 import { toPublishError as toThreadsPublishError } from "@/lib/sns/adapters/threads";
 import { XApiError } from "@/lib/sns/x/api";
 import { ThreadsApiError } from "@/lib/sns/threads/api";
-import { sendUnreachableMessage, unreachableMessage } from "@/lib/sns/unreachable";
+import { isSendUnreachable, sendUnreachableMessage, unreachableMessage } from "@/lib/sns/unreachable";
 
 describe("SNS につながらなかったときの文", () => {
   it("何が起きたか＋どうすればよいか。「つながりませんでした」とは書かない（アカウントが外れたと読まれる）", () => {
@@ -26,5 +26,11 @@ describe("SNS につながらなかったときの文", () => {
   it("Threads も同じ", () => {
     const e = toThreadsPublishError(new ThreadsApiError(unreachableMessage("Threads"), 500), "publish");
     expect(e.message).toBe(sendUnreachableMessage("Threads"));
+  });
+
+  it("送信の結果で、SNS 側の都合のときを見分ける（「編集」を勧めないため）", () => {
+    expect(isSendUnreachable(sendUnreachableMessage("Instagram"))).toBe(true);
+    expect(isSendUnreachable("X に送れませんでした（Invalid media）")).toBe(false);
+    expect(isSendUnreachable(null)).toBe(false);
   });
 });

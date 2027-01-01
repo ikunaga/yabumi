@@ -52,14 +52,14 @@ export const KPIS: Record<KpiKey, KpiDef> = {
     term: "impression",
     availability: "connect",
     connectTo: "sns",
-    howToGet: "SNS をつなぐときに、数字を見ることも許可すると出ます。Threads・Instagram・Facebook・X が対象です。note・Substack の数字は取り込めないので、自分で記録します。X は読むたびに費用がかかるので、月の上限まで読みます",
+    howToGet: "SNS をつなぐときに数字を見ることも許可すると、ここに数が出ます。つないだ SNS は、つなぎ直すと許可できます。Threads・Instagram・Facebook・X が対象です。note・Substack の数字は取り込めないので、自分で記録します。X の数は、月に取り込める回数が決まっています。その回数に届くと、その月はもう取り込みません。",
   },
   followers: {
     label: "フォロワーの増え方",
     meaning: "アカウントをフォローした人の増え方。続けて見てくれる人の数です。",
     availability: "connect",
     connectTo: "sns",
-    howToGet: "SNS をつなぐときに、数字を見ることも許可すると出ます。Threads・Instagram・Facebook・X が対象です。X は週に 1 回読みます",
+    howToGet: "SNS をつなぐときに数字を見ることも許可すると、ここに数が出ます。つないだ SNS は、つなぎ直すと許可できます。Threads・Instagram・Facebook・X が対象です。X は週に 1 回取り込みます。",
   },
   store_page_views: {
     label: "ストアのページの閲覧",

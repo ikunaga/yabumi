@@ -1150,14 +1150,6 @@
    "long"
   ]
  },
- "src/components/roadmap/add-item-form.tsx": {
-  "例: 投稿の柱「詰まった・直した」で 1 本書く": [
-   "hashira"
-  ],
-  "数字と結びつける（任意）": [
-   "paren"
-  ]
- },
  "src/components/roadmap/goal-form.tsx": {
   "何を・どれだけ（例: {…}）": [
    "paren"

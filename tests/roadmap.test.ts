@@ -101,7 +101,7 @@ describe("目標と数字の欄を種類で絞る（決定 D34）", () => {
   it("アプリ以外でストアの数字を選んでいたら、つなぐ案内ではなく選び直しを案内する", () => {
     expect(notCountedYet("downloads", "app")).toMatch(/App Store か Google Play をつなぐ/);
     expect(notCountedYet("downloads", "shop")).toMatch(/アプリ」のときだけ数えます/);
-    expect(notCountedYet("views", "shop")).toMatch(/許可すると出ます/);
+    expect(notCountedYet("views", "shop")).toMatch(/許可すると、ここに数が出ます/);
   });
 
   it("目標の例は種類ごと。アプリ以外にダウンロードの例を出さない", () => {
